@@ -75,6 +75,15 @@ def main():
     # 1. Bandcamp only.
     song("Bandcamp download", "Perturbator - Future Club", {"use_bc": True}, hard=True)
 
+    # 1b. Bandcamp's app API (the fallback when the page shows a browser check).
+    try:
+        bc = sa.search_bandcamp("Perturbator - Future Club")
+        stream = sa.bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"))
+        record("Bandcamp app stream", bool(stream), note=f"ids={bc.get('band_id')}/{bc.get('track_id')} "
+                                                         f"stream={'yes' if stream else 'no'}")
+    except Exception as e:
+        record("Bandcamp app stream", False, note=str(e))
+
     # 2. YouTube only (warn only, see above).
     song("YouTube download", "Kataklysm - The Black Sheep", {"use_yt": True}, hard=False)
 

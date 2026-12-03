@@ -584,6 +584,8 @@ def search_bandcamp(query: str, use_api: bool = True) -> dict:
         "name": best.get("name") or "",
         "band_name": best.get("band_name") or "",
         "url": url,
+        "band_id": best.get("band_id"),
+        "track_id": best.get("id"),
     }
 
 
@@ -1846,13 +1848,42 @@ def _fmt_len(sec) -> str:
         return "?:??"
 
 
-def download_bandcamp_mp3(bc_url: str, query: str, out_dir: str, log) -> bool:
-    """Download a Bandcamp track page as MP3. Returns True on success."""
+def bandcamp_stream_url(band_id, track_id) -> str:
+    """The track's 128 kbps MP3 stream from Bandcamp's app API (the same stream its page plays), or ''.
+    Used when the track page answers with a browser check ("Client Challenge") instead of the page."""
+    try:
+        band_id, track_id = int(band_id), int(track_id)
+    except (TypeError, ValueError):
+        return ""
+    q = urllib.parse.urlencode({"band_id": band_id, "tralbum_type": "t", "tralbum_id": track_id})
+    req = urllib.request.Request(f"https://bandcamp.com/api/mobile/24/tralbum_details?{q}",
+                                 headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            data = json.loads(resp.read(2_000_000).decode("utf-8"))
+    except Exception:
+        return ""
+    for t in data.get("tracks") or []:
+        u = ((t or {}).get("streaming_url") or {}).get("mp3-128") or ""
+        host = (urllib.parse.urlsplit(u).hostname or "").lower()
+        if u.startswith("https://") and (host == "bcbits.com" or host.endswith(".bcbits.com")):
+            return u
+    return ""
+
+
+def download_bandcamp_mp3(bc_url: str, query: str, out_dir: str, log, bc: dict | None = None) -> bool:
+    """Download a Bandcamp track page as MP3. Returns True on success.
+    bc: the search result (band_id / track_id) for the app-API fallback when the page is blocked."""
     safe = sanitize_filename(query)
     if _already_exists(out_dir, safe):
         log(f"  SKIP (exists): {safe}")
         return True
     ok, err = _download(bc_url, out_dir, safe, allow_cookies=False, log=log)
+    if not ok and err != "stopped" and not STOP_EVENT.is_set() and bc:
+        stream = bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"))
+        if stream:
+            log("  Bandcamp's page is behind a browser check – using its app stream instead")
+            ok, err = _download(stream, out_dir, safe, allow_cookies=False, log=log)
     if ok:
         log(f"  OK (Bandcamp) \u2192 {safe}.mp3" + ("  [Bandcamp stream, 128 kbps MP3]" if QUALITY["best"] else ""))
     elif err == "stopped":
@@ -2480,7 +2511,7 @@ def _process_song(song: str, out_dir: str, opts: dict, state: dict, say, step=la
             state["bc_errors"] = 0
             say(f"  -> Bandcamp: {res['url']}")
             step("Downloading from Bandcamp\u2026")
-            if download_bandcamp_mp3(res["url"], song, out_dir, say):
+            if download_bandcamp_mp3(res["url"], song, out_dir, say, res):
                 if _bandcamp_wrong_length(out_dir, safe, song, say):
                     bc_note = " (Bandcamp copy was a different version)"
                 else:
