@@ -7,6 +7,7 @@ Translations live in sevby_strings.py (generated from i18n/*.json by i18n/build.
 from __future__ import annotations
 
 import locale
+import sys
 
 try:
     from sevby_strings import STRINGS  # {code: {english: translated}}
@@ -57,8 +58,12 @@ LANGS: list[tuple[str, str, str]] = [  # (code, own name, English name)
     ("zh-Hans", "简体中文", "Chinese (Simplified)"),
     ("zh-Hant", "繁體中文", "Chinese (Traditional)"),
 ]
-CODES = {c for c, _, _ in LANGS}
 RTL = {"he", "ar", "fa", "ur"}
+# Tk on Linux draws text without a shaping engine: Devanagari and Bengali vowel signs land in the wrong place.
+# Those two stay phone-only there (Windows and macOS shape them correctly).
+UNSHAPED = {"hi", "bn"} if sys.platform.startswith("linux") else set()
+LANGS = [l for l in LANGS if l[0] not in UNSHAPED]
+CODES = {c for c, _, _ in LANGS}
 
 _current = "en"
 
