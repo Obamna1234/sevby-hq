@@ -1339,6 +1339,7 @@ def _run_ytdlp_module(
     opts = {
         "format": "bestaudio[ext=m4a]/bestaudio/best" if original else "bestaudio/best",
         "noplaylist": True,
+        "playlist_items": "1",
         "outtmpl": os.path.join(out_dir, safe.replace("%", "%%") + ".%(ext)s"),
         "writethumbnail": embed,
         "postprocessors": [] if original else (
@@ -1384,7 +1385,7 @@ def _run_ytdlp_cli(
 ) -> tuple[bool, str]:
     out_template = os.path.join(out_dir, f"{safe}.%(ext)s")
     cmd = [
-        "yt-dlp", "--no-playlist", "--no-colors", "-x",
+        "yt-dlp", "--no-playlist", "--playlist-items", "1", "--no-colors", "-x",
         "--audio-format", "mp3", "--audio-quality", "0",
     ]
     if embed:
@@ -3008,7 +3009,8 @@ class PreviewPlayer:
             if len(data) > MAX_PREVIEW_BYTES:
                 raise RuntimeError("preview too large")
             flags = 0x08000000 if os.name == "nt" else 0
-            p = subprocess.run([ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-t", "31",
+            p = subprocess.run([ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-protocol_whitelist", "pipe",
+                                "-i", "pipe:0", "-t", "31",
                                 "-f", "s16le", "-ac", str(self.CH), "-ar", str(self.RATE), "pipe:1"],
                                input=data, capture_output=True, timeout=60, creationflags=flags)
             pcm = p.stdout or b""
@@ -3137,6 +3139,9 @@ def link_source(url: str) -> str:
     host = (p.hostname or "").lower()
     if p.scheme != "https" or not host or len(url) > 500 or any(c.isspace() for c in url):
         return ""
+    path = (p.path or "").lower()
+    if "/playlist" in path or "/album/" in path or "/sets/" in path:
+        return ""                      # one song only: a playlist link would download every entry
     for name, hosts in _LINK_HOSTS.items():
         if any(host == h.lstrip(".") or host.endswith(h) if h.startswith(".") else host == h for h in hosts):
             return name
@@ -3361,6 +3366,7 @@ def write_m3u(out_dir: str, name: str, paths: list[str]) -> str | None:
         tags = read_tags(p)
         secs = _file_seconds(p)
         label = " - ".join(x for x in (tags.get("artist"), tags.get("title")) if x) or os.path.splitext(os.path.basename(p))[0]
+        label = re.sub(r"[\x00-\x1f\x7f]", " ", label)
         lines.append(f"#EXTINF:{int(secs or -1)},{label}")
         rel = os.path.relpath(p, out_dir)
         lines.append(rel.replace(os.sep, "/"))
@@ -3993,7 +3999,15 @@ def install_app_update(rel: dict, progress=lambda f: None) -> tuple[bool, str]:
             if os.path.exists(exe + ".old"):
                 os.remove(exe + ".old")
             os.replace(exe, exe + ".old")      # Windows lets a running program be renamed, not overwritten
-            os.replace(new, exe)
+            for attempt in range(5):           # antivirus may still be scanning the new file
+                try:
+                    os.replace(new, exe)
+                    break
+                except OSError:
+                    if attempt == 4:
+                        os.replace(exe + ".old", exe)   # put the old program back: never leave the user with none
+                        raise
+                    time.sleep(1.5)
         else:
             os.chmod(new, 0o755)
             os.replace(new, exe)
@@ -6022,6 +6036,14 @@ class SevbyApp(_SevbyBase):
                 ok, err = install_app_update(rel, lambda f: self.after(0, lambda: bar.set(f)))
 
                 def done():
+                    try:
+                        if not dlg.winfo_exists():
+                            if ok:
+                                self.toast_msg(T("Installed. Restart SEVBY to use {v}.", v=rel["version"]), T("Restart now"),
+                                               self.restart_app, ms=15000)
+                            return
+                    except Exception:
+                        return
                     if ok:
                         msg.configure(text=T("Installed. Restart SEVBY to use {v}.", v=rel["version"]),
                                       text_color=C_ACCENT)
@@ -6572,7 +6594,7 @@ class SevbyApp(_SevbyBase):
 
     def fix_with_link(self, song: str, folder: str):
         """Download one failed song from a YouTube / Bandcamp / SoundCloud link the user picked."""
-        if self.running:
+        if self.running or getattr(self, "_link_busy", False):
             self.toast_msg(T("Wait until the download finishes, or press Stop."))
             return
         dlg = self._dialog(T("Paste a link for this song"), 560, 300)
@@ -6599,6 +6621,10 @@ class SevbyApp(_SevbyBase):
             if not link_source(url):
                 status.configure(text=T("Only https links to YouTube, Bandcamp or SoundCloud."), text_color=C_ERR)
                 return
+            if self.running or getattr(self, "_link_busy", False):
+                status.configure(text=T("Wait until the download finishes, or press Stop."), text_color=C_ERR)
+                return
+            self._link_busy = True
             go.configure(state="disabled", text=T("Downloading…"))
             status.configure(text=T("Downloading…"), text_color=C_MUTED)
             STOP_EVENT.clear()
@@ -6615,6 +6641,7 @@ class SevbyApp(_SevbyBase):
                     res = {"status": "fail", "note": str(e)}
 
                 def done():
+                    self._link_busy = False
                     if res.get("status") in ("ok", "skip"):
                         self.failed_items = [f for f in self.failed_items if f[0] != song]
                         if res.get("status") == "ok":
@@ -6672,6 +6699,9 @@ class SevbyApp(_SevbyBase):
     def start(self):
         if self.running:
             self.stop()
+            return
+        if getattr(self, "_link_busy", False):
+            self.toast_msg(T("Wait until the download finishes, or press Stop."))
             return
         self.preview.stop()
         rj = getattr(self, "_resume_jobs", None)

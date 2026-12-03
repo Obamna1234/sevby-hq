@@ -99,7 +99,11 @@ object AppInstaller {
     }
 
     /** Hand the checked APK to Android's installer. */
-    fun install(context: Context, apk: File) {
+    suspend fun install(context: Context, apk: File): String? = withContext(Dispatchers.IO) {
+        try { installInner(context, apk); null } catch (e: Exception) { e.message ?: e.toString() }
+    }
+
+    private fun installInner(context: Context, apk: File) {
         val pi = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
@@ -110,6 +114,7 @@ object AppInstaller {
             val intent = Intent(context, InstallResult::class.java)
             s.commit(PendingIntent.getBroadcast(context, 7, intent, flags).intentSender)
         }
+        apk.delete()   // Android has its own copy now
     }
 }
 

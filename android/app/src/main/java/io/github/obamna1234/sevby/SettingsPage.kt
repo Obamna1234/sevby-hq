@@ -17,6 +17,7 @@ import java.net.URL
 class SettingsPage(private val a: MainActivity) {
     private val s = a.b.settings
     private val prefs = a.prefs
+    private var updating = false
 
     init {
         s.back.setOnClickListener { a.closeSettings() }
@@ -194,8 +195,11 @@ class SettingsPage(private val a: MainActivity) {
                 .show()
             return
         }
+        if (updating) return          // a second tap while it downloads does nothing
+        updating = true
         s.appSub.text = a.getString(R.string.downloading_update, 0)
         a.lifecycleScope.launch {
+          try {
             val (apk, err) = AppInstaller.download(a, rel) { f ->
                 a.runOnUiThread { s.appSub.text = a.getString(R.string.downloading_update, (f * 100).toInt()) }
             }
@@ -208,7 +212,10 @@ class SettingsPage(private val a: MainActivity) {
                 return@launch
             }
             s.appSub.text = a.getString(R.string.installing)
-            runCatching { AppInstaller.install(a, apk) }.onFailure { a.toast(a.getString(R.string.update_failed, it.message ?: "")) }
+            AppInstaller.install(a, apk)?.let { a.toast(a.getString(R.string.update_failed, it)) }
+          } finally {
+            updating = false
+          }
         }
     }
 

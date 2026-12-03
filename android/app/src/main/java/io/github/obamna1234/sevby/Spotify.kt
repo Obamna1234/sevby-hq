@@ -68,7 +68,10 @@ object Spotify {
     }
 
     /** Open the browser and wait (up to 3 minutes) for Spotify to send the user back with a code. */
-    private suspend fun login(context: Context, clientId: String): String? = withContext(Dispatchers.IO) {
+    private suspend fun login(context: Context, clientId: String): String? =
+        runCatching { loginInner(context, clientId) }.getOrNull()
+
+    private suspend fun loginInner(context: Context, clientId: String): String? = withContext(Dispatchers.IO) {
         val verifier = b64(ByteArray(64).also { SecureRandom().nextBytes(it) })
         val challenge = b64(MessageDigest.getInstance("SHA-256").digest(verifier.toByteArray()))
         val state = b64(ByteArray(16).also { SecureRandom().nextBytes(it) })
@@ -80,14 +83,18 @@ object Spotify {
                 "client_id" to clientId, "response_type" to "code", "redirect_uri" to REDIRECT, "scope" to SCOPES,
                 "code_challenge_method" to "S256", "code_challenge" to challenge, "state" to state,
             ).entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
-            withContext(Dispatchers.Main) {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://accounts.spotify.com/authorize?$q"))
-                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val opened = withContext(Dispatchers.Main) {
+                runCatching {   // no browser installed -> ActivityNotFoundException
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://accounts.spotify.com/authorize?$q"))
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                }.isSuccess
             }
+            if (!opened) return@withContext null
             val deadline = System.currentTimeMillis() + 180_000
             while (System.currentTimeMillis() < deadline) {
                 val sock = try { srv.accept() } catch (e: SocketTimeoutException) { return@withContext null }
-                sock.use { s ->
+                // A browser may open an idle or broken connection (pre-connect, favicon): skip it, keep waiting.
+                val got = runCatching { sock.use { s ->
                     s.soTimeout = 10_000
                     val first = s.getInputStream().bufferedReader().readLine().orEmpty()   // GET /?code=…&state=… HTTP/1.1
                     val query = first.substringAfter("?", "").substringBefore(" ")
@@ -108,7 +115,8 @@ object Spotify {
                         }.getOrNull() ?: return@withContext null
                         return@withContext tok.toString()
                     }
-                }
+                } }
+                if (got.isFailure) continue
             }
             null
         }

@@ -61,9 +61,12 @@ object AppUpdateData {
         .firstOrNull { it.size >= 2 && it.last().removePrefix("*") == fileName && Regex("[0-9a-fA-F]{64}").matches(it[0]) }
         ?.get(0)?.lowercase()
 
-    /** Only GitHub release downloads over https are ever offered as an update. */
+    /** This app's own GitHub releases: nothing else is ever offered or downloaded as an update. */
+    const val RELEASE_DL = "https://github.com/Obamna1234/sevby-hq/releases/download/"
+
+    /** Only this repo's release downloads over https are ever offered as an update. */
     fun isGitHubDownload(url: String): Boolean =
-        url.startsWith("https://github.com/") && "/releases/download/" in url
+        url.startsWith(RELEASE_DL) && ".." !in url && url.none { it.isWhitespace() }
 
     /**
      * True if version [a] is newer than [b]. Numbers compare as numbers ("0.10.0" > "0.9.2"), and a

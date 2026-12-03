@@ -172,7 +172,12 @@ jobs:
           if [ -z "$tag" ]; then echo "No release found - nothing to update"; exit 1; fi
           echo "Updating release $tag"
           # Keep SHA256SUMS.txt right: new lines for the rebuilt zips, the APK lines as they were.
-          gh release download "$tag" -p SHA256SUMS.txt -O old-sums.txt 2>/dev/null || : > old-sums.txt
+          # If the release has a sums file, it must download - otherwise the APK lines would be lost.
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx 'SHA256SUMS.txt'; then
+            gh release download "$tag" -p SHA256SUMS.txt -O old-sums.txt
+          else
+            : > old-sums.txt
+          fi
           { grep -v -E ' \*?SEVBY-HQ-(Windows|Linux|macOS)\.zip$' old-sums.txt || true; sha256sum SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip; } > SHA256SUMS.txt
           cat SHA256SUMS.txt
           gh release upload "$tag" SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip SHA256SUMS.txt --clobber

@@ -136,6 +136,9 @@ class MainActivity : AppCompatActivity() {
     private fun handleShare(intent: Intent?) {
         if (intent?.action != Intent.ACTION_SEND) return
         val text = intent.getStringExtra(Intent.EXTRA_TEXT)?.trim().orEmpty()
+        // Handle a share once: rotating the phone or coming back must not add the same songs again.
+        intent.action = null
+        intent.removeExtra(Intent.EXTRA_TEXT)
         if (text.isEmpty()) return
         val link = AppleMusicData.findLink(text) ?: Regex("""https://open\.spotify\.com/\S+""").find(text)?.value
         if (link != null && Links.kind(link).isNotEmpty()) home.linkDialog(link) else home.addLines(SongList.parse(text))

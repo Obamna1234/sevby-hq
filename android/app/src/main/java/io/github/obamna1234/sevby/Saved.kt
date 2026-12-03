@@ -58,6 +58,9 @@ object Links {
         val uri = runCatching { java.net.URI(u) }.getOrNull() ?: return ""
         if (uri.scheme != "https") return ""
         val host = uri.host?.lowercase() ?: return ""
+        val path = uri.path.orEmpty().lowercase()
+        // One song only: a playlist / album / set link would download every entry.
+        if ("/playlist" in path || "/album/" in path || "/sets/" in path) return ""
         return when {
             host == "youtube.com" || host.endsWith(".youtube.com") || host == "youtu.be" -> "YouTube"
             host.endsWith(".bandcamp.com") -> "Bandcamp"

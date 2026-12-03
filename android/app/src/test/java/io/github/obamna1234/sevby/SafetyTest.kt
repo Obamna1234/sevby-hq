@@ -34,7 +34,7 @@ class SafetyTest {
             assets.joinToString(",") { (n, u) -> """{"name":"$n","browser_download_url":"$u"}""" } + "]}]"
 
     @Test fun updaterPrefersTheApkForThisVersion() {
-        val dl = "https://github.com/Obamna1234/sevby/releases/download/android-v1.0.4/"
+        val dl = "${AppUpdateData.RELEASE_DL}android-v1.0.4/"
         val json = release("android-v1.0.4",
             "SEVBY-1.0.5-dev.3-arm64-v8a.apk" to dl + "SEVBY-1.0.5-dev.3-arm64-v8a.apk",
             "SEVBY-1.0.4-arm64-v8a.apk" to dl + "SEVBY-1.0.4-arm64-v8a.apk")
@@ -44,7 +44,9 @@ class SafetyTest {
     @Test fun updaterOnlyOffersGitHubDownloads() {
         assertNull(AppUpdateData.newest(release("v9.9.9", "x-arm64-v8a.apk" to "http://github.com/a/b/releases/download/x.apk"), listOf("arm64-v8a")))
         assertNull(AppUpdateData.newest(release("v9.9.9", "x-arm64-v8a.apk" to "https://evil.example/x-arm64-v8a.apk"), listOf("arm64-v8a")))
-        assertTrue(AppUpdateData.isGitHubDownload("https://github.com/Obamna1234/sevby-hq/releases/download/v0.10.3-beta/a.apk"))
+        assertTrue(AppUpdateData.isGitHubDownload(AppUpdateData.RELEASE_DL + "v0.10.3-beta/a.apk"))
+        assertFalse(AppUpdateData.isGitHubDownload("https://github.com/someone-else/sevby/releases/download/v9/a.apk"))
+        assertFalse(AppUpdateData.isGitHubDownload(AppUpdateData.RELEASE_DL + "../../../x/releases/download/a.apk"))
         assertFalse(AppUpdateData.isGitHubDownload("javascript:alert(1)"))
     }
 }

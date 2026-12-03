@@ -167,7 +167,7 @@ object YouTube {
         val even = if (evenVolume) listOf("--postprocessor-args", "ExtractAudio:-af loudnorm=I=-14:TP=-1.5:LRA=11") else emptyList()
         return Engine.run(
             listOf(
-                "--no-playlist", "--no-warnings", "--no-mtime", "--newline",
+                "--no-playlist", "--playlist-items", "1", "--no-warnings", "--no-mtime", "--newline",
                 "-f", "bestaudio/best",
                 "-x", "--audio-format", "mp3", "--audio-quality", "128K",
                 "--write-thumbnail", "--convert-thumbnails", "jpg",

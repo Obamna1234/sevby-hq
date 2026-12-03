@@ -22,7 +22,7 @@ class HomePage(private val a: MainActivity) {
     private val h = a.b.home
     private val prefs = a.prefs
     private var items: List<String> = SongList.parse(prefs.draft)
-    private val coverOf = HashMap<String, String>()
+    private val coverOf = java.util.concurrent.ConcurrentHashMap<String, String>()
     private val lookups = Executors.newSingleThreadExecutor()
     private var wasRunning = false
 
@@ -111,7 +111,7 @@ class HomePage(private val a: MainActivity) {
 
     /** Album covers for the first rows, looked up one by one in the background. */
     private fun lookupCovers() {
-        val todo = items.take(30).filter { it !in coverOf }
+        val todo = items.take(30).filter { !coverOf.containsKey(it) }
         if (todo.isEmpty()) return
         todo.forEach { coverOf[it] = "" }
         lookups.execute {
