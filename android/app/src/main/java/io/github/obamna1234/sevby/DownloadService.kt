@@ -138,6 +138,18 @@ class DownloadService : Service() {
                         }
                     }
                 }
+                // A saved SoundCloud playlist (Sync): read its songs now.
+                if (item.soundcloudUrl != null) {
+                    Runner.step("Reading the SoundCloud playlist…")
+                    val r = SoundCloud.readSet(item.soundcloudUrl!!)
+                    if (r == null) {
+                        Runner.log("SoundCloud: couldn't read \"${item.name}\"")
+                        Runner.song(SongLine("${item.name}: couldn't read the SoundCloud playlist", Mark.FAILED))
+                        continue
+                    }
+                    item = item.copy(songs = r.second)
+                    Runner.log("SoundCloud: ${r.second.size} songs in \"${item.name}\"")
+                }
                 Runner.item(k + 1, job.items.size, item.name, item.songs.size)
                 val folder = if (item.subfolder == null) root else subfolder(root, item.subfolder)
                 if (folder == null) {

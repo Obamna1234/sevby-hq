@@ -98,7 +98,7 @@
     <string name="no_folder">Niciun dosar ales încă</string>
     <string name="no_preview">Nicio previzualizare pentru această melodie.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Acesta nu e un link de playlist sau album Spotify ori Apple Music.</string>
+    <string name="not_a_link">Acesta nu e un link de playlist sau album Spotify, Apple Music ori SoundCloud.</string>
     <string name="nothing_found">Nimic găsit pentru „%1$s”. Verifică ortografia sau adaugă-l așa cum e scris.</string>
     <string name="notifications_off">Notificările sunt dezactivate, deci nu vezi progresul în bara de notificări. Descărcările funcționează oricum.</string>
     <string name="notify_done">Anunță când o listă e gata</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Fișier playlist pentru fiecare listă</string>
     <string name="playlist_file_sub">Un fișier .m3u8 lângă melodii, în ordinea listei</string>
     <string name="playlist_link">Link de playlist</string>
-    <string name="playlist_link_help">Lipește linkul public al unui playlist sau album Spotify ori Apple Music (Distribuie → Copiază linkul).</string>
+    <string name="playlist_link_help">Lipește linkul public al unui playlist sau album Spotify, Apple Music ori SoundCloud (Distribuie → Copiază linkul).</string>
     <string name="playlists">Playlisturi</string>
-    <string name="playlists_empty">Adaugă un link Spotify sau Apple Music în Acasă și va apărea aici.</string>
+    <string name="playlists_empty">Adaugă un link Spotify, Apple Music sau SoundCloud în Acasă și va apărea aici.</string>
     <string name="playlists_note">Linkurile de playlist pe care le-ai adăugat. Sincronizarea descarcă doar melodiile adăugate de data trecută; cele pe care le ai deja sunt sărite.</string>
     <string name="pretend_blocked">Simulează că Bandcamp e blocat</string>
     <string name="pretend_blocked_sub">Pentru a testa rezerva YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Nu vrei? Folosește Chosic: transformă orice playlist Spotify public într-un fișier pe care îl poți importa aici. Fără cont.</string>
     <string name="spotify_login_failed">Autentificarea în Spotify a eșuat. Verifică Client ID-ul și că Redirect URI din aplicația ta Spotify e exact %1$s.</string>
     <string name="spotify_playlists">Playlisturi Spotify</string>
+    <string name="soundcloud_read_failed">Playlistul SoundCloud nu a putut fi citit. Este public?</string>
     <string name="spotify_read_failed">Playlistul nu a putut fi citit: %1$s</string>
     <string name="spotify_steps">1. Deschide Spotify Dashboard și autentifică-te (cu contul secundar).\n2. Create app: orice nume; Redirect URI exact http://127.0.0.1:8888; bifează Web API; salvează.\n3. Deschide Settings ale aplicației și copiază Client ID-ul.\n4. Lipește-l aici la Setări › Playlisturi Spotify.\nPrima dată când adaugi un link Spotify, browserul se deschide o dată ca să-ți dai acordul.</string>
     <string name="spotify_warn_body">Pentru un Client ID trebuie să te înregistrezi ca dezvoltator Spotify. Riscul e mic, dar ca să-ți protejezi contul principal îți recomandăm să folosești un cont Spotify separat, gratuit. Spotify poate cere și un cont Premium pentru a-l crea.</string>

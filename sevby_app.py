@@ -1009,6 +1009,63 @@ def _apple_from_server_data(html: str) -> list[str]:
     return out
 
 
+SC_SET_RE = re.compile(r"^https://(www\.|m\.)?soundcloud\.com/[A-Za-z0-9_-]+/sets/[A-Za-z0-9_-]+(/s-[A-Za-z0-9]+)?/?([?#].*)?$")
+SC_MAX_TRACKS = 500
+
+
+def soundcloud_line(e: dict) -> str:
+    """'Artist - Title' for one SoundCloud track (its own artist/title fields when the uploader filled them in)."""
+    artist = str(e.get("artist") or "").strip()
+    track = str(e.get("track") or "").strip()
+    title = str(e.get("title") or "").strip()
+    uploader = str(e.get("uploader") or "").strip()
+    if artist and track:
+        line = f"{artist} - {track}"
+    elif " - " in title:
+        line = title                      # most uploads are already named "Artist - Title"
+    elif title:
+        line = f"{uploader} - {title}" if uploader else title
+    else:
+        return ""
+    return re.sub(r"[\x00-\x1f\x7f]", " ", line).strip()[:300]
+
+
+def fetch_soundcloud_playlist(url: str) -> tuple[str, list[str]]:
+    """(name, ['Artist - Title', ...]) for a public SoundCloud playlist / album (a /sets/ link).
+    Reads each track's details (no audio is downloaded). Raises ValueError with a plain message."""
+    url = (url or "").strip().split()[0] if (url or "").strip() else ""
+    if url.lower().startswith("http://"):
+        url = "https://" + url[7:]
+    if not SC_SET_RE.match(url):
+        raise ValueError("That doesn't look like a SoundCloud playlist link (soundcloud.com/<artist>/sets/<name>).")
+    if yt_dlp is None:
+        raise ValueError("The downloader engine (yt-dlp) is missing.")
+    opts = {"quiet": True, "no_warnings": True, "skip_download": True, "noprogress": True,
+            "ignoreerrors": True, "playlistend": SC_MAX_TRACKS, "socket_timeout": 20}
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(url, download=False) or {}
+    except Exception as e:
+        raise ValueError(f"Couldn't read that SoundCloud playlist ({str(e)[:160]}).")
+    songs, seen = [], set()
+    for e in info.get("entries") or []:
+        line = soundcloud_line(e) if isinstance(e, dict) else ""
+        if line and line.lower() not in seen:
+            seen.add(line.lower())
+            songs.append(line)
+    if not songs:
+        raise ValueError("No songs found in that SoundCloud playlist (is it public?).")
+    return str(info.get("title") or "SoundCloud playlist")[:120], songs
+
+
+def fetch_link_playlist(url: str) -> tuple[str, list[str]]:
+    """Read an Apple Music or SoundCloud playlist link (Spotify has its own login path)."""
+    return fetch_soundcloud_playlist(url) if link_kind(url) == "soundcloud" else fetch_apple_playlist(url)
+
+
+PLAYLIST_LABEL = {"apple": "Apple Music playlist", "soundcloud": "SoundCloud playlist", "spotify": "Spotify playlist"}
+
+
 def fetch_apple_playlist(url: str) -> tuple[str, list[str]]:
     """(name, ['Artist - Title', ...]) for a shared Apple Music playlist or album link.
     Only works for links anyone can open (Share > Copy Link). Raises ValueError with a plain message."""
@@ -3394,7 +3451,7 @@ def failed_text(items: list[tuple]) -> str:
 # -- Playlist links: Spotify or Apple Music, and saved playlists for Sync ------------------------------
 
 def link_kind(text: str) -> str:
-    """'spotify' / 'apple' for a playlist or album link pasted on its own, else ''."""
+    """'spotify' / 'apple' / 'soundcloud' for a playlist or album link pasted on its own, else ''."""
     t = (text or "").strip()
     if not t or "\n" in t or len(t) > 500:
         return ""
@@ -3402,6 +3459,8 @@ def link_kind(text: str) -> str:
         return "spotify"
     if re.match(r"^https?://(embed\.)?music\.apple\.com/", t):
         return "apple"
+    if SC_SET_RE.match("https://" + t[7:] if t.lower().startswith("http://") else t):
+        return "soundcloud"
     return ""
 
 
@@ -4394,13 +4453,13 @@ class SevbyApp(_SevbyBase):
         for c in range(3):
             cards.grid_columnconfigure(c, weight=1, uniform="cards")
         self.card_paste = Card(cards, "paste", T("Paste list"), T("Artist - Title lines"), self.edit_list)
-        self.card_link = Card(cards, "link", T("Playlist link"), T("Spotify · Apple Music"), self.open_link_dialog)
+        self.card_link = Card(cards, "link", T("Playlist link"), T("Spotify · Apple Music · SoundCloud"), self.open_link_dialog)
         self.card_file = Card(cards, "import", T("Import file"), ".txt · .csv · .m3u", self.load_txt)
         for c, w in enumerate((self.card_paste, self.card_link, self.card_file)):
             w.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 6, 0 if c == 2 else 6))
         Tooltip(self.card_paste, T("Type or paste songs, one per line. 'Artist - Title' works best, "
                                    "but 'Artist Title' is fine too."))
-        Tooltip(self.card_link, T("Paste a public Spotify or Apple Music playlist or album link."))
+        Tooltip(self.card_link, T("Paste a public Spotify, Apple Music or SoundCloud playlist or album link."))
         Tooltip(self.card_file, T("A song list from Chosic, TuneMyMusic, Soundiiz, Exportify or a music player."))
 
         head, self.count_label = self._section(p, T("Your list"))
@@ -4662,7 +4721,7 @@ class SevbyApp(_SevbyBase):
             self.toast_msg(T("Wait until the download finishes, or press Stop."))
             return
         dlg = self._dialog(T("Playlist link"), 600, 400)
-        ctk.CTkLabel(dlg.body, text=T("Paste a public Spotify or Apple Music playlist or album link. In the app: "
+        ctk.CTkLabel(dlg.body, text=T("Paste a public Spotify, Apple Music or SoundCloud playlist or album link. In the app: "
                                       "Share → Copy link."), text_color=C_MUTED, anchor="w",
                      wraplength=550, justify="left").pack(fill="x")
         entry = ctk.CTkEntry(dlg.body, height=42, corner_radius=12, placeholder_text="https://open.spotify.com/playlist/…")
@@ -4708,6 +4767,8 @@ class SevbyApp(_SevbyBase):
                     return
             elif kind == "apple":
                 found.configure(text=T("Apple Music link ✓"))
+            elif kind == "soundcloud":
+                found.configure(text=T("SoundCloud link ✓"))
             else:
                 found.configure(text="")
             go.configure(state="normal" if kind else "disabled")
@@ -4719,7 +4780,7 @@ class SevbyApp(_SevbyBase):
             url = entry.get().strip()
             kind = link_kind(url)
             if not kind:
-                status.configure(text=T("That isn't a Spotify or Apple Music link."))
+                status.configure(text=T("That isn't a Spotify, Apple Music or SoundCloud playlist or album link."))
                 return
             if not self.folder:
                 status.configure(text=T("Choose a save folder first (Settings)."))
@@ -4732,7 +4793,7 @@ class SevbyApp(_SevbyBase):
 
             def work():
                 try:
-                    name, songs = fetch_apple_playlist(url)
+                    name, songs = fetch_link_playlist(url)
                     err = None
                 except ValueError as e:
                     name, songs, err = "", [], str(e)
@@ -4751,11 +4812,11 @@ class SevbyApp(_SevbyBase):
                         dlg.destroy()
                     except Exception:
                         pass
-                    n = self.add_lines(songs, name or "Apple Music playlist")
-                    remember_playlist(url, "apple", name or "Apple Music playlist",
-                                      os.path.join(self.folder, sanitize_filename(name or "Apple Music playlist")))
+                    label = name or PLAYLIST_LABEL[kind]
+                    n = self.add_lines(songs, label)
+                    remember_playlist(url, kind, label, os.path.join(self.folder, sanitize_filename(label)))
                     self.show_page("home")
-                    self.toast_msg(T("{n} songs added from {name}", n=n, name=name or "Apple Music"))
+                    self.toast_msg(T("{n} songs added from {name}", n=n, name=label))
                 self.after(0, done)
             threading.Thread(target=work, daemon=True).start()
         go.configure(command=add)
@@ -5279,7 +5340,7 @@ class SevbyApp(_SevbyBase):
             for j in waiting:
                 row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
                 row.pack(fill="x", pady=3)
-                kind = "link" if j.get("mode") in ("spotify", "apple") else "note"
+                kind = "link" if j.get("mode") in ("spotify", "apple", "soundcloud") else "note"
                 ctk.CTkLabel(row, text="", image=icon(kind, 16, C_MUTED)).pack(side="left", padx=(0, 10))
                 cnt = (T("1 song") if j.get("count") == 1 else T("{n} songs", n=j["count"])) if j.get("count") else ""
                 sub = j.get("subfolder")
@@ -5354,7 +5415,7 @@ class SevbyApp(_SevbyBase):
                                           "last time; songs you already have are skipped."))
             pls = saved_playlists()
             if not pls:
-                ctk.CTkLabel(self.sv_list, text=T("Add a Spotify or Apple Music link on Home and it appears here."),
+                ctk.CTkLabel(self.sv_list, text=T("Add a Spotify, Apple Music or SoundCloud link on Home and it appears here."),
                              text_color=C_MUTED).pack(pady=30)
             for pl in pls:
                 self._playlist_row(pl)
@@ -5412,7 +5473,7 @@ class SevbyApp(_SevbyBase):
         box.pack(side="left", fill="x", expand=True)
         ctk.CTkLabel(box, text=pl.get("name", ""), anchor="w", text_color=C_TEXT,
                      font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
-        kind = "Spotify" if pl.get("kind") == "spotify" else "Apple Music"
+        kind = {"spotify": "Spotify", "soundcloud": "SoundCloud"}.get(pl.get("kind"), "Apple Music")
         ctk.CTkLabel(box, text=f"{kind} · " + T("last synced {when}", when=pl.get("last_sync", "")), anchor="w",
                      text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(fill="x")
         ctk.CTkButton(row, text="", image=icon("x", 12, C_MUTED), width=26, height=26, corner_radius=13,
@@ -5440,10 +5501,11 @@ class SevbyApp(_SevbyBase):
                                    "secret": "", "songs": None, "name": pl.get("name") or "Spotify playlist",
                                    "count": 0, "subfolder": True})
             else:
-                sub = sanitize_filename(pl.get("name") or "") or "Apple Music playlist"
-                self.queue.append({"mode": "apple", "out_dir": self.folder, "source": self.source.get(),
+                kind = "soundcloud" if pl.get("kind") == "soundcloud" else "apple"
+                sub = sanitize_filename(pl.get("name") or "") or PLAYLIST_LABEL[kind]
+                self.queue.append({"mode": kind, "out_dir": self.folder, "source": self.source.get(),
                                    **self._job_extras(), "url": pl["url"], "songs": None,
-                                   "name": pl.get("name") or "Apple Music playlist", "count": 0, "subfolder": sub})
+                                   "name": pl.get("name") or PLAYLIST_LABEL[kind], "count": 0, "subfolder": sub})
             remember_playlist(pl["url"], pl.get("kind", "apple"), pl.get("name", ""), pl.get("folder", ""))
             added += 1
         self._save_queue()
@@ -6911,18 +6973,19 @@ class SevbyApp(_SevbyBase):
                     self._job_error(job, "No songs found. Paste a list or load a .txt file.")
                     return
                 self.log(f"Using {len(songs)} songs from list/file.")
-            elif job["mode"] == "apple":
-                self.log("Reading the Apple Music playlist\u2026")
+            elif job["mode"] in ("apple", "soundcloud"):
+                where = "SoundCloud" if job["mode"] == "soundcloud" else "Apple Music"
+                self.log(f"Reading the {where} playlist\u2026")
                 try:
-                    nm, songs = fetch_apple_playlist(job["url"])
+                    nm, songs = fetch_link_playlist(job["url"])
                 except Exception as e:
-                    self._job_error(job, f"Apple Music: {e}")
+                    self._job_error(job, f"{where}: {e}")
                     return
                 if not songs:
-                    self._job_error(job, "No songs found on that Apple Music page.")
+                    self._job_error(job, f"No songs found on that {where} page.")
                     return
                 job["count"] = len(songs)
-                self.log(f"Found {len(songs)} songs on Apple Music: {nm}")
+                self.log(f"Found {len(songs)} songs on {where}: {nm}")
             else:
                 url = job["url"]
                 cid = job.get("cid") or self._client_id()

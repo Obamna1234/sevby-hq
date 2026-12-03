@@ -147,7 +147,7 @@ class Prefs(context: Context) {
             items.forEach { q ->
                 put(JSONObject().put("name", q.name).put("sub", q.subfolder ?: JSONObject.NULL)
                     .put("songs", JSONArray().apply { q.songs.forEach { put(it) } })
-                    .apply { q.link?.let { put("link", it) }; q.appleUrl?.let { put("apple", it) } })
+                    .apply { q.link?.let { put("link", it) }; q.appleUrl?.let { put("apple", it) }; q.soundcloudUrl?.let { put("soundcloud", it) } })
             }
         }.toString()
 
@@ -162,6 +162,7 @@ class Prefs(context: Context) {
                     subfolder = if (o.isNull("sub")) null else o.optString("sub"),
                     link = o.optString("link").takeIf { it.isNotEmpty() },
                     appleUrl = o.optString("apple").takeIf { it.isNotEmpty() },
+                    soundcloudUrl = o.optString("soundcloud").takeIf { it.isNotEmpty() },
                 )
             }
         }

@@ -98,7 +98,7 @@
     <string name="no_folder">ابھی کوئی فولڈر منتخب نہیں</string>
     <string name="no_preview">اس گانے کا پیش نظارہ نہیں ہے۔</string>
     <string name="normal">عام</string>
-    <string name="not_a_link">یہ Spotify یا Apple Music کی پلے لسٹ یا البم کا لنک نہیں ہے۔</string>
+    <string name="not_a_link">یہ Spotify، Apple Music یا SoundCloud کی پلے لسٹ یا البم کا لنک نہیں ہے۔</string>
     <string name="nothing_found">\"%1$s\" کے لیے کچھ نہیں ملا۔ ہجے چیک کریں، یا جیسا لکھا ہے ویسا شامل کریں۔</string>
     <string name="notifications_off">اطلاعات بند ہیں، اس لیے اطلاعاتی پینل میں پیش رفت نظر نہیں آئے گی۔ ڈاؤن لوڈ پھر بھی کام کرتے ہیں۔</string>
     <string name="notify_done">فہرست مکمل ہونے پر اطلاع دیں</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">ہر فہرست کے لیے پلے لسٹ فائل</string>
     <string name="playlist_file_sub">گانوں کے ساتھ ایک .m3u8 فائل، فہرست کی ترتیب میں</string>
     <string name="playlist_link">پلے لسٹ لنک</string>
-    <string name="playlist_link_help">Spotify یا Apple Music کی عوامی پلے لسٹ یا البم کا لنک پیسٹ کریں (شیئر ← لنک کاپی کریں)۔</string>
+    <string name="playlist_link_help">Spotify، Apple Music یا SoundCloud کی عوامی پلے لسٹ یا البم کا لنک پیسٹ کریں (شیئر ← لنک کاپی کریں)۔</string>
     <string name="playlists">پلے لسٹس</string>
-    <string name="playlists_empty">ہوم پر Spotify یا Apple Music لنک شامل کریں اور وہ یہاں دکھائی دے گا۔</string>
+    <string name="playlists_empty">ہوم پر Spotify، Apple Music یا SoundCloud لنک شامل کریں اور وہ یہاں دکھائی دے گا۔</string>
     <string name="playlists_note">آپ کے شامل کیے گئے پلے لسٹ لنکس۔ ہم آہنگی صرف پچھلی بار کے بعد شامل ہونے والے گانے ڈاؤن لوڈ کرتی ہے؛ جو گانے پہلے سے ہیں وہ چھوڑ دیے جاتے ہیں۔</string>
     <string name="pretend_blocked">فرض کریں Bandcamp بلاک ہے</string>
     <string name="pretend_blocked_sub">YouTube والا متبادل راستہ آزمانے کے لیے</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">نہیں کرنا چاہتے؟ اس کے بجائے Chosic استعمال کریں: یہ کسی بھی عوامی Spotify پلے لسٹ کو ایسی فائل میں بدل دیتا ہے جسے آپ یہاں درآمد کر سکتے ہیں۔ اکاؤنٹ کی ضرورت نہیں۔</string>
     <string name="spotify_login_failed">Spotify میں لاگ اِن نہیں ہو سکا۔ Client ID چیک کریں، اور یہ کہ آپ کی Spotify ایپ میں Redirect URI بالکل %1$s ہو۔</string>
     <string name="spotify_playlists">Spotify پلے لسٹس</string>
+    <string name="soundcloud_read_failed">وہ SoundCloud پلے لسٹ پڑھی نہیں جا سکی۔ کیا یہ عوامی ہے؟</string>
     <string name="spotify_read_failed">وہ پلے لسٹ پڑھی نہیں جا سکی: %1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard کھولیں اور (اضافی اکاؤنٹ سے) لاگ اِن کریں۔\n2. Create app: کوئی بھی نام؛ Redirect URI بالکل http://127.0.0.1:8888؛ Web API پر نشان لگائیں؛ محفوظ کریں۔\n3. ایپ کی Settings کھولیں اور Client ID کاپی کریں۔\n4. اسے یہاں ترتیبات › Spotify پلے لسٹس میں پیسٹ کریں۔\nپہلی بار Spotify لنک شامل کرنے پر آپ کا براؤزر ایک بار کھلے گا تاکہ آپ اجازت دے سکیں۔</string>
     <string name="spotify_warn_body">Client ID حاصل کرنے کے لیے Spotify ڈویلپر کے طور پر سائن اپ کرنا پڑتا ہے۔ خطرہ کم ہے، مگر اپنے مرکزی اکاؤنٹ کو محفوظ رکھنے کے لیے ہم ایک الگ، مفت Spotify اکاؤنٹ استعمال کرنے کا مشورہ دیتے ہیں۔ Spotify اسے بنانے کے لیے Premium اکاؤنٹ بھی مانگ سکتا ہے۔</string>

@@ -98,7 +98,7 @@
     <string name="no_folder">Noch kein Ordner gewählt</string>
     <string name="no_preview">Keine Vorschau für diesen Song.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Das ist kein Spotify- oder Apple-Music-Link zu einer Playlist oder einem Album.</string>
+    <string name="not_a_link">Das ist kein Spotify-, Apple-Music- oder SoundCloud-Link zu einer Playlist oder einem Album.</string>
     <string name="nothing_found">Nichts gefunden für „%1$s“. Prüfe die Schreibweise oder füge es so hinzu, wie es geschrieben ist.</string>
     <string name="notifications_off">Benachrichtigungen sind aus, daher gibt es keinen Fortschritt in der Benachrichtigungsleiste. Downloads funktionieren trotzdem.</string>
     <string name="notify_done">Benachrichtigen, wenn eine Liste fertig ist</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Playlist-Datei für jede Liste</string>
     <string name="playlist_file_sub">Eine .m3u8-Datei neben den Songs, in Listenreihenfolge</string>
     <string name="playlist_link">Playlist-Link</string>
-    <string name="playlist_link_help">Füge einen öffentlichen Spotify- oder Apple-Music-Link zu einer Playlist oder einem Album ein (Teilen → Link kopieren).</string>
+    <string name="playlist_link_help">Füge einen öffentlichen Spotify-, Apple-Music- oder SoundCloud-Link zu einer Playlist oder einem Album ein (Teilen → Link kopieren).</string>
     <string name="playlists">Playlists</string>
-    <string name="playlists_empty">Füge auf Start einen Spotify- oder Apple-Music-Link hinzu, dann erscheint er hier.</string>
+    <string name="playlists_empty">Füge auf Start einen Spotify-, Apple-Music- oder SoundCloud-Link hinzu, dann erscheint er hier.</string>
     <string name="playlists_note">Playlist-Links, die du hinzugefügt hast. Sync lädt nur die Songs, die seit dem letzten Mal dazugekommen sind; vorhandene Songs werden übersprungen.</string>
     <string name="pretend_blocked">So tun, als wäre Bandcamp gesperrt</string>
     <string name="pretend_blocked_sub">Um den YouTube-Ausweichweg zu testen</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Keine Lust? Nimm stattdessen Chosic: Es macht aus jeder öffentlichen Spotify-Playlist eine Datei, die du hier importieren kannst. Kein Konto nötig.</string>
     <string name="spotify_login_failed">Anmeldung bei Spotify fehlgeschlagen. Prüfe die Client ID und dass die Redirect URI in deiner Spotify-App genau %1$s lautet.</string>
     <string name="spotify_playlists">Spotify-Playlists</string>
+    <string name="soundcloud_read_failed">Diese SoundCloud-Playlist konnte nicht gelesen werden. Ist sie öffentlich?</string>
     <string name="spotify_read_failed">Die Playlist konnte nicht gelesen werden: %1$s</string>
     <string name="spotify_steps">1. Öffne das Spotify Dashboard und melde dich an (mit dem Zweitkonto).\n2. Create app: beliebiger Name; Redirect URI genau http://127.0.0.1:8888; Web API ankreuzen; speichern.\n3. Öffne die Settings der App und kopiere die Client ID.\n4. Füge sie hier unter Einstellungen › Spotify-Playlists ein.\nBeim ersten Spotify-Link öffnet sich einmal dein Browser, damit du zustimmen kannst.</string>
     <string name="spotify_warn_body">Für eine Client ID meldest du dich als Spotify-Entwickler an. Das Risiko ist gering, aber zum Schutz deines Hauptkontos empfehlen wir ein separates, kostenloses Spotify-Konto. Spotify verlangt dafür eventuell auch ein Premium-Konto.</string>

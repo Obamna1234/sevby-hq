@@ -98,7 +98,7 @@
     <string name="no_folder">Ingen mapp vald än</string>
     <string name="no_preview">Ingen förhandslyssning för den här låten.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Det är ingen länk till en spellista eller ett album på Spotify eller Apple Music.</string>
+    <string name="not_a_link">Det är ingen länk till en spellista eller ett album på Spotify, Apple Music eller SoundCloud.</string>
     <string name="nothing_found">Inget hittades för \"%1$s\". Kontrollera stavningen, eller lägg till det som det är skrivet.</string>
     <string name="notifications_off">Aviseringar är avstängda, så inga framsteg syns i aviseringspanelen. Nedladdningar fungerar ändå.</string>
     <string name="notify_done">Avisera när en lista är klar</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Spellistefil för varje lista</string>
     <string name="playlist_file_sub">En .m3u8-fil bredvid låtarna, i listans ordning</string>
     <string name="playlist_link">Spellistelänk</string>
-    <string name="playlist_link_help">Klistra in en offentlig länk till en spellista eller ett album på Spotify eller Apple Music (Dela → Kopiera länk).</string>
+    <string name="playlist_link_help">Klistra in en offentlig länk till en spellista eller ett album på Spotify, Apple Music eller SoundCloud (Dela → Kopiera länk).</string>
     <string name="playlists">Spellistor</string>
-    <string name="playlists_empty">Lägg till en Spotify- eller Apple Music-länk på Hem så visas den här.</string>
+    <string name="playlists_empty">Lägg till en Spotify-, Apple Music- eller SoundCloud-länk på Hem så visas den här.</string>
     <string name="playlists_note">Spellistelänkar du har lagt till. Synka laddar bara ner låtar som tillkommit sedan förra gången; låtar du redan har hoppas över.</string>
     <string name="pretend_blocked">Låtsas att Bandcamp är blockerat</string>
     <string name="pretend_blocked_sub">För att testa reservvägen via YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Vill du inte? Använd Chosic i stället: den gör om vilken offentlig Spotify-spellista som helst till en fil du kan importera här. Inget konto behövs.</string>
     <string name="spotify_login_failed">Kunde inte logga in på Spotify. Kontrollera Client ID, och att Redirect URI i din Spotify-app är exakt %1$s.</string>
     <string name="spotify_playlists">Spotify-spellistor</string>
+    <string name="soundcloud_read_failed">Kunde inte läsa den SoundCloud-spellistan. Är den offentlig?</string>
     <string name="spotify_read_failed">Kunde inte läsa spellistan: %1$s</string>
     <string name="spotify_steps">1. Öppna Spotify Dashboard och logga in (med extrakontot).\n2. Create app: valfritt namn; Redirect URI exakt http://127.0.0.1:8888; kryssa i Web API; spara.\n3. Öppna appens Settings och kopiera Client ID.\n4. Klistra in det här under Inställningar › Spotify-spellistor.\nFörsta gången du lägger till en Spotify-länk öppnas webbläsaren en gång så att du kan godkänna.</string>
     <string name="spotify_warn_body">För att få ett Client ID registrerar du dig som Spotify-utvecklare. Risken är liten, men för att skydda ditt huvudkonto föreslår vi att du gör det med ett separat, gratis Spotify-konto. Spotify kan också kräva ett Premium-konto för att skapa ett.</string>

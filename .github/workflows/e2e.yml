@@ -1,0 +1,30 @@
+name: End-to-end download test
+
+# Downloads a few real songs (Bandcamp, YouTube, SoundCloud), reads a public SoundCloud playlist and fetches
+# lyrics, on a GitHub machine with normal internet. No secrets; read-only.
+on:
+  workflow_dispatch:
+  push:
+    paths: ["sevby_app.py", "requirements.txt", "tests/e2e_test.py", ".github/workflows/e2e.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-tk
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Download test
+        run: xvfb-run -a python tests/e2e_test.py .

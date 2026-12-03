@@ -1,5 +1,7 @@
 package io.github.obamna1234.sevby
 
+import org.json.JSONObject
+
 /** Which SoundCloud search results are really the song (pure, so it can be tested on its own). */
 object SoundCloudMatch {
 
@@ -21,6 +23,39 @@ object SoundCloudMatch {
             val got = variants.filter { it in et }.toSet()
             titleShare >= 0.75 && artistShare >= 0.5 && (got - want).isEmpty()
         }
+    }
+
+}
+
+/** Reading a SoundCloud playlist (/sets/ link) from yt-dlp's -j output. */
+object SoundCloudSet {
+    /** 'Artist - Title' for one track of a playlist (the uploader's own artist/title fields when filled in). */
+    fun line(e: JSONObject): String {
+        val artist = e.optString("artist").trim()
+        val track = e.optString("track").trim()
+        val title = e.optString("title").trim()
+        val uploader = e.optString("uploader").trim()
+        val s = when {
+            artist.isNotEmpty() && track.isNotEmpty() -> "$artist - $track"
+            " - " in title -> title                       // most uploads are already named "Artist - Title"
+            title.isNotEmpty() -> if (uploader.isNotEmpty()) "$uploader - $title" else title
+            else -> return ""
+        }
+        return s.replace(Regex("[\\u0000-\\u001f\\u007f]"), " ").trim().take(300)
+    }
+
+    /** Lines from yt-dlp's -j output (one JSON object per track), without repeats. */
+    fun lines(out: String): Pair<String, List<String>> {
+        var name = ""
+        val seen = HashSet<String>()
+        val songs = ArrayList<String>()
+        out.lineSequence().filter { it.startsWith("{") }.forEach { l ->
+            val e = runCatching { JSONObject(l) }.getOrNull() ?: return@forEach
+            if (name.isEmpty()) name = e.optString("playlist_title").ifEmpty { e.optString("playlist") }
+            val s = line(e)
+            if (s.isNotEmpty() && seen.add(s.lowercase())) songs.add(s)
+        }
+        return name to songs
     }
 
 }

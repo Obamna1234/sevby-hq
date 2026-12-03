@@ -98,7 +98,7 @@
     <string name="no_folder">Nog geen map gekozen</string>
     <string name="no_preview">Geen voorbeeld voor dit nummer.</string>
     <string name="normal">Normaal</string>
-    <string name="not_a_link">Dat is geen link naar een Spotify- of Apple Music-playlist of -album.</string>
+    <string name="not_a_link">Dat is geen link naar een Spotify-, Apple Music- of SoundCloud-playlist of -album.</string>
     <string name="nothing_found">Niets gevonden voor \"%1$s\". Controleer de spelling, of voeg het toe zoals getypt.</string>
     <string name="notifications_off">Meldingen staan uit, dus er is geen voortgang in het meldingenpaneel. Downloads werken gewoon.</string>
     <string name="notify_done">Melden als een lijst klaar is</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Playlistbestand voor elke lijst</string>
     <string name="playlist_file_sub">Een .m3u8-bestand naast de nummers, in lijstvolgorde</string>
     <string name="playlist_link">Playlistlink</string>
-    <string name="playlist_link_help">Plak een openbare link naar een Spotify- of Apple Music-playlist of -album (Delen → Link kopiëren).</string>
+    <string name="playlist_link_help">Plak een openbare link naar een Spotify-, Apple Music- of SoundCloud-playlist of -album (Delen → Link kopiëren).</string>
     <string name="playlists">Playlists</string>
-    <string name="playlists_empty">Voeg op Start een Spotify- of Apple Music-link toe en hij verschijnt hier.</string>
+    <string name="playlists_empty">Voeg op Start een Spotify-, Apple Music- of SoundCloud-link toe en hij verschijnt hier.</string>
     <string name="playlists_note">Playlistlinks die je hebt toegevoegd. Sync downloadt alleen de nummers die sinds de vorige keer zijn toegevoegd; nummers die je al hebt worden overgeslagen.</string>
     <string name="pretend_blocked">Doen alsof Bandcamp geblokkeerd is</string>
     <string name="pretend_blocked_sub">Om de uitwijkroute via YouTube te testen</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Liever niet? Gebruik dan Chosic: dat maakt van elke openbare Spotify-playlist een bestand dat je hier kunt importeren. Geen account nodig.</string>
     <string name="spotify_login_failed">Aanmelden bij Spotify mislukt. Controleer de Client ID, en of de Redirect URI in je Spotify-app precies %1$s is.</string>
     <string name="spotify_playlists">Spotify-playlists</string>
+    <string name="soundcloud_read_failed">Kan die SoundCloud-playlist niet lezen. Is hij openbaar?</string>
     <string name="spotify_read_failed">Kan die playlist niet lezen: %1$s</string>
     <string name="spotify_steps">1. Open het Spotify Dashboard en meld je aan (met het tweede account).\n2. Create app: een willekeurige naam; Redirect URI precies http://127.0.0.1:8888; vink Web API aan; opslaan.\n3. Open de Settings van de app en kopieer de Client ID.\n4. Plak hem hier onder Instellingen › Spotify-playlists.\nDe eerste keer dat je een Spotify-link toevoegt, opent je browser één keer zodat je toestemming kunt geven.</string>
     <string name="spotify_warn_body">Voor een Client ID meld je je aan als Spotify-ontwikkelaar. Het risico is klein, maar om je hoofdaccount veilig te houden raden we een apart, gratis Spotify-account aan. Spotify kan ook een Premium-account vragen om er een te maken.</string>

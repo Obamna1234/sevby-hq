@@ -98,7 +98,7 @@
     <string name="no_folder">Zatím není vybrána složka</string>
     <string name="no_preview">Pro tuto skladbu není ukázka.</string>
     <string name="normal">Normální</string>
-    <string name="not_a_link">To není odkaz na playlist ani album ve Spotify nebo Apple Music.</string>
+    <string name="not_a_link">To není odkaz na playlist ani album ve Spotify, Apple Music nebo SoundCloud.</string>
     <string name="nothing_found">Pro „%1$s“ nic nenalezeno. Zkontrolujte pravopis, nebo to přidejte tak, jak je napsáno.</string>
     <string name="notifications_off">Oznámení jsou vypnutá, takže v oznamovací liště neuvidíte průběh. Stahování přesto funguje.</string>
     <string name="notify_done">Upozornit po dokončení seznamu</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Soubor playlistu pro každý seznam</string>
     <string name="playlist_file_sub">Soubor .m3u8 vedle skladeb, v pořadí seznamu</string>
     <string name="playlist_link">Odkaz na playlist</string>
-    <string name="playlist_link_help">Vložte veřejný odkaz na playlist nebo album ze Spotify či Apple Music (Sdílet → Kopírovat odkaz).</string>
+    <string name="playlist_link_help">Vložte veřejný odkaz na playlist nebo album ze Spotify, Apple Music či SoundCloud (Sdílet → Kopírovat odkaz).</string>
     <string name="playlists">Playlisty</string>
-    <string name="playlists_empty">Přidejte odkaz ze Spotify nebo Apple Music na stránce Domů a objeví se zde.</string>
+    <string name="playlists_empty">Přidejte odkaz ze Spotify, Apple Music nebo SoundCloud na stránce Domů a objeví se zde.</string>
     <string name="playlists_note">Odkazy na playlisty, které jste přidali. Synchronizace stáhne jen skladby přidané od minula; ty, které už máte, přeskočí.</string>
     <string name="pretend_blocked">Předstírat, že je Bandcamp blokovaný</string>
     <string name="pretend_blocked_sub">Pro test náhradní cesty přes YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Nechcete? Použijte místo toho Chosic: z jakéhokoli veřejného playlistu Spotify udělá soubor, který sem můžete importovat. Účet není potřeba.</string>
     <string name="spotify_login_failed">Přihlášení ke Spotify se nezdařilo. Zkontrolujte Client ID a že Redirect URI ve vaší aplikaci Spotify je přesně %1$s.</string>
     <string name="spotify_playlists">Playlisty Spotify</string>
+    <string name="soundcloud_read_failed">Tento playlist ze SoundCloudu nelze přečíst. Je veřejný?</string>
     <string name="spotify_read_failed">Tento playlist nelze přečíst: %1$s</string>
     <string name="spotify_steps">1. Otevřete Spotify Dashboard a přihlaste se (vedlejším účtem).\n2. Create app: libovolný název; Redirect URI přesně http://127.0.0.1:8888; zaškrtněte Web API; uložte.\n3. Otevřete Settings aplikace a zkopírujte Client ID.\n4. Vložte ho sem do Nastavení › Playlisty Spotify.\nPři prvním přidání odkazu Spotify se jednou otevře prohlížeč, abyste mohli udělit souhlas.</string>
     <string name="spotify_warn_body">Získání Client ID znamená registraci jako vývojář Spotify. Riziko je malé, ale pro ochranu hlavního účtu doporučujeme použít samostatný bezplatný účet Spotify. Spotify může k jeho vytvoření vyžadovat i účet Premium.</string>

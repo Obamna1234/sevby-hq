@@ -98,7 +98,7 @@
     <string name="no_folder">Henüz klasör seçilmedi</string>
     <string name="no_preview">Bu şarkının ön dinlemesi yok.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Bu bir Spotify veya Apple Music çalma listesi ya da albüm bağlantısı değil.</string>
+    <string name="not_a_link">Bu bir Spotify, Apple Music veya SoundCloud çalma listesi ya da albüm bağlantısı değil.</string>
     <string name="nothing_found">“%1$s” için sonuç yok. Yazımı kontrol edin veya yazdığınız gibi ekleyin.</string>
     <string name="notifications_off">Bildirimler kapalı, bu yüzden bildirim panelinde ilerleme görünmez. İndirmeler yine de çalışır.</string>
     <string name="notify_done">Liste bitince bildir</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Her liste için çalma listesi dosyası</string>
     <string name="playlist_file_sub">Şarkıların yanında, liste sırasıyla bir .m3u8 dosyası</string>
     <string name="playlist_link">Çalma listesi bağlantısı</string>
-    <string name="playlist_link_help">Herkese açık bir Spotify veya Apple Music çalma listesi ya da albüm bağlantısı yapıştırın (Paylaş → Bağlantıyı kopyala).</string>
+    <string name="playlist_link_help">Herkese açık bir Spotify, Apple Music veya SoundCloud çalma listesi ya da albüm bağlantısı yapıştırın (Paylaş → Bağlantıyı kopyala).</string>
     <string name="playlists">Çalma listeleri</string>
-    <string name="playlists_empty">Ana Sayfa\'da bir Spotify veya Apple Music bağlantısı ekleyin, burada görünür.</string>
+    <string name="playlists_empty">Ana Sayfa\'da bir Spotify, Apple Music veya SoundCloud bağlantısı ekleyin, burada görünür.</string>
     <string name="playlists_note">Eklediğiniz çalma listesi bağlantıları. Eşitle yalnızca son seferden beri eklenen şarkıları indirir; zaten olanlar atlanır.</string>
     <string name="pretend_blocked">Bandcamp engellenmiş gibi davran</string>
     <string name="pretend_blocked_sub">YouTube yedeğini test etmek için</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">İstemiyor musunuz? Bunun yerine Chosic kullanın: herkese açık her Spotify çalma listesini buraya aktarabileceğiniz bir dosyaya çevirir. Hesap gerekmez.</string>
     <string name="spotify_login_failed">Spotify\'a giriş yapılamadı. Client ID\'yi ve Spotify uygulamanızdaki Redirect URI\'nin tam olarak %1$s olduğunu kontrol edin.</string>
     <string name="spotify_playlists">Spotify çalma listeleri</string>
+    <string name="soundcloud_read_failed">Bu SoundCloud çalma listesi okunamadı. Herkese açık mı?</string>
     <string name="spotify_read_failed">O çalma listesi okunamadı: %1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard\'u açın ve (yedek hesapla) giriş yapın.\n2. Uygulama oluşturun: herhangi bir ad; Redirect URI tam olarak http://127.0.0.1:8888; Web API\'yi işaretleyin; kaydedin.\n3. Uygulamanın Settings bölümünü açıp Client ID\'yi kopyalayın.\n4. Burada Ayarlar › Spotify çalma listeleri altına yapıştırın.\nİlk kez bir Spotify bağlantısı eklediğinizde, onay vermeniz için tarayıcınız bir kez açılır.</string>
     <string name="spotify_warn_body">Client ID almak, Spotify geliştiricisi olarak kaydolmak demektir. Risk düşük, ama ana hesabınızı güvende tutmak için bunu ayrı, ücretsiz bir Spotify hesabıyla yapmanızı öneririz. Spotify bunun için Premium hesap da isteyebilir.</string>

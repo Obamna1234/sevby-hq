@@ -98,7 +98,7 @@
     <string name="no_folder">Chưa chọn thư mục</string>
     <string name="no_preview">Bài này không có bản nghe thử.</string>
     <string name="normal">Bình thường</string>
-    <string name="not_a_link">Đó không phải liên kết playlist hay album Spotify hoặc Apple Music.</string>
+    <string name="not_a_link">Đó không phải liên kết playlist hay album Spotify, Apple Music hoặc SoundCloud.</string>
     <string name="nothing_found">Không tìm thấy \"%1$s\". Kiểm tra chính tả, hoặc thêm đúng như đã gõ.</string>
     <string name="notifications_off">Thông báo đang tắt, nên không thấy tiến trình trên thanh thông báo. Việc tải vẫn hoạt động.</string>
     <string name="notify_done">Thông báo khi xong một danh sách</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Tệp playlist cho mỗi danh sách</string>
     <string name="playlist_file_sub">Một tệp .m3u8 cạnh các bài hát, theo thứ tự danh sách</string>
     <string name="playlist_link">Liên kết playlist</string>
-    <string name="playlist_link_help">Dán liên kết công khai của playlist hoặc album Spotify hay Apple Music (Chia sẻ → Sao chép liên kết).</string>
+    <string name="playlist_link_help">Dán liên kết công khai của playlist hoặc album Spotify, Apple Music hay SoundCloud (Chia sẻ → Sao chép liên kết).</string>
     <string name="playlists">Playlist</string>
-    <string name="playlists_empty">Thêm liên kết Spotify hoặc Apple Music ở Trang chủ và nó sẽ hiện ở đây.</string>
+    <string name="playlists_empty">Thêm liên kết Spotify, Apple Music hoặc SoundCloud ở Trang chủ và nó sẽ hiện ở đây.</string>
     <string name="playlists_note">Các liên kết playlist bạn đã thêm. Đồng bộ chỉ tải những bài được thêm từ lần trước; bài bạn đã có sẽ được bỏ qua.</string>
     <string name="pretend_blocked">Giả vờ Bandcamp bị chặn</string>
     <string name="pretend_blocked_sub">Để thử phương án dự phòng YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Không muốn? Hãy dùng Chosic: nó biến mọi playlist Spotify công khai thành tệp bạn có thể nhập tại đây. Không cần tài khoản.</string>
     <string name="spotify_login_failed">Không đăng nhập được Spotify. Kiểm tra Client ID, và Redirect URI trong ứng dụng Spotify của bạn phải đúng là %1$s.</string>
     <string name="spotify_playlists">Playlist Spotify</string>
+    <string name="soundcloud_read_failed">Không đọc được playlist SoundCloud đó. Playlist có công khai không?</string>
     <string name="spotify_read_failed">Không đọc được playlist đó: %1$s</string>
     <string name="spotify_steps">1. Mở Spotify Dashboard và đăng nhập (bằng tài khoản phụ).\n2. Create app: tên bất kỳ; Redirect URI đúng là http://127.0.0.1:8888; đánh dấu Web API; lưu.\n3. Mở Settings của ứng dụng và sao chép Client ID.\n4. Dán vào đây ở Cài đặt › Playlist Spotify.\nLần đầu bạn thêm liên kết Spotify, trình duyệt sẽ mở một lần để bạn đồng ý.</string>
     <string name="spotify_warn_body">Để có Client ID, bạn phải đăng ký làm nhà phát triển Spotify. Rủi ro thấp, nhưng để bảo vệ tài khoản chính, chúng tôi khuyên dùng một tài khoản Spotify miễn phí riêng. Spotify cũng có thể yêu cầu tài khoản Premium để tạo.</string>

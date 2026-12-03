@@ -98,7 +98,7 @@
     <string name="no_folder">Ingen mappe valgt ennå</string>
     <string name="no_preview">Ingen smakebit for denne sangen.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Det er ikke en lenke til en spilleliste eller et album på Spotify eller Apple Music.</string>
+    <string name="not_a_link">Det er ikke en lenke til en spilleliste eller et album på Spotify, Apple Music eller SoundCloud.</string>
     <string name="nothing_found">Fant ingenting for «%1$s». Sjekk stavingen, eller legg det til slik det er skrevet.</string>
     <string name="notifications_off">Varsler er slått av, så det vises ingen fremdrift i varselpanelet. Nedlastinger fungerer likevel.</string>
     <string name="notify_done">Varsle når en liste er ferdig</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Spillelistefil for hver liste</string>
     <string name="playlist_file_sub">En .m3u8-fil ved siden av sangene, i listens rekkefølge</string>
     <string name="playlist_link">Spillelistelenke</string>
-    <string name="playlist_link_help">Lim inn en offentlig lenke til en spilleliste eller et album på Spotify eller Apple Music (Del → Kopier lenke).</string>
+    <string name="playlist_link_help">Lim inn en offentlig lenke til en spilleliste eller et album på Spotify, Apple Music eller SoundCloud (Del → Kopier lenke).</string>
     <string name="playlists">Spillelister</string>
-    <string name="playlists_empty">Legg til en Spotify- eller Apple Music-lenke på Hjem, så vises den her.</string>
+    <string name="playlists_empty">Legg til en Spotify-, Apple Music- eller SoundCloud-lenke på Hjem, så vises den her.</string>
     <string name="playlists_note">Spillelistelenker du har lagt til. Synk laster bare ned sanger som er lagt til siden sist; sanger du allerede har, hoppes over.</string>
     <string name="pretend_blocked">Lat som Bandcamp er blokkert</string>
     <string name="pretend_blocked_sub">For å teste reserveløsningen via YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Vil du ikke det? Bruk Chosic i stedet: den gjør enhver offentlig Spotify-spilleliste om til en fil du kan importere her. Ingen konto trengs.</string>
     <string name="spotify_login_failed">Kunne ikke logge inn på Spotify. Sjekk Client ID-en, og at Redirect URI i Spotify-appen din er nøyaktig %1$s.</string>
     <string name="spotify_playlists">Spotify-spillelister</string>
+    <string name="soundcloud_read_failed">Kunne ikke lese den SoundCloud-spillelisten. Er den offentlig?</string>
     <string name="spotify_read_failed">Kunne ikke lese spillelisten: %1$s</string>
     <string name="spotify_steps">1. Åpne Spotify Dashboard og logg inn (med ekstrakontoen).\n2. Create app: et hvilket som helst navn; Redirect URI nøyaktig http://127.0.0.1:8888; huk av for Web API; lagre.\n3. Åpne appens Settings og kopier Client ID-en.\n4. Lim den inn her under Innstillinger › Spotify-spillelister.\nFørste gang du legger til en Spotify-lenke, åpnes nettleseren én gang slik at du kan godkjenne.</string>
     <string name="spotify_warn_body">For å få en Client ID må du registrere deg som Spotify-utvikler. Risikoen er liten, men for å beskytte hovedkontoen din foreslår vi at du gjør det med en egen, gratis Spotify-konto. Spotify kan også kreve en Premium-konto for å opprette en.</string>

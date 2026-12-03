@@ -98,7 +98,7 @@
     <string name="no_folder">Δεν έχει επιλεγεί φάκελος</string>
     <string name="no_preview">Δεν υπάρχει δείγμα για αυτό το τραγούδι.</string>
     <string name="normal">Κανονική</string>
-    <string name="not_a_link">Αυτός δεν είναι σύνδεσμος playlist ή άλμπουμ Spotify ή Apple Music.</string>
+    <string name="not_a_link">Αυτός δεν είναι σύνδεσμος playlist ή άλμπουμ Spotify, Apple Music ή SoundCloud.</string>
     <string name="nothing_found">Δεν βρέθηκε τίποτα για «%1$s». Ελέγξτε την ορθογραφία ή προσθέστε το όπως γράφτηκε.</string>
     <string name="notifications_off">Οι ειδοποιήσεις είναι απενεργοποιημένες, οπότε η πρόοδος δεν φαίνεται στο πλαίσιο ειδοποιήσεων. Οι λήψεις λειτουργούν κανονικά.</string>
     <string name="notify_done">Ειδοποίηση όταν τελειώνει μια λίστα</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Αρχείο playlist για κάθε λίστα</string>
     <string name="playlist_file_sub">Ένα αρχείο .m3u8 δίπλα στα τραγούδια, με τη σειρά της λίστας</string>
     <string name="playlist_link">Σύνδεσμος playlist</string>
-    <string name="playlist_link_help">Επικολλήστε δημόσιο σύνδεσμο playlist ή άλμπουμ από Spotify ή Apple Music (Κοινοποίηση → Αντιγραφή συνδέσμου).</string>
+    <string name="playlist_link_help">Επικολλήστε δημόσιο σύνδεσμο playlist ή άλμπουμ από Spotify, Apple Music ή SoundCloud (Κοινοποίηση → Αντιγραφή συνδέσμου).</string>
     <string name="playlists">Playlists</string>
-    <string name="playlists_empty">Προσθέστε έναν σύνδεσμο Spotify ή Apple Music στην Αρχική και θα εμφανιστεί εδώ.</string>
+    <string name="playlists_empty">Προσθέστε έναν σύνδεσμο Spotify, Apple Music ή SoundCloud στην Αρχική και θα εμφανιστεί εδώ.</string>
     <string name="playlists_note">Σύνδεσμοι playlist που προσθέσατε. Ο συγχρονισμός κατεβάζει μόνο τα τραγούδια που προστέθηκαν από την τελευταία φορά· όσα έχετε ήδη παραλείπονται.</string>
     <string name="pretend_blocked">Προσποίηση ότι το Bandcamp είναι αποκλεισμένο</string>
     <string name="pretend_blocked_sub">Για δοκιμή της εναλλακτικής μέσω YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Δεν θέλετε; Χρησιμοποιήστε το Chosic: μετατρέπει κάθε δημόσια playlist Spotify σε αρχείο που μπορείτε να εισαγάγετε εδώ. Χωρίς λογαριασμό.</string>
     <string name="spotify_login_failed">Η σύνδεση στο Spotify απέτυχε. Ελέγξτε το Client ID και ότι το Redirect URI στην εφαρμογή σας Spotify είναι ακριβώς %1$s.</string>
     <string name="spotify_playlists">Playlists Spotify</string>
+    <string name="soundcloud_read_failed">Δεν ήταν δυνατή η ανάγνωση αυτής της playlist SoundCloud. Είναι δημόσια;</string>
     <string name="spotify_read_failed">Δεν ήταν δυνατή η ανάγνωση της playlist: %1$s</string>
     <string name="spotify_steps">1. Ανοίξτε το Spotify Dashboard και συνδεθείτε (με τον δεύτερο λογαριασμό).\n2. Create app: οποιοδήποτε όνομα· Redirect URI ακριβώς http://127.0.0.1:8888· επιλέξτε Web API· αποθηκεύστε.\n3. Ανοίξτε τα Settings της εφαρμογής και αντιγράψτε το Client ID.\n4. Επικολλήστε το εδώ στις Ρυθμίσεις › Playlists Spotify.\nΤην πρώτη φορά που θα προσθέσετε σύνδεσμο Spotify, το πρόγραμμα περιήγησης θα ανοίξει μία φορά για να δώσετε τη συγκατάθεσή σας.</string>
     <string name="spotify_warn_body">Για να πάρετε Client ID πρέπει να εγγραφείτε ως προγραμματιστής Spotify. Ο κίνδυνος είναι μικρός, αλλά για να προστατέψετε τον κύριο λογαριασμό σας, προτείνουμε ξεχωριστό δωρεάν λογαριασμό Spotify. Το Spotify μπορεί επίσης να ζητήσει λογαριασμό Premium για τη δημιουργία του.</string>

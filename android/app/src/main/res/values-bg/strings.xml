@@ -98,7 +98,7 @@
     <string name="no_folder">Още няма избрана папка</string>
     <string name="no_preview">Няма откъс за тази песен.</string>
     <string name="normal">Нормален</string>
-    <string name="not_a_link">Това не е връзка към плейлист или албум в Spotify или Apple Music.</string>
+    <string name="not_a_link">Това не е връзка към плейлист или албум в Spotify, Apple Music или SoundCloud.</string>
     <string name="nothing_found">Нищо не е намерено за „%1$s“. Проверете правописа или го добавете както е написано.</string>
     <string name="notifications_off">Известията са изключени, затова напредъкът не се вижда в панела с известия. Изтеглянията пак работят.</string>
     <string name="notify_done">Известие, когато списъкът е готов</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Файл с плейлист за всеки списък</string>
     <string name="playlist_file_sub">Файл .m3u8 до песните, в реда на списъка</string>
     <string name="playlist_link">Връзка към плейлист</string>
-    <string name="playlist_link_help">Поставете публична връзка към плейлист или албум в Spotify или Apple Music (Споделяне → Копиране на връзката).</string>
+    <string name="playlist_link_help">Поставете публична връзка към плейлист или албум в Spotify, Apple Music или SoundCloud (Споделяне → Копиране на връзката).</string>
     <string name="playlists">Плейлисти</string>
-    <string name="playlists_empty">Добавете връзка от Spotify или Apple Music в Начало и тя ще се покаже тук.</string>
+    <string name="playlists_empty">Добавете връзка от Spotify, Apple Music или SoundCloud в Начало и тя ще се покаже тук.</string>
     <string name="playlists_note">Добавените от вас връзки към плейлисти. Синхронизирането изтегля само песните, добавени след последния път; вече наличните се пропускат.</string>
     <string name="pretend_blocked">Симулиране на блокиран Bandcamp</string>
     <string name="pretend_blocked_sub">За проверка на резервния път през YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Не искате ли? Използвайте Chosic: той превръща всеки публичен плейлист от Spotify във файл, който можете да импортирате тук. Не е нужен акаунт.</string>
     <string name="spotify_login_failed">Влизането в Spotify е неуспешно. Проверете Client ID и дали Redirect URI в приложението ви в Spotify е точно %1$s.</string>
     <string name="spotify_playlists">Плейлисти в Spotify</string>
+    <string name="soundcloud_read_failed">Плейлистът от SoundCloud не може да бъде прочетен. Публичен ли е?</string>
     <string name="spotify_read_failed">Плейлистът не може да бъде прочетен: %1$s</string>
     <string name="spotify_steps">1. Отворете Spotify Dashboard и влезте (с резервния акаунт).\n2. Create app: произволно име; Redirect URI точно http://127.0.0.1:8888; отметнете Web API; запазете.\n3. Отворете Settings на приложението и копирайте Client ID.\n4. Поставете го тук в Настройки › Плейлисти в Spotify.\nПървия път, когато добавите връзка от Spotify, браузърът ще се отвори веднъж, за да дадете съгласие.</string>
     <string name="spotify_warn_body">За Client ID трябва да се регистрирате като разработчик в Spotify. Рискът е малък, но за да защитите основния си акаунт, ви препоръчваме да го направите с отделен безплатен акаунт в Spotify. Spotify може да изиска и акаунт Premium за създаването му.</string>

@@ -98,7 +98,7 @@
     <string name="no_folder">Nessuna cartella scelta</string>
     <string name="no_preview">Nessuna anteprima per questo brano.</string>
     <string name="normal">Normale</string>
-    <string name="not_a_link">Questo non è un link a una playlist o un album di Spotify o Apple Music.</string>
+    <string name="not_a_link">Questo non è un link a una playlist o un album di Spotify, Apple Music o SoundCloud.</string>
     <string name="nothing_found">Nessun risultato per \"%1$s\". Controlla l\'ortografia o aggiungilo così com\'è.</string>
     <string name="notifications_off">Le notifiche sono disattivate, quindi non vedrai l\'avanzamento nell\'area notifiche. I download funzionano comunque.</string>
     <string name="notify_done">Avvisa quando un elenco è finito</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">File playlist per ogni elenco</string>
     <string name="playlist_file_sub">Un file .m3u8 accanto ai brani, nell\'ordine dell\'elenco</string>
     <string name="playlist_link">Link playlist</string>
-    <string name="playlist_link_help">Incolla il link di una playlist o di un album pubblico di Spotify o Apple Music (Condividi → Copia link).</string>
+    <string name="playlist_link_help">Incolla il link di una playlist o di un album pubblico di Spotify, Apple Music o SoundCloud (Condividi → Copia link).</string>
     <string name="playlists">Playlist</string>
-    <string name="playlists_empty">Aggiungi un link Spotify o Apple Music nella Home e comparirà qui.</string>
+    <string name="playlists_empty">Aggiungi un link Spotify, Apple Music o SoundCloud nella Home e comparirà qui.</string>
     <string name="playlists_note">I link playlist che hai aggiunto. Sync scarica solo i brani aggiunti dall\'ultima volta; quelli che hai già vengono saltati.</string>
     <string name="pretend_blocked">Simula Bandcamp bloccato</string>
     <string name="pretend_blocked_sub">Per testare l\'alternativa YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Preferisci di no? Usa Chosic: trasforma qualsiasi playlist pubblica di Spotify in un file da importare qui. Nessun account necessario.</string>
     <string name="spotify_login_failed">Accesso a Spotify non riuscito. Controlla il Client ID e che il Redirect URI della tua app Spotify sia esattamente %1$s.</string>
     <string name="spotify_playlists">Playlist Spotify</string>
+    <string name="soundcloud_read_failed">Impossibile leggere quella playlist SoundCloud. È pubblica?</string>
     <string name="spotify_read_failed">Impossibile leggere quella playlist: %1$s</string>
     <string name="spotify_steps">1. Apri lo Spotify Dashboard e accedi (con l\'account secondario).\n2. Create app: un nome qualsiasi; Redirect URI esattamente http://127.0.0.1:8888; spunta Web API; salva.\n3. Apri i Settings dell\'app e copia il Client ID.\n4. Incollalo qui in Impostazioni › Playlist Spotify.\nLa prima volta che aggiungi un link Spotify, il browser si apre una volta per darti modo di acconsentire.</string>
     <string name="spotify_warn_body">Per ottenere un Client ID devi registrarti come sviluppatore Spotify. Il rischio è basso, ma per proteggere il tuo account principale ti consigliamo di farlo con un account Spotify gratuito separato. Spotify potrebbe anche chiedere un account Premium per crearlo.</string>

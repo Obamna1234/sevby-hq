@@ -98,7 +98,7 @@
     <string name="no_folder">अभी कोई फ़ोल्डर नहीं चुना गया</string>
     <string name="no_preview">इस गाने का प्रीव्यू नहीं है।</string>
     <string name="normal">सामान्य</string>
-    <string name="not_a_link">यह Spotify या Apple Music की प्लेलिस्ट या एल्बम का लिंक नहीं है।</string>
+    <string name="not_a_link">यह Spotify, Apple Music या SoundCloud की प्लेलिस्ट या एल्बम का लिंक नहीं है।</string>
     <string name="nothing_found">\"%1$s\" के लिए कुछ नहीं मिला। स्पेलिंग जाँचें, या जैसा लिखा है वैसा जोड़ें।</string>
     <string name="notifications_off">सूचनाएँ बंद हैं, इसलिए नोटिफ़िकेशन शेड में प्रगति नहीं दिखेगी। डाउनलोड फिर भी चलते रहेंगे।</string>
     <string name="notify_done">सूची पूरी होने पर सूचना दें</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">हर सूची के लिए प्लेलिस्ट फ़ाइल</string>
     <string name="playlist_file_sub">गानों के बगल में एक .m3u8 फ़ाइल, सूची के क्रम में</string>
     <string name="playlist_link">प्लेलिस्ट लिंक</string>
-    <string name="playlist_link_help">Spotify या Apple Music की सार्वजनिक प्लेलिस्ट या एल्बम का लिंक पेस्ट करें (शेयर करें → लिंक कॉपी करें)।</string>
+    <string name="playlist_link_help">Spotify, Apple Music या SoundCloud की सार्वजनिक प्लेलिस्ट या एल्बम का लिंक पेस्ट करें (शेयर करें → लिंक कॉपी करें)।</string>
     <string name="playlists">प्लेलिस्ट</string>
-    <string name="playlists_empty">होम पर Spotify या Apple Music लिंक जोड़ें और वह यहाँ दिखेगा।</string>
+    <string name="playlists_empty">होम पर Spotify, Apple Music या SoundCloud लिंक जोड़ें और वह यहाँ दिखेगा।</string>
     <string name="playlists_note">आपके जोड़े गए प्लेलिस्ट लिंक। सिंक सिर्फ़ पिछली बार के बाद जोड़े गए गाने डाउनलोड करता है; जो गाने पहले से हैं वे छोड़ दिए जाते हैं।</string>
     <string name="pretend_blocked">मान लें कि Bandcamp ब्लॉक है</string>
     <string name="pretend_blocked_sub">YouTube वाला वैकल्पिक रास्ता टेस्ट करने के लिए</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">नहीं करना चाहते? Chosic इस्तेमाल करें: यह किसी भी सार्वजनिक Spotify प्लेलिस्ट को ऐसी फ़ाइल में बदल देता है जिसे आप यहाँ इम्पोर्ट कर सकते हैं। खाते की ज़रूरत नहीं।</string>
     <string name="spotify_login_failed">Spotify में लॉग इन नहीं हो सका। Client ID जाँचें, और देखें कि आपके Spotify ऐप में Redirect URI ठीक %1$s है।</string>
     <string name="spotify_playlists">Spotify प्लेलिस्ट</string>
+    <string name="soundcloud_read_failed">वह SoundCloud प्लेलिस्ट नहीं पढ़ी जा सकी। क्या वह सार्वजनिक है?</string>
     <string name="spotify_read_failed">वह प्लेलिस्ट नहीं पढ़ी जा सकी: %1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard खोलें और (अतिरिक्त खाते से) लॉग इन करें।\n2. Create app: कोई भी नाम; Redirect URI ठीक http://127.0.0.1:8888; Web API पर टिक करें; सहेजें।\n3. ऐप की Settings खोलें और Client ID कॉपी करें।\n4. उसे यहाँ सेटिंग्स › Spotify प्लेलिस्ट में पेस्ट करें।\nपहली बार Spotify लिंक जोड़ने पर आपका ब्राउज़र एक बार खुलेगा ताकि आप सहमति दे सकें।</string>
     <string name="spotify_warn_body">Client ID पाने के लिए Spotify डेवलपर के रूप में साइन अप करना होता है। जोखिम कम है, पर अपने मुख्य खाते को सुरक्षित रखने के लिए हम एक अलग, मुफ़्त Spotify खाता इस्तेमाल करने का सुझाव देते हैं। Spotify इसे बनाने के लिए Premium खाता भी माँग सकता है।</string>

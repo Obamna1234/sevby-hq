@@ -98,7 +98,7 @@
     <string name="no_folder">Még nincs mappa kiválasztva</string>
     <string name="no_preview">Ehhez a dalhoz nincs előnézet.</string>
     <string name="normal">Normál</string>
-    <string name="not_a_link">Ez nem Spotify vagy Apple Music lejátszásilista- vagy albumlink.</string>
+    <string name="not_a_link">Ez nem Spotify, Apple Music vagy SoundCloud lejátszásilista- vagy albumlink.</string>
     <string name="nothing_found">Nincs találat erre: „%1$s”. Ellenőrizd a helyesírást, vagy add hozzá úgy, ahogy beírtad.</string>
     <string name="notifications_off">Az értesítések ki vannak kapcsolva, így az értesítési sávban nem látszik a haladás. A letöltések ettől még működnek.</string>
     <string name="notify_done">Értesítés, ha egy lista kész</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Lejátszásilista-fájl minden listához</string>
     <string name="playlist_file_sub">Egy .m3u8 fájl a dalok mellett, a lista sorrendjében</string>
     <string name="playlist_link">Lejátszási lista linkje</string>
-    <string name="playlist_link_help">Illessz be egy nyilvános Spotify vagy Apple Music lejátszásilista- vagy albumlinket (Megosztás → Link másolása).</string>
+    <string name="playlist_link_help">Illessz be egy nyilvános Spotify, Apple Music vagy SoundCloud lejátszásilista- vagy albumlinket (Megosztás → Link másolása).</string>
     <string name="playlists">Lejátszási listák</string>
-    <string name="playlists_empty">Adj hozzá egy Spotify- vagy Apple Music-linket a Kezdőlapon, és itt megjelenik.</string>
+    <string name="playlists_empty">Adj hozzá egy Spotify-, Apple Music- vagy SoundCloud-linket a Kezdőlapon, és itt megjelenik.</string>
     <string name="playlists_note">Az általad hozzáadott lejátszásilista-linkek. A szinkronizálás csak a legutóbb óta hozzáadott dalokat tölti le; a meglévőket kihagyja.</string>
     <string name="pretend_blocked">Bandcamp letiltásának szimulálása</string>
     <string name="pretend_blocked_sub">A YouTube-tartalékút teszteléséhez</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Inkább nem? Használd a Chosicot: bármely nyilvános Spotify-lejátszási listából fájlt készít, amelyet itt importálhatsz. Fiók nem kell.</string>
     <string name="spotify_login_failed">Nem sikerült bejelentkezni a Spotifyba. Ellenőrizd a Client ID-t, és hogy a Spotify-appod Redirect URI-ja pontosan %1$s legyen.</string>
     <string name="spotify_playlists">Spotify lejátszási listák</string>
+    <string name="soundcloud_read_failed">Nem sikerült beolvasni ezt a SoundCloud-lejátszási listát. Nyilvános?</string>
     <string name="spotify_read_failed">Nem sikerült beolvasni a lejátszási listát: %1$s</string>
     <string name="spotify_steps">1. Nyisd meg a Spotify Dashboardot, és jelentkezz be (a másodlagos fiókkal).\n2. Create app: bármilyen név; Redirect URI pontosan http://127.0.0.1:8888; jelöld be a Web API-t; mentsd.\n3. Nyisd meg az app Settings oldalát, és másold ki a Client ID-t.\n4. Illeszd be itt: Beállítások › Spotify lejátszási listák.\nAmikor először adsz hozzá Spotify-linket, a böngésző egyszer megnyílik, hogy jóváhagyhasd.</string>
     <string name="spotify_warn_body">A Client ID-hez Spotify-fejlesztőként kell regisztrálnod. A kockázat kicsi, de a fő fiókod védelme érdekében javasoljuk, hogy egy külön, ingyenes Spotify-fiókkal tedd. A Spotify a létrehozáshoz Premium-fiókot is kérhet.</string>

@@ -98,7 +98,7 @@
     <string name="no_folder">Kansiota ei ole vielä valittu</string>
     <string name="no_preview">Tälle kappaleelle ei ole esikuuntelua.</string>
     <string name="normal">Tavallinen</string>
-    <string name="not_a_link">Tämä ei ole Spotify- tai Apple Music -soittolistan tai -albumin linkki.</string>
+    <string name="not_a_link">Tämä ei ole Spotify-, Apple Music- tai SoundCloud -soittolistan tai -albumin linkki.</string>
     <string name="nothing_found">Haulla \"%1$s\" ei löytynyt mitään. Tarkista kirjoitusasu tai lisää se sellaisenaan.</string>
     <string name="notifications_off">Ilmoitukset ovat pois päältä, joten edistymistä ei näy ilmoituspaneelissa. Lataukset toimivat silti.</string>
     <string name="notify_done">Ilmoita, kun lista on valmis</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Soittolistatiedosto jokaiselle listalle</string>
     <string name="playlist_file_sub">.m3u8-tiedosto kappaleiden viereen, listan järjestyksessä</string>
     <string name="playlist_link">Soittolistan linkki</string>
-    <string name="playlist_link_help">Liitä julkisen Spotify- tai Apple Music -soittolistan tai -albumin linkki (Jaa → Kopioi linkki).</string>
+    <string name="playlist_link_help">Liitä julkisen Spotify-, Apple Music- tai SoundCloud -soittolistan tai -albumin linkki (Jaa → Kopioi linkki).</string>
     <string name="playlists">Soittolistat</string>
-    <string name="playlists_empty">Lisää Spotify- tai Apple Music -linkki Koti-sivulla, niin se näkyy tässä.</string>
+    <string name="playlists_empty">Lisää Spotify-, Apple Music- tai SoundCloud -linkki Koti-sivulla, niin se näkyy tässä.</string>
     <string name="playlists_note">Lisäämäsi soittolistalinkit. Synkronointi lataa vain edellisen kerran jälkeen lisätyt kappaleet; jo olemassa olevat ohitetaan.</string>
     <string name="pretend_blocked">Teeskentele, että Bandcamp on estetty</string>
     <string name="pretend_blocked_sub">YouTube-varareitin testaamiseksi</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Etkö halua? Käytä Chosicia: se muuttaa minkä tahansa julkisen Spotify-soittolistan tiedostoksi, jonka voit tuoda tänne. Tiliä ei tarvita.</string>
     <string name="spotify_login_failed">Kirjautuminen Spotifyyn epäonnistui. Tarkista Client ID ja että Spotify-sovelluksesi Redirect URI on täsmälleen %1$s.</string>
     <string name="spotify_playlists">Spotify-soittolistat</string>
+    <string name="soundcloud_read_failed">SoundCloud-soittolistaa ei voitu lukea. Onko se julkinen?</string>
     <string name="spotify_read_failed">Soittolistaa ei voitu lukea: %1$s</string>
     <string name="spotify_steps">1. Avaa Spotify Dashboard ja kirjaudu sisään (erillisellä tilillä).\n2. Create app: mikä tahansa nimi; Redirect URI täsmälleen http://127.0.0.1:8888; valitse Web API; tallenna.\n3. Avaa sovelluksen Settings ja kopioi Client ID.\n4. Liitä se tänne kohtaan Asetukset › Spotify-soittolistat.\nKun lisäät Spotify-linkin ensimmäisen kerran, selaimesi avautuu kerran hyväksyntää varten.</string>
     <string name="spotify_warn_body">Client ID:n saaminen vaatii rekisteröitymisen Spotify-kehittäjäksi. Riski on pieni, mutta päätilisi suojaamiseksi suosittelemme erillistä, ilmaista Spotify-tiliä. Spotify voi myös vaatia Premium-tilin sen luomiseen.</string>

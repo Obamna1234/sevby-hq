@@ -98,7 +98,7 @@
     <string name="no_folder">Фасцикла још није изабрана</string>
     <string name="no_preview">Нема прегледа за ову песму.</string>
     <string name="normal">Нормално</string>
-    <string name="not_a_link">То није веза на плејлисту или албум на Spotify-ју или Apple Music-у.</string>
+    <string name="not_a_link">То није веза на плејлисту или албум на Spotify-ју, Apple Music-у или SoundCloud-у.</string>
     <string name="nothing_found">Ништа није пронађено за „%1$s”. Провјери правопис или додај како је уписано.</string>
     <string name="notifications_off">Обавештења су искључене па нема напретка на траци обавештења. Преузимања свеједно раде.</string>
     <string name="notify_done">Обавести кад је списак готов</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Датотека плејлисте за сваки списак</string>
     <string name="playlist_file_sub">Датотека .m3u8 уз песме, редослиједом списака</string>
     <string name="playlist_link">Веза на плејлисту</string>
-    <string name="playlist_link_help">Налепи јавну везу на плејлисту или албум са Spotify-ја или Apple Music-а (Дели → Копирај везу).</string>
+    <string name="playlist_link_help">Налепи јавну везу на плејлисту или албум са Spotify-ја, Apple Music-а или SoundCloud-а (Дели → Копирај везу).</string>
     <string name="playlists">Плејлисте</string>
-    <string name="playlists_empty">Додај везу са Spotify-ја или Apple Music-а на Почетној и појавит ће се овде.</string>
+    <string name="playlists_empty">Додај везу са Spotify-ја, Apple Music-а или SoundCloud-а на Почетној и појавит ће се овде.</string>
     <string name="playlists_note">Везе на плејлисте које си додао/ла. Синкронизација преузима само песме додане од прошлог пута; оне које већ имаш прескаче.</string>
     <string name="pretend_blocked">Претварај се да је Bandcamp блокиран</string>
     <string name="pretend_blocked_sub">За тест замјенског пута преко YouTube-а</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Не желиш? Користи Chosic: претвара сваку јавну Spotify плејлисту у датотеку коју можеш увести овде. Рачун није потребан.</string>
     <string name="spotify_login_failed">Пријављивање на Spotify није успјела. Провјери Client ID и је ли Redirect URI у твојој Spotify апликацији тачно %1$s.</string>
     <string name="spotify_playlists">Spotify плејлисте</string>
+    <string name="soundcloud_read_failed">Није могуће прочитати ту SoundCloud плејлисту. Да ли је јавна?</string>
     <string name="spotify_read_failed">Није могуће прочитати ту плејлисту: %1$s</string>
     <string name="spotify_steps">1. Отвори Spotify Dashboard и пријави се (додатним рачуном).\n2. Create app: било који назив; Redirect URI тачно http://127.0.0.1:8888; означи Web API; сачувај.\n3. Отвори Settings апликације и копирај Client ID.\n4. Налепи га овде под Подешавања › Spotify плејлисте.\nКад први пут додаш везу са Spotify-ја, прегледач ће се једном отворити да даш сагласност.</string>
     <string name="spotify_warn_body">За Client ID мораш се регистрирати као Spotify девелопер. Ризик је мали, али ради заштите главног рачуна предлажемо да то направиш с посебним, бесплатним Spotify рачуном. Spotify може тражити и Премиум рачун за израду.</string>

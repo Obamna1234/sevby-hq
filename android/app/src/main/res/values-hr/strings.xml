@@ -98,7 +98,7 @@
     <string name="no_folder">Mapa još nije odabrana</string>
     <string name="no_preview">Nema pretpregleda za ovu pjesmu.</string>
     <string name="normal">Normalno</string>
-    <string name="not_a_link">To nije poveznica na playlistu ili album na Spotifyju ili Apple Musicu.</string>
+    <string name="not_a_link">To nije poveznica na playlistu ili album na Spotifyju, Apple Musicu ili SoundCloudu.</string>
     <string name="nothing_found">Ništa nije pronađeno za „%1$s”. Provjeri pravopis ili dodaj kako je upisano.</string>
     <string name="notifications_off">Obavijesti su isključene pa nema napretka na traci obavijesti. Preuzimanja svejedno rade.</string>
     <string name="notify_done">Obavijesti kad je popis gotov</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Datoteka playliste za svaki popis</string>
     <string name="playlist_file_sub">Datoteka .m3u8 uz pjesme, redoslijedom popisa</string>
     <string name="playlist_link">Poveznica na playlistu</string>
-    <string name="playlist_link_help">Zalijepi javnu poveznicu na playlistu ili album sa Spotifyja ili Apple Musica (Dijeli → Kopiraj poveznicu).</string>
+    <string name="playlist_link_help">Zalijepi javnu poveznicu na playlistu ili album sa Spotifyja, Apple Musica ili SoundClouda (Dijeli → Kopiraj poveznicu).</string>
     <string name="playlists">Playliste</string>
-    <string name="playlists_empty">Dodaj poveznicu sa Spotifyja ili Apple Musica na Početnoj i pojavit će se ovdje.</string>
+    <string name="playlists_empty">Dodaj poveznicu sa Spotifyja, Apple Musica ili SoundClouda na Početnoj i pojavit će se ovdje.</string>
     <string name="playlists_note">Poveznice na playliste koje si dodao/la. Sinkronizacija preuzima samo pjesme dodane od prošlog puta; one koje već imaš preskače.</string>
     <string name="pretend_blocked">Glumi da je Bandcamp blokiran</string>
     <string name="pretend_blocked_sub">Za test zamjenskog puta preko YouTubea</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Ne želiš? Koristi Chosic: pretvara svaku javnu Spotify playlistu u datoteku koju možeš uvesti ovdje. Račun nije potreban.</string>
     <string name="spotify_login_failed">Prijava na Spotify nije uspjela. Provjeri Client ID i je li Redirect URI u tvojoj Spotify aplikaciji točno %1$s.</string>
     <string name="spotify_playlists">Spotify playliste</string>
+    <string name="soundcloud_read_failed">Nije moguće pročitati tu SoundCloud playlistu. Je li javna?</string>
     <string name="spotify_read_failed">Nije moguće pročitati tu playlistu: %1$s</string>
     <string name="spotify_steps">1. Otvori Spotify Dashboard i prijavi se (dodatnim računom).\n2. Create app: bilo koji naziv; Redirect URI točno http://127.0.0.1:8888; označi Web API; spremi.\n3. Otvori Settings aplikacije i kopiraj Client ID.\n4. Zalijepi ga ovdje pod Postavke › Spotify playliste.\nKad prvi put dodaš poveznicu sa Spotifyja, preglednik će se jednom otvoriti da daš suglasnost.</string>
     <string name="spotify_warn_body">Za Client ID moraš se registrirati kao Spotify developer. Rizik je mali, ali radi zaštite glavnog računa predlažemo da to napraviš s posebnim, besplatnim Spotify računom. Spotify može tražiti i Premium račun za izradu.</string>

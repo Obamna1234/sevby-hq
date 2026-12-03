@@ -98,7 +98,7 @@
     <string name="no_folder">Папка ещё не выбрана</string>
     <string name="no_preview">Для этой песни нет фрагмента.</string>
     <string name="normal">Обычный</string>
-    <string name="not_a_link">Это не ссылка на плейлист или альбом Spotify или Apple Music.</string>
+    <string name="not_a_link">Это не ссылка на плейлист или альбом Spotify, Apple Music или SoundCloud.</string>
     <string name="nothing_found">По запросу «%1$s» ничего не найдено. Проверьте написание или добавьте как есть.</string>
     <string name="notifications_off">Уведомления отключены, поэтому прогресс не виден в шторке. Загрузки всё равно работают.</string>
     <string name="notify_done">Уведомлять, когда список готов</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Файл плейлиста для каждого списка</string>
     <string name="playlist_file_sub">Файл .m3u8 рядом с песнями, в порядке списка</string>
     <string name="playlist_link">Ссылка на плейлист</string>
-    <string name="playlist_link_help">Вставьте публичную ссылку на плейлист или альбом Spotify или Apple Music (Поделиться → Копировать ссылку).</string>
+    <string name="playlist_link_help">Вставьте публичную ссылку на плейлист или альбом Spotify, Apple Music или SoundCloud (Поделиться → Копировать ссылку).</string>
     <string name="playlists">Плейлисты</string>
-    <string name="playlists_empty">Добавьте ссылку Spotify или Apple Music на Главной, и она появится здесь.</string>
+    <string name="playlists_empty">Добавьте ссылку Spotify, Apple Music или SoundCloud на Главной, и она появится здесь.</string>
     <string name="playlists_note">Добавленные вами ссылки на плейлисты. Синхронизация скачивает только песни, добавленные с прошлого раза; уже имеющиеся пропускаются.</string>
     <string name="pretend_blocked">Имитировать блокировку Bandcamp</string>
     <string name="pretend_blocked_sub">Для проверки запасного пути через YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Не хотите? Используйте Chosic: он превращает любой публичный плейлист Spotify в файл, который можно импортировать здесь. Аккаунт не нужен.</string>
     <string name="spotify_login_failed">Не удалось войти в Spotify. Проверьте Client ID и что Redirect URI в вашем приложении Spotify точно %1$s.</string>
     <string name="spotify_playlists">Плейлисты Spotify</string>
+    <string name="soundcloud_read_failed">Не удалось прочитать этот плейлист SoundCloud. Он публичный?</string>
     <string name="spotify_read_failed">Не удалось прочитать плейлист: %1$s</string>
     <string name="spotify_steps">1. Откройте Spotify Dashboard и войдите (с запасного аккаунта).\n2. Create app: любое имя; Redirect URI точно http://127.0.0.1:8888; отметьте Web API; сохраните.\n3. Откройте Settings приложения и скопируйте Client ID.\n4. Вставьте его здесь в Настройки › Плейлисты Spotify.\nКогда вы впервые добавите ссылку Spotify, браузер откроется один раз, чтобы вы дали согласие.</string>
     <string name="spotify_warn_body">Чтобы получить Client ID, нужно зарегистрироваться как разработчик Spotify. Риск невелик, но чтобы обезопасить основной аккаунт, советуем сделать это с отдельного бесплатного аккаунта Spotify. Spotify также может потребовать аккаунт Premium для его создания.</string>

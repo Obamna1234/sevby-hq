@@ -98,7 +98,7 @@
     <string name="no_folder">Wala pang napiling folder</string>
     <string name="no_preview">Walang preview para sa kantang ito.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Hindi iyan link ng playlist o album sa Spotify o Apple Music.</string>
+    <string name="not_a_link">Hindi iyan link ng playlist o album sa Spotify, Apple Music o SoundCloud.</string>
     <string name="nothing_found">Walang nakita para sa \"%1$s\". Tingnan ang spelling, o idagdag kung paano ito na-type.</string>
     <string name="notifications_off">Naka-off ang mga notification, kaya walang progreso sa notification shade. Gumagana pa rin ang mga download.</string>
     <string name="notify_done">Abisuhan kapag tapos ang isang listahan</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Playlist file para sa bawat listahan</string>
     <string name="playlist_file_sub">Isang .m3u8 file katabi ng mga kanta, ayon sa ayos ng listahan</string>
     <string name="playlist_link">Link ng playlist</string>
-    <string name="playlist_link_help">I-paste ang pampublikong link ng playlist o album sa Spotify o Apple Music (Ibahagi → Kopyahin ang link).</string>
+    <string name="playlist_link_help">I-paste ang pampublikong link ng playlist o album sa Spotify, Apple Music o SoundCloud (Ibahagi → Kopyahin ang link).</string>
     <string name="playlists">Mga Playlist</string>
-    <string name="playlists_empty">Magdagdag ng link ng Spotify o Apple Music sa Home at lalabas ito dito.</string>
+    <string name="playlists_empty">Magdagdag ng link ng Spotify, Apple Music o SoundCloud sa Home at lalabas ito dito.</string>
     <string name="playlists_note">Mga link ng playlist na idinagdag mo. Dina-download lang ng Sync ang mga kantang idinagdag mula noong huli; nilalaktawan ang mga mayroon ka na.</string>
     <string name="pretend_blocked">Kunwaring naka-block ang Bandcamp</string>
     <string name="pretend_blocked_sub">Para subukan ang fallback sa YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Ayaw mo? Gamitin na lang ang Chosic: ginagawa nitong file ang kahit anong pampublikong Spotify playlist na puwede mong i-import dito. Hindi kailangan ng account.</string>
     <string name="spotify_login_failed">Hindi maka-log in sa Spotify. Tingnan ang Client ID, at kung eksaktong %1$s ang Redirect URI sa Spotify app mo.</string>
     <string name="spotify_playlists">Mga Spotify playlist</string>
+    <string name="soundcloud_read_failed">Hindi mabasa ang SoundCloud playlist na iyon. Pampubliko ba ito?</string>
     <string name="spotify_read_failed">Hindi mabasa ang playlist na iyon: %1$s</string>
     <string name="spotify_steps">1. Buksan ang Spotify Dashboard at mag-log in (gamit ang ibang account).\n2. Create app: kahit anong pangalan; Redirect URI na eksaktong http://127.0.0.1:8888; i-tick ang Web API; i-save.\n3. Buksan ang Settings ng app at kopyahin ang Client ID.\n4. I-paste ito dito sa Mga Setting › Mga Spotify playlist.\nSa unang beses na magdagdag ka ng link ng Spotify, bubukas nang isang beses ang browser mo para makapayag ka.</string>
     <string name="spotify_warn_body">Para makakuha ng Client ID, kailangang mag-sign up bilang Spotify developer. Maliit ang panganib, pero para protektado ang pangunahing account mo, iminumungkahi naming gumamit ng hiwalay at libreng Spotify account. Baka humingi rin ang Spotify ng Premium account para gumawa nito.</string>

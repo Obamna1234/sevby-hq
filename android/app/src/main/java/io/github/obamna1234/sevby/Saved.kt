@@ -23,7 +23,7 @@ data class HistoryItem(val song: String, val source: String, val cover: String, 
     }
 }
 
-/** A playlist link kept for Sync. kind = "apple" or "spotify". */
+/** A playlist link kept for Sync. kind = "apple", "spotify" or "soundcloud". */
 data class SavedPlaylist(val url: String, val kind: String, val name: String, val lastSync: Long) {
     companion object {
         fun listToJson(items: List<SavedPlaylist>): String = JSONArray().apply {
@@ -42,12 +42,16 @@ data class SavedPlaylist(val url: String, val kind: String, val name: String, va
 
 /** Kinds of links SEVBY understands. */
 object Links {
-    /** "spotify" / "apple" for a playlist or album link pasted on its own, else "". */
+    /** A public SoundCloud playlist / album: soundcloud.com/<artist>/sets/<name> (optionally a private-share token). */
+    val SC_SET = Regex("""^https://(www\.|m\.)?soundcloud\.com/[A-Za-z0-9_-]+/sets/[A-Za-z0-9_-]+(/s-[A-Za-z0-9]+)?/?([?#].*)?$""")
+
+    /** "spotify" / "apple" / "soundcloud" for a playlist or album link pasted on its own, else "". */
     fun kind(text: String): String {
         val t = text.trim()
         if (t.isEmpty() || '\n' in t || t.length > 500) return ""
         if (Regex("""^https://open\.spotify\.com/(intl-[a-z]+/)?(playlist|album)/[A-Za-z0-9]+.*""").matches(t)) return "spotify"
         if (Regex("""^https?://(embed\.)?music\.apple\.com/.+""").matches(t)) return "apple"
+        if (SC_SET.matches(if (t.startsWith("http://", true)) "https://" + t.substring(7) else t)) return "soundcloud"
         return ""
     }
 

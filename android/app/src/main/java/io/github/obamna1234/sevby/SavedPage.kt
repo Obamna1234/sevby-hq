@@ -42,7 +42,7 @@ class SavedPage(private val a: MainActivity) {
                 val pls = a.prefs.playlists
                 if (pls.isEmpty()) Ui.emptyText(p.list, a.getString(R.string.playlists_empty))
                 pls.forEachIndexed { i, pl ->
-                    val kind = if (pl.kind == "spotify") "Spotify" else "Apple Music"
+                    val kind = when (pl.kind) { "spotify" -> "Spotify"; "soundcloud" -> "SoundCloud"; else -> "Apple Music" }
                     val whenText = if (pl.lastSync > 0) DateUtils.getRelativeTimeSpanString(pl.lastSync, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS).toString() else ""
                     val r = Ui.songRow(a.layoutInflater, p.list, a.covers, pl.name, "$kind · ${a.getString(R.string.last_synced, whenText)}")
                     Ui.linkButton(r.end, a.getString(R.string.sync)) { sync(listOf(pl)) }
@@ -91,11 +91,15 @@ class SavedPage(private val a: MainActivity) {
     /** Download only the songs added to these playlists since last time (the rest are already in the folder). */
     private fun sync(pls: List<SavedPlaylist>) {
         if (Runner.state.value.running) { a.note(a.getString(R.string.wait_until_finished)); return }
-        val apple = pls.filter { it.kind == "apple" }
+        val apple = pls.filter { it.kind == "apple" || it.kind == "soundcloud" }
         val spotify = pls.filter { it.kind == "spotify" }
         if (apple.isNotEmpty()) {
             a.prefs.playlists = a.prefs.playlists.map { pl -> if (apple.any { it.url == pl.url }) pl.copy(lastSync = System.currentTimeMillis()) else pl }
-            val items = apple.map { QueueItem(it.name, emptyList(), SongList.safeFileName(it.name).ifEmpty { "Apple Music playlist" }, appleUrl = it.url) }
+            val items = apple.map {
+                val sc = it.kind == "soundcloud"
+                QueueItem(it.name, emptyList(), SongList.safeFileName(it.name).ifEmpty { if (sc) "SoundCloud playlist" else "Apple Music playlist" },
+                    appleUrl = it.url.takeUnless { sc }, soundcloudUrl = it.url.takeIf { sc })
+            }
             a.launchRun(items)
         }
         // Spotify playlists are read in the app (it may need the one-time login), then downloaded.

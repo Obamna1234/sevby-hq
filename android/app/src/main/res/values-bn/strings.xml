@@ -98,7 +98,7 @@
     <string name="no_folder">এখনো কোনো ফোল্ডার বাছা হয়নি</string>
     <string name="no_preview">এই গানের প্রিভিউ নেই।</string>
     <string name="normal">সাধারণ</string>
-    <string name="not_a_link">এটি Spotify বা Apple Music-এর প্লেলিস্ট বা অ্যালবামের লিংক নয়।</string>
+    <string name="not_a_link">এটি Spotify, Apple Music বা SoundCloud-এর প্লেলিস্ট বা অ্যালবামের লিংক নয়।</string>
     <string name="nothing_found">\"%1$s\"-এর জন্য কিছু পাওয়া যায়নি। বানান দেখুন, অথবা যেমন লেখা তেমনই যোগ করুন।</string>
     <string name="notifications_off">বিজ্ঞপ্তি বন্ধ, তাই বিজ্ঞপ্তি প্যানেলে অগ্রগতি দেখা যাবে না। ডাউনলোড তবুও চলবে।</string>
     <string name="notify_done">তালিকা শেষ হলে জানান</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">প্রতিটি তালিকার জন্য প্লেলিস্ট ফাইল</string>
     <string name="playlist_file_sub">গানের পাশে একটি .m3u8 ফাইল, তালিকার ক্রমে</string>
     <string name="playlist_link">প্লেলিস্ট লিংক</string>
-    <string name="playlist_link_help">Spotify বা Apple Music-এর পাবলিক প্লেলিস্ট বা অ্যালবামের লিংক পেস্ট করুন (শেয়ার → লিংক কপি)।</string>
+    <string name="playlist_link_help">Spotify, Apple Music বা SoundCloud-এর পাবলিক প্লেলিস্ট বা অ্যালবামের লিংক পেস্ট করুন (শেয়ার → লিংক কপি)।</string>
     <string name="playlists">প্লেলিস্ট</string>
-    <string name="playlists_empty">হোমে Spotify বা Apple Music লিংক যোগ করুন, তা এখানে দেখাবে।</string>
+    <string name="playlists_empty">হোমে Spotify, Apple Music বা SoundCloud লিংক যোগ করুন, তা এখানে দেখাবে।</string>
     <string name="playlists_note">আপনার যোগ করা প্লেলিস্ট লিংক। সিঙ্ক শুধু গতবারের পর যোগ হওয়া গান ডাউনলোড করে; যেগুলো আগে থেকেই আছে সেগুলো বাদ যায়।</string>
     <string name="pretend_blocked">ধরে নিন Bandcamp ব্লক করা</string>
     <string name="pretend_blocked_sub">YouTube বিকল্প পথ পরীক্ষার জন্য</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">করতে চান না? Chosic ব্যবহার করুন: এটি যেকোনো পাবলিক Spotify প্লেলিস্টকে এমন ফাইলে বদলে দেয় যা আপনি এখানে ইমপোর্ট করতে পারবেন। অ্যাকাউন্ট লাগবে না।</string>
     <string name="spotify_login_failed">Spotify-এ লগ ইন করা যায়নি। Client ID দেখুন, আর আপনার Spotify অ্যাপে Redirect URI ঠিক %1$s কিনা দেখুন।</string>
     <string name="spotify_playlists">Spotify প্লেলিস্ট</string>
+    <string name="soundcloud_read_failed">ওই SoundCloud প্লেলিস্ট পড়া যায়নি। এটি কি পাবলিক?</string>
     <string name="spotify_read_failed">ওই প্লেলিস্ট পড়া যায়নি: %1$s</string>
     <string name="spotify_steps">১. Spotify Dashboard খুলে (বাড়তি অ্যাকাউন্ট দিয়ে) লগ ইন করুন।\n২. Create app: যেকোনো নাম; Redirect URI ঠিক http://127.0.0.1:8888; Web API-তে টিক দিন; সংরক্ষণ করুন।\n৩. অ্যাপের Settings খুলে Client ID কপি করুন।\n৪. এখানে সেটিংস › Spotify প্লেলিস্টে পেস্ট করুন।\nপ্রথমবার Spotify লিংক যোগ করলে সম্মতি দেওয়ার জন্য আপনার ব্রাউজার একবার খুলবে।</string>
     <string name="spotify_warn_body">Client ID পেতে Spotify ডেভেলপার হিসেবে সাইন আপ করতে হয়। ঝুঁকি কম, তবে মূল অ্যাকাউন্ট নিরাপদ রাখতে আমরা আলাদা একটি ফ্রি Spotify অ্যাকাউন্ট ব্যবহারের পরামর্শ দিই। Spotify এটি তৈরির জন্য Premium অ্যাকাউন্টও চাইতে পারে।</string>

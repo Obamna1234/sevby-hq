@@ -98,7 +98,7 @@
     <string name="no_folder">Encara no s\'ha triat cap carpeta</string>
     <string name="no_preview">No hi ha tast per a aquesta cançó.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Això no és un enllaç de llista ni d\'àlbum de Spotify o Apple Music.</string>
+    <string name="not_a_link">Això no és un enllaç de llista ni d\'àlbum de Spotify, Apple Music o SoundCloud.</string>
     <string name="nothing_found">No s\'ha trobat res per a «%1$s». Revisa l\'ortografia o afegeix-ho tal com està escrit.</string>
     <string name="notifications_off">Les notificacions estan desactivades, així que no veuràs el progrés a la safata de notificacions. Les baixades funcionen igualment.</string>
     <string name="notify_done">Avisa quan acabi una llista</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Fitxer de llista per a cada llista</string>
     <string name="playlist_file_sub">Un fitxer .m3u8 al costat de les cançons, en l\'ordre de la llista</string>
     <string name="playlist_link">Enllaç de llista</string>
-    <string name="playlist_link_help">Enganxa l\'enllaç públic d\'una llista o d\'un àlbum de Spotify o Apple Music (Comparteix → Copia l\'enllaç).</string>
+    <string name="playlist_link_help">Enganxa l\'enllaç públic d\'una llista o d\'un àlbum de Spotify, Apple Music o SoundCloud (Comparteix → Copia l\'enllaç).</string>
     <string name="playlists">Llistes</string>
-    <string name="playlists_empty">Afegeix un enllaç de Spotify o Apple Music a Inici i apareixerà aquí.</string>
+    <string name="playlists_empty">Afegeix un enllaç de Spotify, Apple Music o SoundCloud a Inici i apareixerà aquí.</string>
     <string name="playlists_note">Enllaços de llistes que has afegit. Sync només baixa les cançons afegides des de l\'última vegada; les que ja tens s\'ometen.</string>
     <string name="pretend_blocked">Simula que Bandcamp està bloquejat</string>
     <string name="pretend_blocked_sub">Per provar l\'alternativa de YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">No vols? Fes servir Chosic: converteix qualsevol llista pública de Spotify en un fitxer que pots importar aquí. Sense compte.</string>
     <string name="spotify_login_failed">No s\'ha pogut iniciar la sessió a Spotify. Revisa el Client ID i que la Redirect URI de la teva app de Spotify sigui exactament %1$s.</string>
     <string name="spotify_playlists">Llistes de Spotify</string>
+    <string name="soundcloud_read_failed">No s\'ha pogut llegir aquesta llista de SoundCloud. És pública?</string>
     <string name="spotify_read_failed">No s\'ha pogut llegir la llista: %1$s</string>
     <string name="spotify_steps">1. Obre Spotify Dashboard i inicia la sessió (amb el compte secundari).\n2. Create app: qualsevol nom; Redirect URI exactament http://127.0.0.1:8888; marca Web API; desa.\n3. Obre els Settings de l\'app i copia el Client ID.\n4. Enganxa\'l aquí a Configuració › Llistes de Spotify.\nLa primera vegada que afegeixis un enllaç de Spotify, el navegador s\'obrirà un cop perquè hi donis el consentiment.</string>
     <string name="spotify_warn_body">Per obtenir un Client ID cal registrar-se com a desenvolupador de Spotify. El risc és baix, però per protegir el teu compte principal et recomanem fer-ho amb un compte de Spotify gratuït a part. Spotify també pot demanar un compte Premium per crear-lo.</string>

@@ -8,7 +8,7 @@ A new look and a lot of new features, on Windows, Linux, macOS and Android.
 - Settings now hold everything you set once: save folder, where to look, Spotify, updates, theme and more.
 
 **Adding songs**
-- Home has three ways in: Paste list, Playlist link (Spotify or Apple Music, recognised automatically) and Import file (.txt, .csv, .m3u).
+- Home has three ways in: Paste list, Playlist link (Spotify, Apple Music or SoundCloud, recognised automatically) and Import file (.txt, .csv, .m3u).
 - Search songs, albums and artists with their covers, listen to a 30-second preview, and add a song or a whole album with one tap.
 - Lines no longer need " - ": "Artist Title" works too.
 - Spotify links work on Android as well now. Setting up the Client ID shows a warning first (use a spare Spotify account), with Chosic as the no-account option.

@@ -98,7 +98,7 @@
     <string name="no_folder">لم يُختر مجلد بعد</string>
     <string name="no_preview">لا توجد معاينة لهذه الأغنية.</string>
     <string name="normal">عادي</string>
-    <string name="not_a_link">هذا ليس رابط قائمة تشغيل أو ألبوم من Spotify أو Apple Music.</string>
+    <string name="not_a_link">هذا ليس رابط قائمة تشغيل أو ألبوم من Spotify، Apple Music أو SoundCloud.</string>
     <string name="nothing_found">لم يُعثر على شيء لـ \"%1$s\". تحقّق من الإملاء، أو أضفه كما كُتب.</string>
     <string name="notifications_off">الإشعارات متوقفة، لذا لن يظهر التقدم في لوحة الإشعارات. التنزيلات تعمل مع ذلك.</string>
     <string name="notify_done">إشعار عند انتهاء القائمة</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">ملف قائمة تشغيل لكل قائمة</string>
     <string name="playlist_file_sub">ملف .m3u8 بجانب الأغاني، بترتيب القائمة</string>
     <string name="playlist_link">رابط قائمة تشغيل</string>
-    <string name="playlist_link_help">الصق رابطًا عامًا لقائمة تشغيل أو ألبوم من Spotify أو Apple Music (مشاركة ← نسخ الرابط).</string>
+    <string name="playlist_link_help">الصق رابطًا عامًا لقائمة تشغيل أو ألبوم من Spotify، Apple Music أو SoundCloud (مشاركة ← نسخ الرابط).</string>
     <string name="playlists">قوائم التشغيل</string>
-    <string name="playlists_empty">أضف رابط Spotify أو Apple Music في الرئيسية وسيظهر هنا.</string>
+    <string name="playlists_empty">أضف رابط Spotify، Apple Music أو SoundCloud في الرئيسية وسيظهر هنا.</string>
     <string name="playlists_note">روابط قوائم التشغيل التي أضفتها. المزامنة تنزّل فقط الأغاني المضافة منذ المرة السابقة؛ ويتم تخطي الأغاني الموجودة لديك.</string>
     <string name="pretend_blocked">التظاهر بأن Bandcamp محظور</string>
     <string name="pretend_blocked_sub">لاختبار البديل عبر YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">لا تريد ذلك؟ استخدم Chosic بدلًا منه: يحوّل أي قائمة تشغيل عامة في Spotify إلى ملف يمكنك استيراده هنا. دون حساب.</string>
     <string name="spotify_login_failed">تعذّر تسجيل الدخول إلى Spotify. تحقّق من Client ID، ومن أن Redirect URI في تطبيق Spotify الخاص بك هو %1$s بالضبط.</string>
     <string name="spotify_playlists">قوائم تشغيل Spotify</string>
+    <string name="soundcloud_read_failed">تعذّرت قراءة قائمة تشغيل SoundCloud هذه. هل هي عامة؟</string>
     <string name="spotify_read_failed">تعذّرت قراءة قائمة التشغيل: %1$s</string>
     <string name="spotify_steps">1. افتح Spotify Dashboard وسجّل الدخول (بالحساب الاحتياطي).\n2. Create app: أي اسم؛ Redirect URI بالضبط http://127.0.0.1:8888؛ حدّد Web API؛ احفظ.\n3. افتح Settings الخاصة بالتطبيق وانسخ Client ID.\n4. الصقه هنا في الإعدادات › قوائم تشغيل Spotify.\nفي أول مرة تضيف فيها رابط Spotify، سيفتح متصفحك مرة واحدة لتوافق.</string>
     <string name="spotify_warn_body">للحصول على Client ID يجب التسجيل كمطوّر في Spotify. الخطر ضئيل، لكن لحماية حسابك الأساسي ننصح باستخدام حساب Spotify مجاني منفصل. وقد يطلب Spotify أيضًا حساب Premium لإنشائه.</string>

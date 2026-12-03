@@ -30,6 +30,8 @@ data class QueueItem(
     val link: String? = null,
     /** Apple Music playlist link to read when the list starts (Sync); [songs] is empty then. */
     val appleUrl: String? = null,
+    /** SoundCloud playlist link to read when the list starts (Sync); [songs] is empty then. */
+    val soundcloudUrl: String? = null,
 )
 
 /** One run: one or more lists, one after another. */

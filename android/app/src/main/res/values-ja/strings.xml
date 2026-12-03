@@ -98,7 +98,7 @@
     <string name="no_folder">フォルダーが未選択です</string>
     <string name="no_preview">この曲の試聴はありません。</string>
     <string name="normal">標準</string>
-    <string name="not_a_link">Spotify または Apple Music のプレイリストやアルバムのリンクではありません。</string>
+    <string name="not_a_link">Spotify、Apple Music または SoundCloud のプレイリストやアルバムのリンクではありません。</string>
     <string name="nothing_found">「%1$s」は見つかりませんでした。綴りを確認するか、入力どおりに追加してください。</string>
     <string name="notifications_off">通知がオフのため、通知欄に進行状況が表示されません。ダウンロードは通常どおり動作します。</string>
     <string name="notify_done">リスト完了時に通知</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">リストごとにプレイリストファイル</string>
     <string name="playlist_file_sub">曲の横に .m3u8 ファイルをリスト順で作成</string>
     <string name="playlist_link">プレイリストのリンク</string>
-    <string name="playlist_link_help">Spotify または Apple Music の公開プレイリストかアルバムのリンクを貼り付けてください（共有 → リンクをコピー）。</string>
+    <string name="playlist_link_help">Spotify、Apple Music または SoundCloud の公開プレイリストかアルバムのリンクを貼り付けてください（共有 → リンクをコピー）。</string>
     <string name="playlists">プレイリスト</string>
-    <string name="playlists_empty">ホームで Spotify か Apple Music のリンクを追加すると、ここに表示されます。</string>
+    <string name="playlists_empty">ホームで Spotify、Apple Music か SoundCloud のリンクを追加すると、ここに表示されます。</string>
     <string name="playlists_note">追加したプレイリストのリンクです。同期では前回以降に追加された曲だけをダウンロードし、すでにある曲はスキップします。</string>
     <string name="pretend_blocked">Bandcamp がブロックされていると仮定</string>
     <string name="pretend_blocked_sub">YouTube への代替をテストするため</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">気が進まない場合は Chosic を使いましょう。公開されている Spotify プレイリストを、ここで読み込めるファイルに変換できます。アカウント不要です。</string>
     <string name="spotify_login_failed">Spotify にログインできませんでした。Client ID と、Spotify アプリの Redirect URI が正確に %1$s になっているか確認してください。</string>
     <string name="spotify_playlists">Spotify プレイリスト</string>
+    <string name="soundcloud_read_failed">その SoundCloud プレイリストを読み込めませんでした。公開されていますか？</string>
     <string name="spotify_read_failed">そのプレイリストを読み込めませんでした：%1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard を開き、（サブアカウントで）ログインします。\n2. Create app：名前は自由、Redirect URI は正確に http://127.0.0.1:8888、Web API にチェックを入れて保存します。\n3. アプリの Settings を開き、Client ID をコピーします。\n4. ここの 設定 › Spotify プレイリスト に貼り付けます。\n初めて Spotify のリンクを追加するとき、同意のためにブラウザーが一度開きます。</string>
     <string name="spotify_warn_body">Client ID を取得するには Spotify の開発者として登録する必要があります。リスクは低いですが、メインアカウントを守るため、別の無料 Spotify アカウントで行うことをおすすめします。作成に Premium アカウントが必要になる場合もあります。</string>

@@ -34,7 +34,7 @@ class HomePage(private val a: MainActivity) {
             c.root.setOnClickListener { if (!Runner.state.value.running) run() else a.note(a.getString(R.string.wait_until_finished)) }
         }
         card(h.cardPaste, R.drawable.ic_paste, R.string.paste_list, a.getString(R.string.paste_list_sub)) { editList() }
-        card(h.cardLink, R.drawable.ic_link, R.string.playlist_link, "Spotify · Apple Music") { linkDialog() }
+        card(h.cardLink, R.drawable.ic_link, R.string.playlist_link, "Spotify · Apple Music · SoundCloud") { linkDialog() }
         card(h.cardFile, R.drawable.ic_import_file, R.string.import_file, ".txt · .csv · .m3u") { a.importFile() }
         h.searchBar.setOnClickListener { a.selectTab("search"); a.search.focus() }
         h.settingsBtn.setOnClickListener { a.showPage("settings") }
@@ -207,11 +207,23 @@ class HomePage(private val a: MainActivity) {
             val go = dlg.getButton(android.content.DialogInterface.BUTTON_POSITIVE)
             go.setOnClickListener {
                 val text = input.text.toString().trim()
-                val link = if (Links.kind(text) == "spotify") text else AppleMusicData.findLink(text)
+                val link = if (Links.kind(text) == "spotify" || Links.kind(text) == "soundcloud") text else AppleMusicData.findLink(text)
                 fun err(s: String) { status.setTextColor(a.color(R.color.error)); status.text = s }
                 when {
                     link == null || Links.kind(link).isEmpty() -> err(a.getString(R.string.not_a_link))
                     Links.kind(link) == "spotify" -> { dlg.dismiss(); addSpotify(link) }
+                    Links.kind(link) == "soundcloud" && !Engine.ready -> err(a.getString(R.string.engine_starting))
+                    Links.kind(link) == "soundcloud" -> {
+                        go.isEnabled = false
+                        input.isEnabled = false
+                        status.setTextColor(a.color(R.color.muted))
+                        status.text = a.getString(R.string.reading_playlist)
+                        a.lifecycleScope.launch {
+                            val r = SoundCloud.readSet(if (link.startsWith("http://", true)) "https://" + link.substring(7) else link)
+                            if (r == null) { err(a.getString(R.string.soundcloud_read_failed)); go.isEnabled = true; input.isEnabled = true }
+                            else { dlg.dismiss(); useLinkList(link, "soundcloud", r.first, r.second) }
+                        }
+                    }
                     else -> {
                         go.isEnabled = false
                         input.isEnabled = false
@@ -230,12 +242,16 @@ class HomePage(private val a: MainActivity) {
         dlg.show()
     }
 
-    private fun useAppleList(url: String, list: AmList) {
-        val name = list.name.ifEmpty { "Apple Music playlist" }
-        val n = addLines(list.songs, SongList.safeFileName(name))
-        prefs.rememberPlaylist(SavedPlaylist(url, "apple", name, System.currentTimeMillis()))
+    private fun useLinkList(url: String, kind: String, name: String, songs: List<String>) {
+        val n = addLines(songs, SongList.safeFileName(name))
+        prefs.rememberPlaylist(SavedPlaylist(url, kind, name, System.currentTimeMillis()))
         a.selectTab("home")
         a.note(a.resources.getQuantityString(R.plurals.songs_added_from, n, n, name))
+    }
+
+    private fun useAppleList(url: String, list: AmList) {
+        val name = list.name.ifEmpty { "Apple Music playlist" }
+        useLinkList(url, "apple", name, list.songs)
         val total = list.declaredCount
         if (total != null && total > list.songs.size) {
             MaterialAlertDialogBuilder(a)

@@ -10,6 +10,17 @@ import java.io.File
  */
 object SoundCloud {
 
+    const val MAX_TRACKS = 500
+
+    /** Read a public SoundCloud playlist link: its name and 'Artist - Title' lines (no audio is downloaded). */
+    suspend fun readSet(url: String): Pair<String, List<String>>? {
+        if (!Links.SC_SET.matches(url)) return null
+        val r = Engine.run(listOf("-j", "--no-warnings", "--skip-download", "--ignore-errors",
+            "--playlist-end", MAX_TRACKS.toString(), "--", url))
+        val (name, songs) = SoundCloudSet.lines(r.out)
+        return if (songs.isEmpty()) null else name.ifEmpty { "SoundCloud playlist" }.take(120) to songs
+    }
+
     suspend fun fetch(song: String, work: File, ctl: RunControl): Fetched? {
         val (artist, title) = SongList.split(song)
         if (artist.isBlank()) {

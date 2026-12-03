@@ -98,7 +98,7 @@
     <string name="no_folder">Belum ada folder dipilih</string>
     <string name="no_preview">Tidak ada pratonton untuk lagu ini.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Itu bukan pautan senarai main atau album Spotify atau Apple Music.</string>
+    <string name="not_a_link">Itu bukan pautan senarai main atau album Spotify, Apple Music atau SoundCloud.</string>
     <string name="nothing_found">Tidak ada hasil untuk \"%1$s\". Semak ejaannya, atau tambahkan apa adanya.</string>
     <string name="notifications_off">Pemberitahuan nonaktif, jadi tidak ada progres di panel pemberitahuan. Muat turun tetap berjalan.</string>
     <string name="notify_done">Beri tahu saat senarai selesai</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">Fail senarai main untuk setiap senarai</string>
     <string name="playlist_file_sub">Fail .m3u8 di samping lagu, sesuai urutan senarai</string>
     <string name="playlist_link">Pautan senarai main</string>
-    <string name="playlist_link_help">Tampal pautan publik senarai main atau album Spotify atau Apple Music (Bagikan → Salin pautan).</string>
+    <string name="playlist_link_help">Tampal pautan publik senarai main atau album Spotify, Apple Music atau SoundCloud (Bagikan → Salin pautan).</string>
     <string name="playlists">Senarai main</string>
-    <string name="playlists_empty">Tambahkan pautan Spotify atau Apple Music di Laman Utama dan pautan itu akan muncul di sini.</string>
+    <string name="playlists_empty">Tambahkan pautan Spotify, Apple Music atau SoundCloud di Laman Utama dan pautan itu akan muncul di sini.</string>
     <string name="playlists_note">Pautan senarai main yang anda tambahkan. Penyegerakan hanya memuat turun lagu yang ditambahkan sejak terakhir kali; lagu yang sudah ada dilangkau.</string>
     <string name="pretend_blocked">Anggap Bandcamp diblokir</string>
     <string name="pretend_blocked_sub">Untuk menguji cadangan YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Tidak mahu? Guna Chosic saja: ia mengubah senarai main Spotify publik apa pun menjadi fail yang boleh anda impor di sini. Tanpa akun.</string>
     <string name="spotify_login_failed">Tidak dapat log masuk ke Spotify. Semak Client ID, dan pastikan Redirect URI di aplikasi Spotify anda persis %1$s.</string>
     <string name="spotify_playlists">Senarai main Spotify</string>
+    <string name="soundcloud_read_failed">Tidak dapat membaca senarai main SoundCloud itu. Adakah ia awam?</string>
     <string name="spotify_read_failed">Tidak dapat membaca senarai main itu: %1$s</string>
     <string name="spotify_steps">1. Buka Spotify Dashboard dan log masuk (dengan akun cadangan).\n2. Create app: nama bebas; Redirect URI persis http://127.0.0.1:8888; centang Web API; simpan.\n3. Buka Settings aplikasi dan salin Client ID.\n4. Tampal di sini di Tetapan › Senarai main Spotify.\nSaat pertama kali anda menambahkan pautan Spotify, browser akan terbuka sekali agar anda boleh menyetujuinya.</string>
     <string name="spotify_warn_body">Untuk mendapatkan Client ID, anda harus mendaftar sebagai developer Spotify. Risikonya kecil, tetapi untuk melindungi akun utama, sebaiknya gunakan akun Spotify percuma yang terpisah. Spotify juga mungkin meminta akun Premium untuk membuatnya.</string>

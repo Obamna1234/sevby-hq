@@ -99,7 +99,7 @@
     <string name="no_folder">No folder chosen yet</string>
     <string name="no_preview">No preview for this song.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">That isn\'t a Spotify or Apple Music playlist or album link.</string>
+    <string name="not_a_link">That isn\'t a Spotify, Apple Music or SoundCloud playlist or album link.</string>
     <string name="nothing_found">Nothing found for “%1$s”. Check the spelling, or add it as typed.</string>
     <string name="notifications_off">Notifications are off, so there\'s no progress in the notification shade. Downloads still work.</string>
     <string name="notify_done">Notify when a list is done</string>
@@ -127,9 +127,9 @@ A YouTube, Bandcamp or SoundCloud link to exactly this song. It is saved with th
     <string name="playlist_file">Playlist file for every list</string>
     <string name="playlist_file_sub">A .m3u8 file next to the songs, in list order</string>
     <string name="playlist_link">Playlist link</string>
-    <string name="playlist_link_help">Paste a public Spotify or Apple Music playlist or album link (Share → Copy link).</string>
+    <string name="playlist_link_help">Paste a public Spotify, Apple Music or SoundCloud playlist or album link (Share → Copy link).</string>
     <string name="playlists">Playlists</string>
-    <string name="playlists_empty">Add a Spotify or Apple Music link on Home and it appears here.</string>
+    <string name="playlists_empty">Add a Spotify, Apple Music or SoundCloud link on Home and it appears here.</string>
     <string name="playlists_note">Playlist links you added. Sync downloads only the songs added since last time; songs you already have are skipped.</string>
     <string name="pretend_blocked">Pretend Bandcamp is blocked</string>
     <string name="pretend_blocked_sub">To test the YouTube fallback</string>
@@ -163,6 +163,7 @@ A YouTube, Bandcamp or SoundCloud link to exactly this song. It is saved with th
     <string name="spotify_chosic_alt">Don\'t want to? Use Chosic instead: it turns any public Spotify playlist into a file you can import here. No account needed.</string>
     <string name="spotify_login_failed">Couldn\'t log in to Spotify. Check the Client ID, and that the Redirect URI in your Spotify app is exactly %1$s.</string>
     <string name="spotify_playlists">Spotify playlists</string>
+    <string name="soundcloud_read_failed">Couldn\'t read that SoundCloud playlist. Is it public?</string>
     <string name="spotify_read_failed">Couldn\'t read that playlist: %1$s</string>
     <string name="spotify_steps">1. Open the Spotify Dashboard and log in (with the spare account).
 2. Create app: any name; Redirect URI exactly http://127.0.0.1:8888; tick Web API; save.

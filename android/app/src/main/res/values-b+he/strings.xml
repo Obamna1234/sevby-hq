@@ -98,7 +98,7 @@
     <string name="no_folder">עדיין לא נבחרה תיקייה</string>
     <string name="no_preview">אין תצוגה מקדימה לשיר הזה.</string>
     <string name="normal">רגיל</string>
-    <string name="not_a_link">זה לא קישור לפלייליסט או לאלבום ב-Spotify או ב-Apple Music.</string>
+    <string name="not_a_link">זה לא קישור לפלייליסט או לאלבום ב-Spotify, ב-Apple Music או ב-SoundCloud.</string>
     <string name="nothing_found">לא נמצא דבר עבור \"%1$s\". בדקו את האיות, או הוסיפו כפי שהוקלד.</string>
     <string name="notifications_off">ההתראות כבויות, ולכן לא תראו התקדמות בלוח ההתראות. ההורדות עדיין עובדות.</string>
     <string name="notify_done">התראה כשרשימה מסתיימת</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">קובץ פלייליסט לכל רשימה</string>
     <string name="playlist_file_sub">קובץ .m3u8 ליד השירים, לפי סדר הרשימה</string>
     <string name="playlist_link">קישור לפלייליסט</string>
-    <string name="playlist_link_help">הדביקו קישור ציבורי לפלייליסט או לאלבום ב-Spotify או ב-Apple Music (שיתוף ← העתקת קישור).</string>
+    <string name="playlist_link_help">הדביקו קישור ציבורי לפלייליסט או לאלבום ב-Spotify, ב-Apple Music או ב-SoundCloud (שיתוף ← העתקת קישור).</string>
     <string name="playlists">פלייליסטים</string>
-    <string name="playlists_empty">הוסיפו קישור Spotify או Apple Music בדף הבית והוא יופיע כאן.</string>
+    <string name="playlists_empty">הוסיפו קישור Spotify, Apple Music או SoundCloud בדף הבית והוא יופיע כאן.</string>
     <string name="playlists_note">קישורי פלייליסט שהוספת. סנכרון מוריד רק שירים שנוספו מאז הפעם הקודמת; שירים שכבר יש לך מדולגים.</string>
     <string name="pretend_blocked">להעמיד פנים ש-Bandcamp חסום</string>
     <string name="pretend_blocked_sub">לבדיקת הגיבוי דרך YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">לא רוצים? השתמשו ב-Chosic: הוא הופך כל פלייליסט ציבורי ב-Spotify לקובץ שאפשר לייבא כאן. בלי חשבון.</string>
     <string name="spotify_login_failed">לא ניתן להתחבר ל-Spotify. בדקו את ה-Client ID, ושה-Redirect URI באפליקציית Spotify שלכם הוא בדיוק %1$s.</string>
     <string name="spotify_playlists">פלייליסטים ב-Spotify</string>
+    <string name="soundcloud_read_failed">לא ניתן לקרוא את הפלייליסט הזה ב-SoundCloud. האם הוא ציבורי?</string>
     <string name="spotify_read_failed">לא ניתן לקרוא את הפלייליסט: %1$s</string>
     <string name="spotify_steps">1. פתחו את Spotify Dashboard והתחברו (עם החשבון המשני).\n2. Create app: שם כלשהו; Redirect URI בדיוק http://127.0.0.1:8888; סמנו Web API; שמרו.\n3. פתחו את ה-Settings של האפליקציה והעתיקו את ה-Client ID.\n4. הדביקו אותו כאן בהגדרות › פלייליסטים ב-Spotify.\nבפעם הראשונה שתוסיפו קישור Spotify, הדפדפן ייפתח פעם אחת כדי שתאשרו.</string>
     <string name="spotify_warn_body">כדי לקבל Client ID צריך להירשם כמפתחים ב-Spotify. הסיכון נמוך, אבל כדי לשמור על החשבון הראשי מומלץ לעשות זאת עם חשבון Spotify נפרד וחינמי. ייתכן גם ש-Spotify ידרוש חשבון Premium כדי ליצור אותו.</string>

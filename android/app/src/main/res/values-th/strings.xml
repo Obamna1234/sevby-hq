@@ -98,7 +98,7 @@
     <string name="no_folder">ยังไม่ได้เลือกโฟลเดอร์</string>
     <string name="no_preview">เพลงนี้ไม่มีตัวอย่าง</string>
     <string name="normal">แบบปกติ</string>
-    <string name="not_a_link">นี่ไม่ใช่ลิงก์เพลย์ลิสต์หรืออัลบั้มของ Spotify หรือ Apple Music</string>
+    <string name="not_a_link">นี่ไม่ใช่ลิงก์เพลย์ลิสต์หรืออัลบั้มของ Spotify Apple Music หรือ SoundCloud</string>
     <string name="nothing_found">ไม่พบ \"%1$s\" ตรวจตัวสะกด หรือเพิ่มตามที่พิมพ์</string>
     <string name="notifications_off">การแจ้งเตือนปิดอยู่ จึงไม่เห็นความคืบหน้าในแถบการแจ้งเตือน แต่การดาวน์โหลดยังทำงานตามปกติ</string>
     <string name="notify_done">แจ้งเตือนเมื่อรายการเสร็จ</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">ไฟล์เพลย์ลิสต์สำหรับทุกรายการ</string>
     <string name="playlist_file_sub">ไฟล์ .m3u8 ข้างเพลง เรียงตามลำดับรายการ</string>
     <string name="playlist_link">ลิงก์เพลย์ลิสต์</string>
-    <string name="playlist_link_help">วางลิงก์สาธารณะของเพลย์ลิสต์หรืออัลบั้มจาก Spotify หรือ Apple Music (แชร์ → คัดลอกลิงก์)</string>
+    <string name="playlist_link_help">วางลิงก์สาธารณะของเพลย์ลิสต์หรืออัลบั้มจาก Spotify Apple Music หรือ SoundCloud (แชร์ → คัดลอกลิงก์)</string>
     <string name="playlists">เพลย์ลิสต์</string>
-    <string name="playlists_empty">เพิ่มลิงก์ Spotify หรือ Apple Music ที่หน้าแรก แล้วจะแสดงที่นี่</string>
+    <string name="playlists_empty">เพิ่มลิงก์ Spotify Apple Music หรือ SoundCloud ที่หน้าแรก แล้วจะแสดงที่นี่</string>
     <string name="playlists_note">ลิงก์เพลย์ลิสต์ที่คุณเพิ่มไว้ การซิงค์จะดาวน์โหลดเฉพาะเพลงที่เพิ่มมาตั้งแต่ครั้งก่อน เพลงที่มีอยู่แล้วจะถูกข้าม</string>
     <string name="pretend_blocked">สมมติว่า Bandcamp ถูกบล็อก</string>
     <string name="pretend_blocked_sub">เพื่อทดสอบทางสำรองผ่าน YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">ไม่อยากทำหรือ? ใช้ Chosic แทน: เปลี่ยนเพลย์ลิสต์ Spotify สาธารณะใดก็ได้ให้เป็นไฟล์ที่นำเข้าที่นี่ได้ ไม่ต้องมีบัญชี</string>
     <string name="spotify_login_failed">ลงชื่อเข้าใช้ Spotify ไม่ได้ ตรวจสอบ Client ID และตรวจว่า Redirect URI ในแอป Spotify ของคุณเป็น %1$s ทุกตัวอักษร</string>
     <string name="spotify_playlists">เพลย์ลิสต์ Spotify</string>
+    <string name="soundcloud_read_failed">อ่านเพลย์ลิสต์ SoundCloud นั้นไม่ได้ เป็นแบบสาธารณะหรือไม่?</string>
     <string name="spotify_read_failed">อ่านเพลย์ลิสต์นั้นไม่ได้: %1$s</string>
     <string name="spotify_steps">1. เปิด Spotify Dashboard แล้วลงชื่อเข้าใช้ (ด้วยบัญชีสำรอง)\n2. Create app: ตั้งชื่ออะไรก็ได้; Redirect URI ต้องเป็น http://127.0.0.1:8888; ติ๊ก Web API; บันทึก\n3. เปิด Settings ของแอปแล้วคัดลอก Client ID\n4. วางที่นี่ใน การตั้งค่า › เพลย์ลิสต์ Spotify\nครั้งแรกที่คุณเพิ่มลิงก์ Spotify เบราว์เซอร์จะเปิดขึ้นหนึ่งครั้งเพื่อให้คุณยินยอม</string>
     <string name="spotify_warn_body">การขอ Client ID ต้องสมัครเป็นนักพัฒนา Spotify ความเสี่ยงต่ำ แต่เพื่อความปลอดภัยของบัญชีหลัก เราแนะนำให้ใช้บัญชี Spotify ฟรีแยกต่างหาก Spotify อาจขอให้ใช้บัญชี Premium ในการสร้างด้วย</string>

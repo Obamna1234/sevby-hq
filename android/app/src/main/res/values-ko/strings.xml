@@ -98,7 +98,7 @@
     <string name="no_folder">아직 선택한 폴더가 없음</string>
     <string name="no_preview">이 곡은 미리 듣기가 없습니다.</string>
     <string name="normal">일반</string>
-    <string name="not_a_link">Spotify 또는 Apple Music의 플레이리스트나 앨범 링크가 아닙니다.</string>
+    <string name="not_a_link">Spotify, Apple Music 또는 SoundCloud의 플레이리스트나 앨범 링크가 아닙니다.</string>
     <string name="nothing_found">\"%1$s\"에 대한 결과가 없습니다. 철자를 확인하거나 입력한 그대로 추가하세요.</string>
     <string name="notifications_off">알림이 꺼져 있어 알림 창에 진행 상황이 표시되지 않습니다. 다운로드는 정상적으로 진행됩니다.</string>
     <string name="notify_done">목록이 끝나면 알림</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">목록마다 플레이리스트 파일</string>
     <string name="playlist_file_sub">곡 옆에 목록 순서대로 .m3u8 파일 생성</string>
     <string name="playlist_link">플레이리스트 링크</string>
-    <string name="playlist_link_help">Spotify 또는 Apple Music의 공개 플레이리스트나 앨범 링크를 붙여넣으세요(공유 → 링크 복사).</string>
+    <string name="playlist_link_help">Spotify, Apple Music 또는 SoundCloud의 공개 플레이리스트나 앨범 링크를 붙여넣으세요(공유 → 링크 복사).</string>
     <string name="playlists">플레이리스트</string>
-    <string name="playlists_empty">홈에서 Spotify 또는 Apple Music 링크를 추가하면 여기에 표시됩니다.</string>
+    <string name="playlists_empty">홈에서 Spotify, Apple Music 또는 SoundCloud 링크를 추가하면 여기에 표시됩니다.</string>
     <string name="playlists_note">추가한 플레이리스트 링크입니다. 동기화는 지난번 이후 추가된 곡만 다운로드하고, 이미 있는 곡은 건너뜁니다.</string>
     <string name="pretend_blocked">Bandcamp가 차단된 것처럼 하기</string>
     <string name="pretend_blocked_sub">YouTube 대체 경로 테스트용</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">원하지 않으시나요? 대신 Chosic을 사용하세요. 공개 Spotify 플레이리스트를 여기서 가져올 수 있는 파일로 바꿔 줍니다. 계정이 필요 없습니다.</string>
     <string name="spotify_login_failed">Spotify에 로그인할 수 없습니다. Client ID와 Spotify 앱의 Redirect URI가 정확히 %1$s인지 확인하세요.</string>
     <string name="spotify_playlists">Spotify 플레이리스트</string>
+    <string name="soundcloud_read_failed">그 SoundCloud 플레이리스트를 읽을 수 없습니다. 공개 상태인가요?</string>
     <string name="spotify_read_failed">그 플레이리스트를 읽을 수 없습니다: %1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard를 열고 (보조 계정으로) 로그인합니다.\n2. Create app: 이름은 자유, Redirect URI는 정확히 http://127.0.0.1:8888, Web API 체크, 저장.\n3. 앱의 Settings를 열고 Client ID를 복사합니다.\n4. 여기 설정 › Spotify 플레이리스트에 붙여넣습니다.\n처음 Spotify 링크를 추가할 때 동의를 위해 브라우저가 한 번 열립니다.</string>
     <string name="spotify_warn_body">Client ID를 받으려면 Spotify 개발자로 가입해야 합니다. 위험은 낮지만 기본 계정을 보호하기 위해 별도의 무료 Spotify 계정을 사용하는 것을 권장합니다. Spotify가 만들 때 Premium 계정을 요구할 수도 있습니다.</string>

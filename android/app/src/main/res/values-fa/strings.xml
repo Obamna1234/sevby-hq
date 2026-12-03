@@ -98,7 +98,7 @@
     <string name="no_folder">هنوز پوشه‌ای انتخاب نشده</string>
     <string name="no_preview">این آهنگ پیش‌نمایش ندارد.</string>
     <string name="normal">عادی</string>
-    <string name="not_a_link">این پیوند فهرست پخش یا آلبوم Spotify یا Apple Music نیست.</string>
+    <string name="not_a_link">این پیوند فهرست پخش یا آلبوم Spotify، Apple Music یا SoundCloud نیست.</string>
     <string name="nothing_found">برای «%1$s» چیزی پیدا نشد. املا را بررسی کنید، یا همان‌طور که نوشته شده اضافه کنید.</string>
     <string name="notifications_off">اعلان‌ها خاموش‌اند، پس پیشرفت در نوار اعلان دیده نمی‌شود. بارگیری‌ها همچنان کار می‌کنند.</string>
     <string name="notify_done">اعلان هنگام پایان یک فهرست</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">فایل فهرست پخش برای هر فهرست</string>
     <string name="playlist_file_sub">یک فایل .m3u8 کنار آهنگ‌ها، به ترتیب فهرست</string>
     <string name="playlist_link">پیوند فهرست پخش</string>
-    <string name="playlist_link_help">پیوند عمومی یک فهرست پخش یا آلبوم Spotify یا Apple Music را جای‌گذاری کنید (اشتراک‌گذاری ← کپی پیوند).</string>
+    <string name="playlist_link_help">پیوند عمومی یک فهرست پخش یا آلبوم Spotify، Apple Music یا SoundCloud را جای‌گذاری کنید (اشتراک‌گذاری ← کپی پیوند).</string>
     <string name="playlists">فهرست‌های پخش</string>
-    <string name="playlists_empty">یک پیوند Spotify یا Apple Music در خانه اضافه کنید تا اینجا نمایش داده شود.</string>
+    <string name="playlists_empty">یک پیوند Spotify، Apple Music یا SoundCloud در خانه اضافه کنید تا اینجا نمایش داده شود.</string>
     <string name="playlists_note">پیوندهای فهرست پخشی که اضافه کرده‌اید. همگام‌سازی فقط آهنگ‌هایی را که از دفعه قبل اضافه شده‌اند بارگیری می‌کند؛ آهنگ‌هایی که دارید رد می‌شوند.</string>
     <string name="pretend_blocked">وانمود به مسدود بودن Bandcamp</string>
     <string name="pretend_blocked_sub">برای آزمایش راه جایگزین YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">نمی‌خواهید؟ از Chosic استفاده کنید: هر فهرست پخش عمومی Spotify را به فایلی تبدیل می‌کند که می‌توانید اینجا وارد کنید. بدون نیاز به حساب.</string>
     <string name="spotify_login_failed">ورود به Spotify ممکن نشد. Client ID را بررسی کنید، و اینکه Redirect URI در برنامه Spotify شما دقیقاً %1$s باشد.</string>
     <string name="spotify_playlists">فهرست‌های پخش Spotify</string>
+    <string name="soundcloud_read_failed">خواندن آن فهرست پخش SoundCloud ممکن نشد. آیا عمومی است؟</string>
     <string name="spotify_read_failed">خواندن آن فهرست پخش ممکن نشد: %1$s</string>
     <string name="spotify_steps">1. Spotify Dashboard را باز کنید و (با حساب جانبی) وارد شوید.\n2. Create app: هر نامی؛ Redirect URI دقیقاً http://127.0.0.1:8888؛ Web API را تیک بزنید؛ ذخیره کنید.\n3. Settings برنامه را باز کنید و Client ID را کپی کنید.\n4. آن را اینجا در تنظیمات › فهرست‌های پخش Spotify جای‌گذاری کنید.\nبار اولی که پیوند Spotify اضافه می‌کنید، مرورگر یک بار باز می‌شود تا موافقت کنید.</string>
     <string name="spotify_warn_body">برای گرفتن Client ID باید به‌عنوان توسعه‌دهنده Spotify ثبت‌نام کنید. خطر کم است، ولی برای حفظ حساب اصلی‌تان پیشنهاد می‌کنیم از یک حساب رایگان جداگانه Spotify استفاده کنید. Spotify ممکن است برای ساختن آن حساب Premium هم بخواهد.</string>

@@ -98,7 +98,7 @@
     <string name="no_folder">尚未选择文件夹</string>
     <string name="no_preview">这首歌没有试听。</string>
     <string name="normal">标准</string>
-    <string name="not_a_link">这不是 Spotify 或 Apple Music 的歌单或专辑链接。</string>
+    <string name="not_a_link">这不是 Spotify、Apple Music 或 SoundCloud 的歌单或专辑链接。</string>
     <string name="nothing_found">没有找到“%1$s”。请检查拼写，或按原样添加。</string>
     <string name="notifications_off">通知已关闭，因此通知栏中不会显示进度。下载仍会正常进行。</string>
     <string name="notify_done">列表完成时通知</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">为每个列表生成歌单文件</string>
     <string name="playlist_file_sub">在歌曲旁按列表顺序生成 .m3u8 文件</string>
     <string name="playlist_link">歌单链接</string>
-    <string name="playlist_link_help">粘贴 Spotify 或 Apple Music 的公开歌单或专辑链接（分享 → 复制链接）。</string>
+    <string name="playlist_link_help">粘贴 Spotify、Apple Music 或 SoundCloud 的公开歌单或专辑链接（分享 → 复制链接）。</string>
     <string name="playlists">歌单</string>
-    <string name="playlists_empty">在首页添加 Spotify 或 Apple Music 链接后，它会显示在这里。</string>
+    <string name="playlists_empty">在首页添加 Spotify、Apple Music 或 SoundCloud 链接后，它会显示在这里。</string>
     <string name="playlists_note">你添加的歌单链接。同步只下载上次之后新增的歌曲；已有的歌曲会跳过。</string>
     <string name="pretend_blocked">模拟 Bandcamp 被屏蔽</string>
     <string name="pretend_blocked_sub">用于测试 YouTube 备用方案</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">不想这样做？改用 Chosic：它能把任何公开的 Spotify 歌单转成可在此导入的文件，无需账号。</string>
     <string name="spotify_login_failed">无法登录 Spotify。请检查 Client ID，并确认你的 Spotify 应用中的 Redirect URI 完全是 %1$s。</string>
     <string name="spotify_playlists">Spotify 歌单</string>
+    <string name="soundcloud_read_failed">无法读取该 SoundCloud 歌单。它是公开的吗？</string>
     <string name="spotify_read_failed">无法读取该歌单：%1$s</string>
     <string name="spotify_steps">1. 打开 Spotify Dashboard 并登录（使用备用账号）。\n2. Create app：名称随意；Redirect URI 必须是 http://127.0.0.1:8888；勾选 Web API；保存。\n3. 打开应用的 Settings 并复制 Client ID。\n4. 粘贴到这里的 设置 › Spotify 歌单。\n第一次添加 Spotify 链接时，浏览器会打开一次让你授权。</string>
     <string name="spotify_warn_body">获取 Client ID 需要注册成为 Spotify 开发者。风险很低，但为保护你的主账号，建议使用另一个免费的 Spotify 账号。Spotify 也可能要求 Premium 账号才能创建。</string>

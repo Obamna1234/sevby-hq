@@ -98,7 +98,7 @@
     <string name="no_folder">Belum ada folder dipilih</string>
     <string name="no_preview">Tidak ada cuplikan untuk lagu ini.</string>
     <string name="normal">Normal</string>
-    <string name="not_a_link">Itu bukan tautan playlist atau album Spotify atau Apple Music.</string>
+    <string name="not_a_link">Itu bukan tautan playlist atau album Spotify, Apple Music atau SoundCloud.</string>
     <string name="nothing_found">Tidak ada hasil untuk \"%1$s\". Periksa ejaannya, atau tambahkan apa adanya.</string>
     <string name="notifications_off">Notifikasi nonaktif, jadi tidak ada progres di panel notifikasi. Unduhan tetap berjalan.</string>
     <string name="notify_done">Beri tahu saat daftar selesai</string>
@@ -124,9 +124,9 @@
     <string name="playlist_file">File playlist untuk setiap daftar</string>
     <string name="playlist_file_sub">File .m3u8 di samping lagu, sesuai urutan daftar</string>
     <string name="playlist_link">Tautan playlist</string>
-    <string name="playlist_link_help">Tempel tautan publik playlist atau album Spotify atau Apple Music (Bagikan → Salin tautan).</string>
+    <string name="playlist_link_help">Tempel tautan publik playlist atau album Spotify, Apple Music atau SoundCloud (Bagikan → Salin tautan).</string>
     <string name="playlists">Playlist</string>
-    <string name="playlists_empty">Tambahkan tautan Spotify atau Apple Music di Beranda dan tautan itu akan muncul di sini.</string>
+    <string name="playlists_empty">Tambahkan tautan Spotify, Apple Music atau SoundCloud di Beranda dan tautan itu akan muncul di sini.</string>
     <string name="playlists_note">Tautan playlist yang Anda tambahkan. Sinkronisasi hanya mengunduh lagu yang ditambahkan sejak terakhir kali; lagu yang sudah ada dilewati.</string>
     <string name="pretend_blocked">Anggap Bandcamp diblokir</string>
     <string name="pretend_blocked_sub">Untuk menguji cadangan YouTube</string>
@@ -160,6 +160,7 @@
     <string name="spotify_chosic_alt">Tidak mau? Pakai Chosic saja: ia mengubah playlist Spotify publik apa pun menjadi file yang bisa Anda impor di sini. Tanpa akun.</string>
     <string name="spotify_login_failed">Tidak bisa login ke Spotify. Periksa Client ID, dan pastikan Redirect URI di aplikasi Spotify Anda persis %1$s.</string>
     <string name="spotify_playlists">Playlist Spotify</string>
+    <string name="soundcloud_read_failed">Tidak bisa membaca playlist SoundCloud itu. Apakah playlist itu publik?</string>
     <string name="spotify_read_failed">Tidak bisa membaca playlist itu: %1$s</string>
     <string name="spotify_steps">1. Buka Spotify Dashboard dan login (dengan akun cadangan).\n2. Create app: nama bebas; Redirect URI persis http://127.0.0.1:8888; centang Web API; simpan.\n3. Buka Settings aplikasi dan salin Client ID.\n4. Tempel di sini di Setelan › Playlist Spotify.\nSaat pertama kali Anda menambahkan tautan Spotify, browser akan terbuka sekali agar Anda bisa menyetujuinya.</string>
     <string name="spotify_warn_body">Untuk mendapatkan Client ID, Anda harus mendaftar sebagai developer Spotify. Risikonya kecil, tapi untuk melindungi akun utama, sebaiknya gunakan akun Spotify gratis yang terpisah. Spotify juga mungkin meminta akun Premium untuk membuatnya.</string>
