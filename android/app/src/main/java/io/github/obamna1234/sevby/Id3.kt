@@ -13,6 +13,8 @@ data class Tags(
     val album: String = "",
     val year: String = "",
     val track: String = "",
+    /** Lyrics (LRC text with time stamps when synced lyrics were found). */
+    val lyrics: String = "",
 )
 
 /**
@@ -77,6 +79,16 @@ object Id3 {
         text("TALB", t.album)
         text("TYER", t.year)
         text("TRCK", t.track)
+        if (t.lyrics.isNotBlank()) {
+            // USLT: encoding 1 (UTF-16 + BOM), language, empty description, then the text.
+            val body = ByteArrayOutputStream()
+            body.write(1)
+            body.write("eng".toByteArray(Charsets.ISO_8859_1))
+            body.write(byteArrayOf(0xFF.toByte(), 0xFE.toByte(), 0, 0))
+            body.write(byteArrayOf(0xFF.toByte(), 0xFE.toByte()))
+            body.write(t.lyrics.toByteArray(Charsets.UTF_16LE))
+            frame(frames, "USLT", body.toByteArray())
+        }
         if (cover != null) {
             val body = ByteArrayOutputStream()
             body.write(0)                                    // text encoding: ISO-8859-1

@@ -107,13 +107,36 @@ class DownloadService : Service() {
             var stopped = false
             stoppedAt = 0
 
-            for ((k, item) in job.items.withIndex()) {
+            val opts = RunOptions(
+                soundcloud = prefs.soundcloud && job.source != Source.BANDCAMP,
+                lyrics = prefs.lyrics,
+                artistAlbum = prefs.layout == "artist_album",
+                wifiOnly = prefs.wifiOnly,
+                evenVolume = prefs.evenVolume,
+            )
+            for ((k, itemIn) in job.items.withIndex()) {
                 stoppedAt = k
+                var item = itemIn
                 if (Runner.stopRequested) { stopped = true; break }
                 // A queued list removed while an earlier one was downloading: skip it.
                 if (job.fromQueue && k > 0 && prefs.queue.none { it.name == item.name && it.songs == item.songs }) {
                     Runner.log("Skipped \"${item.name}\" (removed from the queue)")
                     continue
+                }
+                // A saved Apple Music playlist (Sync): read its songs now.
+                if (item.appleUrl != null) {
+                    Runner.step("Reading the Apple Music playlist…")
+                    when (val r = AppleMusic.read(item.appleUrl!!)) {
+                        is AmResult.Ok -> {
+                            item = item.copy(songs = r.list.songs)
+                            Runner.log("Apple Music: ${r.list.songs.size} songs in \"${item.name}\"")
+                        }
+                        is AmResult.Failed -> {
+                            Runner.log("Apple Music: ${r.why}")
+                            Runner.song(SongLine("${item.name}: ${r.why}", Mark.FAILED))
+                            continue
+                        }
+                    }
                 }
                 Runner.item(k + 1, job.items.size, item.name, item.songs.size)
                 val folder = if (item.subfolder == null) root else subfolder(root, item.subfolder)
@@ -137,12 +160,19 @@ class DownloadService : Service() {
                     bandcamp = bandcamp,
                     pretendBlocked = prefs.pretendBandcampBlocked,
                     step = { Runner.step(it) },
-                    done = { Runner.song(it) },
+                    done = { line ->
+                        Runner.song(line)
+                        if (line.mark == Mark.OK) prefs.addHistory(
+                            HistoryItem(line.text, line.source, line.cover, folder.name.orEmpty(), System.currentTimeMillis())
+                        )
+                    },
+                    opts = opts,
                 )
                 d.inheritBandcampState(previous)
                 previous = d
                 Runner.downloader = d
-                val r = d.run(item.songs, job.source)
+                val r = d.run(item.songs, job.source, item.link)
+                if (prefs.m3u && item.link == null && r.paths.isNotEmpty() && !r.stopped) writePlaylist(folder, item.name, r.paths)
                 ok += r.ok
                 skipped += r.skipped
                 if (r.failed.isNotEmpty()) failed += QueueItem(item.name, r.failed, item.subfolder)
@@ -152,7 +182,7 @@ class DownloadService : Service() {
                 }
                 // This list is finished: take it off the saved queue.
                 prefs.queue = prefs.queue.let { q ->
-                    val at = q.indexOfFirst { it.name == item.name && it.songs == item.songs }
+                    val at = q.indexOfFirst { it.name == itemIn.name && it.songs == itemIn.songs }
                     if (at >= 0) q.toMutableList().apply { removeAt(at) } else q
                 }
             }
@@ -181,9 +211,23 @@ class DownloadService : Service() {
             Runner.onChange = null
             Runner.downloader = null
             Runner.finished(summary)
-            showDone(summary, silent = wasStopped)
+            showDone(summary, silent = wasStopped || !prefs.notifyDone)
             stopSelfCleanly()
         }
+    }
+
+    /** "<list name>.m3u8" next to the songs, in list order (paths relative to the folder). */
+    private fun writePlaylist(folder: DocumentFile, name: String, paths: List<String>) {
+        runCatching {
+            val file = SongList.safeFileName(name).trim('.', ' ').ifEmpty { "Playlist" } + ".m3u8"
+            folder.findFile(file)?.delete()
+            val mime = android.webkit.MimeTypeMap.getSingleton().getMimeTypeFromExtension("m3u8") ?: "application/octet-stream"
+            val doc = folder.createFile(mime, file) ?: return
+            contentResolver.openOutputStream(doc.uri)?.use { out ->
+                out.write(("#EXTM3U\n" + paths.joinToString("\n") + "\n").toByteArray())
+            }
+            Runner.log("Playlist file: ${doc.name ?: file}")
+        }.onFailure { Runner.log("(Couldn't write the playlist file: ${it.message})") }
     }
 
     /** The sub-folder [name] inside [root], created if needed. */

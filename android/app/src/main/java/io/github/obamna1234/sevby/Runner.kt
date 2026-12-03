@@ -11,10 +11,26 @@ import kotlinx.coroutines.flow.update
 enum class Mark { OK, SKIPPED, FAILED, HEADER }
 
 /** One finished song (or a list heading) in the song list. */
-data class SongLine(val text: String, val mark: Mark, val note: String = "")
+data class SongLine(
+    val text: String,
+    val mark: Mark,
+    val note: String = "",
+    /** Where an OK song came from: "Bandcamp", "YouTube" or "SoundCloud" (the badge on the Queue page). */
+    val source: String = "",
+    /** Album cover address (Apple / Bandcamp), for the row picture. */
+    val cover: String = "",
+)
 
 /** One song list to download. [subfolder] null = straight into the chosen folder. */
-data class QueueItem(val name: String, val songs: List<String>, val subfolder: String?)
+data class QueueItem(
+    val name: String,
+    val songs: List<String>,
+    val subfolder: String?,
+    /** A link the user picked for a failed song (YouTube / Bandcamp / SoundCloud): no searching. */
+    val link: String? = null,
+    /** Apple Music playlist link to read when the list starts (Sync); [songs] is empty then. */
+    val appleUrl: String? = null,
+)
 
 /** One run: one or more lists, one after another. */
 data class Job(val items: List<QueueItem>, val folderUri: String, val source: Source, val fromQueue: Boolean = false)

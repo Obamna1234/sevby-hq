@@ -156,7 +156,11 @@ jobs:
           tag=$(gh release list --limit 30 --json tagName --jq '[.[] | select(.tagName | startswith("android-") | not)][0].tagName // empty')
           if [ -z "$tag" ]; then echo "No release found - nothing to update"; exit 1; fi
           echo "Updating release $tag"
-          gh release upload "$tag" SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip --clobber
+          # Keep SHA256SUMS.txt right: new lines for the rebuilt zips, the APK lines as they were.
+          gh release download "$tag" -p SHA256SUMS.txt -O old-sums.txt 2>/dev/null || : > old-sums.txt
+          { grep -v -E ' \*?SEVBY-HQ-(Windows|Linux|macOS)\.zip$' old-sums.txt || true; sha256sum SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip; } > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          gh release upload "$tag" SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip SHA256SUMS.txt --clobber
           gh release view "$tag" --json body --jq .body | grep -v '^Last automatic rebuild:' > notes.md || true
           printf '\nLast automatic rebuild: %s (with the newest yt-dlp at that time)\n' "$(date -u +%F)" >> notes.md
           gh release edit "$tag" --notes-file notes.md
@@ -243,6 +247,10 @@ jobs:
           files=(SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip)
           shopt -s nullglob
           for a in apks/*.apk; do files+=("$a"); done
+          # Fingerprints of every file, so anyone (and the app's updater) can check a download is genuine.
+          for f in "${files[@]}"; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          files+=(SHA256SUMS.txt)
           # Skip if a re-run finds the release already made (the copy below still gets made).
           gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "SEVBY HQ v$V" \
             --notes-file RELEASE_NOTES.md "${files[@]}"
@@ -253,6 +261,7 @@ jobs:
           if [ ${#apks[@]} -gt 0 ] && ! gh release view "android-v$V" >/dev/null 2>&1; then
             printf 'Same app as [SEVBY HQ v%s](https://github.com/%s/releases/tag/v%s) – this copy is here so older SEVBY HQ Android versions find the update.\n' \
               "$V" "$GH_REPO" "$V" > android-notes.md
+            mkdir -p android-sums && (cd apks && sha256sum *.apk) > android-sums/SHA256SUMS.txt
             gh release create "android-v$V" --target "$GITHUB_SHA" --title "SEVBY HQ for Android $V" \
-              --prerelease --latest=false --notes-file android-notes.md "${apks[@]}"
+              --prerelease --latest=false --notes-file android-notes.md "${apks[@]}" android-sums/SHA256SUMS.txt
           fi

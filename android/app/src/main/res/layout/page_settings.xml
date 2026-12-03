@@ -1,0 +1,301 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="16dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="16dp"
+        android:paddingBottom="24dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/back"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/back"
+                android:src="@drawable/ic_back"
+                app:tint="@color/text" />
+
+            <TextView style="@style/PageTitle" android:layout_marginStart="4dp" android:text="@string/settings" />
+
+
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/modeGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <Button android:id="@+id/modeSimple" style="@style/SegButton" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="@string/simple" />
+            <Button android:id="@+id/modeNormal" style="@style/SegButton" android:layout_width="0dp" android:layout_weight="1"
+                android:layout_height="wrap_content" android:text="@string/normal" />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+            <TextView android:id="@+id/lang_groupTitle" style="@style/SectionTitle" android:text="@string/language" />
+            <LinearLayout android:id="@+id/lang_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/langRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/language" />
+                        <TextView android:id="@+id/langSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/langChange" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/change" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/translateRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/suggest_translation" />
+                        <TextView android:id="@+id/translateSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/translateOpen" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/open" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/downloads_groupTitle" style="@style/SectionTitle" android:text="@string/downloads" />
+            <LinearLayout android:id="@+id/downloads_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/folderRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/save_folder" />
+                        <TextView android:id="@+id/folderSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/folderChange" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/change" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/sourceRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="14dp" android:paddingBottom="8dp">
+                    <TextView style="@style/RowTitle" android:text="@string/where_to_look" />
+                    <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/where_to_look_sub" />
+                    <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/sourceGroup"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                        app:selectionRequired="true" app:singleSelection="true">
+                        <Button android:id="@+id/srcBoth" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/src_both" />
+                        <Button android:id="@+id/srcBandcamp" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/src_bandcamp" />
+                        <Button android:id="@+id/srcYoutube" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/src_youtube" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/scRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/try_soundcloud" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/try_soundcloud_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/soundcloud"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/m3uRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/playlist_file" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/playlist_file_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/m3u"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/lyricsRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/lyrics" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/lyrics_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/lyrics"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/layoutRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="14dp" android:paddingBottom="8dp">
+                    <TextView style="@style/RowTitle" android:text="@string/folder_layout" />
+                    <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/folder_layout_sub" />
+                    <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/layoutGroup"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                        app:selectionRequired="true" app:singleSelection="true">
+                        <Button android:id="@+id/layoutFlat" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/layout_flat" />
+                        <Button android:id="@+id/layoutArtist" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/layout_artist" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                </LinearLayout>
+                <LinearLayout android:id="@+id/evenRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/even_volume" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/even_volume_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/evenVolume"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/wifiRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/wifi_only" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/wifi_only_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/wifiOnly"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/notifyRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/notify_done" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/notify_done_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/notifyDone"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/spotify_groupTitle" style="@style/SectionTitle" android:text="@string/spotify_playlists" />
+            <LinearLayout android:id="@+id/spotify_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/spotifyRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/client_id" />
+                        <TextView android:id="@+id/spotifySub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/spotifySetup" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/set_up" />
+                </LinearLayout>
+                <EditText android:id="@+id/clientId" android:layout_width="match_parent" android:layout_height="48dp"
+                    android:layout_marginStart="14dp" android:layout_marginEnd="14dp" android:layout_marginBottom="10dp"
+                    android:background="@drawable/bg_search" android:hint="@string/client_id_hint" android:importantForAutofill="no"
+                    android:inputType="textNoSuggestions|textVisiblePassword" android:paddingStart="14dp" android:paddingEnd="14dp"
+                    android:singleLine="true" android:textColor="@color/text" android:textColorHint="@color/muted" android:textSize="14sp" />
+                <LinearLayout android:id="@+id/chosicRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/no_client_id" />
+                        <TextView android:id="@+id/chosicSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/chosicOpen" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/open" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/keep_groupTitle" style="@style/SectionTitle" android:text="@string/keep_working" />
+            <LinearLayout android:id="@+id/keep_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/appRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/app_updates" />
+                        <TextView android:id="@+id/appSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/appCheck" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/check" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/ytRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/downloader" />
+                        <TextView android:id="@+id/ytSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/ytCheck" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/check" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/testRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/test_sources" />
+                        <TextView android:id="@+id/testSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/testRun" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/test" />
+                </LinearLayout>
+                <LinearLayout android:id="@+id/helpRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="6dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:text="@string/help_diagnostics" />
+                        <TextView android:id="@+id/helpSub" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:textColor="@color/muted" android:textSize="12.5sp" />
+                    </LinearLayout>
+                    <Button android:id="@+id/helpOpen" style="@style/TextLink" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:text="@string/open" />
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/look_groupTitle" style="@style/SectionTitle" android:text="@string/look" />
+            <LinearLayout android:id="@+id/look_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/themeRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:orientation="vertical" android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="14dp" android:paddingBottom="8dp">
+                    <TextView style="@style/RowTitle" android:text="@string/theme" />
+                    <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/theme_sub" />
+                    <com.google.android.material.button.MaterialButtonToggleGroup android:id="@+id/themeGroup"
+                        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp"
+                        app:selectionRequired="true" app:singleSelection="true">
+                        <Button android:id="@+id/themeLight" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/theme_light" />
+                        <Button android:id="@+id/themeDark" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/theme_dark" />
+                        <Button android:id="@+id/themeSystem" style="@style/SegButton" android:layout_width="0dp"
+                            android:layout_height="wrap_content" android:layout_weight="1" android:text="@string/theme_system" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+                </LinearLayout>
+            </LinearLayout>
+            <TextView android:id="@+id/advanced_groupTitle" style="@style/SectionTitle" android:text="@string/advanced" />
+            <LinearLayout android:id="@+id/advanced_group" android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:background="@drawable/bg_card" android:orientation="vertical">
+                <LinearLayout android:id="@+id/bcBlockedRow" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="center_vertical" android:minHeight="56dp" android:orientation="horizontal"
+                    android:paddingStart="14dp" android:paddingTop="8dp" android:paddingEnd="10dp" android:paddingBottom="8dp">
+                    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                        <TextView style="@style/RowTitle" android:maxLines="2" android:text="@string/pretend_blocked" />
+                        <TextView style="@style/RowSub" android:maxLines="3" android:text="@string/pretend_blocked_sub" />
+                    </LinearLayout>
+                    <com.google.android.material.materialswitch.MaterialSwitch android:id="@+id/bcBlocked"
+                        android:layout_width="wrap_content" android:layout_height="wrap_content" />
+                </LinearLayout>
+            </LinearLayout>
+
+        <TextView
+            android:id="@+id/about"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/about_text"
+            android:textColor="@color/muted"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

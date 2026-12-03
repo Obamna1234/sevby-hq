@@ -1,14 +1,26 @@
 <resources>
-    <color name="bg">#141416</color>
-    <color name="surface">#1E1E22</color>
-    <color name="text">#F2F2F2</color>
-    <color name="muted">#9A9AA2</color>
-    <!-- SEVBY HQ gold accent (matches the desktop app). -->
-    <color name="accent">#E5B93C</color>
-    <color name="on_accent">#141416</color>
-    <color name="error">#FF6B6B</color>
+    <!-- Light theme (dark theme: values-night/colors.xml). Names are shared with SEVBY HQ (hq_sync.py). -->
+    <color name="bg">#F3F5F4</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#ECEFEE</color>
+    <color name="surface3">#E0E4E2</color>
+    <color name="border">#E1E5E3</color>
+    <color name="text">#121614</color>
+    <color name="muted">#5D6764</color>
+    <color name="accent">#A67C00</color>
+    <color name="accent_dim">#F6EBC8</color>
+    <color name="on_accent">#FFFFFF</color>
+    <color name="error">#D23F3F</color>
     <color name="stop_red">#E5484D</color>
-    <!-- Dark-gold "tonal" buttons (Import / Chosic / Apple Music), so Start Download stays the bright one -->
-    <color name="tonal">#3A301A</color>
-    <color name="tonal_sub">#DCC89F</color>
+    <color name="warn_bg">#FFF4D6</color>
+    <color name="warn_text">#7A5600</color>
+    <color name="badge_bc_bg">#DCEEFC</color>
+    <color name="badge_bc">#1A6FB0</color>
+    <color name="badge_yt_bg">#FCE1E1</color>
+    <color name="badge_yt">#C0392B</color>
+    <color name="badge_sc_bg">#FFE7D6</color>
+    <color name="badge_sc">#C25A12</color>
+    <!-- Tonal buttons -->
+    <color name="tonal">#F6EBC8</color>
+    <color name="tonal_sub">#6B5414</color>
 </resources>

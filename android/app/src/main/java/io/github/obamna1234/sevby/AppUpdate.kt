@@ -48,6 +48,7 @@ object AppUpdate {
                 prefs.latestApp = rel?.version.orEmpty()
                 prefs.latestAppApk = rel?.apkUrl.orEmpty()
                 prefs.latestAppPage = rel?.pageUrl.orEmpty()
+                prefs.latestAppSums = rel?.sumsUrl.orEmpty()
                 prefs.lastAppCheck = now
             }
         }
@@ -58,7 +59,7 @@ object AppUpdate {
     fun available(context: Context, prefs: Prefs): AppRelease? {
         val v = prefs.latestApp
         if (v.isEmpty() || prefs.latestAppApk.isEmpty()) return null
-        return if (AppUpdateData.isNewer(v, currentVersion(context))) AppRelease(v, prefs.latestAppApk, prefs.latestAppPage) else null
+        return if (AppUpdateData.isNewer(v, currentVersion(context))) AppRelease(v, prefs.latestAppApk, prefs.latestAppPage, prefs.latestAppSums) else null
     }
 
     /** Opens an https link in the browser (anything else is refused). */

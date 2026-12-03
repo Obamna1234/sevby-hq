@@ -30,7 +30,7 @@ object YouTube {
     }
 
     /** Seconds to wait before network retry 1, 2, ... */
-    private val NET_WAITS = listOf(5, 15)
+    internal val NET_WAITS = listOf(5, 15)
 
     /** Top YouTube results (title, length, channel) without downloading anything. */
     /**
@@ -139,13 +139,7 @@ object YouTube {
             }
             if (r.stopped) return null
             if (r.ok) {
-                val mp3 = File(work, "sevby.mp3")
-                if (mp3.isFile && mp3.length() > 0) {
-                    val thumb = listOf("jpg", "webp", "png", "jpeg").map { File(work, "sevby.$it") }.firstOrNull { it.isFile }
-                    val info = File(work, "sevby.info.json").takeIf { it.isFile }
-                        ?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
-                    return Fetched(mp3, thumb, info)
-                }
+                collect(work)?.let { return it }
                 lastErr = "yt-dlp finished but no MP3 was made"
             } else {
                 lastErr = r.errorLine
@@ -165,8 +159,12 @@ object YouTube {
         return "no video" in e || "no results" in e || "no result" == e || "unavailable" in e || "private video" in e
     }
 
-    private suspend fun download(target: String, work: File, ctl: RunControl): RunResult {
+    /** Even out the volume while converting (Settings > Even out the volume). */
+    @Volatile var evenVolume = false
+
+    internal suspend fun download(target: String, work: File, ctl: RunControl): RunResult {
         work.listFiles()?.forEach { it.deleteRecursively() }
+        val even = if (evenVolume) listOf("--postprocessor-args", "ExtractAudio:-af loudnorm=I=-14:TP=-1.5:LRA=11") else emptyList()
         return Engine.run(
             listOf(
                 "--no-playlist", "--no-warnings", "--no-mtime", "--newline",
@@ -174,11 +172,42 @@ object YouTube {
                 "-x", "--audio-format", "mp3", "--audio-quality", "128K",
                 "--write-thumbnail", "--convert-thumbnails", "jpg",
                 "--write-info-json", "--no-write-playlist-metafiles",
+            ) + even + listOf(
                 "-o", File(work, "sevby.%(ext)s").absolutePath,
-                target,
+                "--", target,
             ),
             onStart = ctl.onStart,
             onProgress = ctl.onProgress,
         )
+    }
+
+    /** The files a successful [download] left in [work]. */
+    internal fun collect(work: File): Fetched? {
+        val mp3 = File(work, "sevby.mp3")
+        if (!mp3.isFile || mp3.length() == 0L) return null
+        val thumb = listOf("jpg", "webp", "png", "jpeg").map { File(work, "sevby.$it") }.firstOrNull { it.isFile }
+        val info = File(work, "sevby.info.json").takeIf { it.isFile }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
+        return Fetched(mp3, thumb, info)
+    }
+
+    /** One song from a link the user chose (YouTube, Bandcamp or SoundCloud). */
+    suspend fun fetchUrl(url: String, work: File, ctl: RunControl): Fetched? {
+        if (Links.source(url).isEmpty()) {
+            ctl.log("  Not a YouTube, Bandcamp or SoundCloud link: $url")
+            return null
+        }
+        ctl.log("  Using your link: $url")
+        var r = download(url, work, ctl)
+        for (wait in NET_WAITS) {
+            if (r.ok || r.stopped || ctl.isStopped() || !isNetworkError(r.err)) break
+            ctl.log("  Network problem – retrying in $wait s…")
+            delay(wait * 1000L)
+            r = download(url, work, ctl)
+        }
+        if (!r.ok) {
+            if (!r.stopped) ctl.log("  FAIL: ${r.errorLine}")
+            return null
+        }
+        return collect(work)
     }
 }

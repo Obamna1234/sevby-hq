@@ -1,0 +1,25 @@
+<resources>
+    <color name="bg">#0E0F10</color>
+    <color name="surface">#17191B</color>
+    <color name="surface2">#1F2224</color>
+    <color name="surface3">#2A2E31</color>
+    <color name="border">#23272A</color>
+    <color name="text">#F1F3F2</color>
+    <color name="muted">#9AA3A0</color>
+    <color name="accent">#E5B93C</color>
+    <color name="accent_dim">#3A3016</color>
+    <color name="on_accent">#241A02</color>
+    <color name="error">#FF6B6B</color>
+    <color name="stop_red">#E5484D</color>
+    <color name="warn_bg">#2A2412</color>
+    <color name="warn_text">#F1D58A</color>
+    <color name="badge_bc_bg">#123047</color>
+    <color name="badge_bc">#3FA9F5</color>
+    <color name="badge_yt_bg">#3D1717</color>
+    <color name="badge_yt">#FF5C5C</color>
+    <color name="badge_sc_bg">#3D2412</color>
+    <color name="badge_sc">#FF8A3D</color>
+    <!-- Tonal buttons -->
+    <color name="tonal">#3A301A</color>
+    <color name="tonal_sub">#DCC89F</color>
+</resources>

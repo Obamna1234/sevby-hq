@@ -3,7 +3,7 @@ package io.github.obamna1234.sevby
 import org.json.JSONArray
 
 /** A newer SEVBY for Android release on GitHub. */
-data class AppRelease(val version: String, val apkUrl: String, val pageUrl: String)
+data class AppRelease(val version: String, val apkUrl: String, val pageUrl: String, val sumsUrl: String = "")
 
 /**
  * Pure logic for the "new SEVBY version" check: pick the newest android-v… release from the
@@ -46,11 +46,20 @@ object AppUpdateData {
             val apkUrl = pick.optString("browser_download_url")
             val page = r.optString("html_url")
             if (!isGitHubDownload(apkUrl) || !page.startsWith("https://github.com/")) continue
-            val rel = AppRelease(version, apkUrl, page)
+            val sums = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
+                .firstOrNull { it.optString("name") == "SHA256SUMS.txt" }?.optString("browser_download_url").orEmpty()
+                .takeIf { isGitHubDownload(it) }.orEmpty()
+            val rel = AppRelease(version, apkUrl, page, sums)
             if (best == null || isNewer(rel.version, best.version)) best = rel
         }
         return best
     }
+
+    /** The SHA-256 for [fileName] in a SHA256SUMS.txt file ("<hash>  <name>" lines), or null. */
+    fun sumFor(sums: String, fileName: String): String? = sums.lineSequence()
+        .map { it.trim().split(Regex("""\s+""")) }
+        .firstOrNull { it.size >= 2 && it.last().removePrefix("*") == fileName && Regex("[0-9a-fA-F]{64}").matches(it[0]) }
+        ?.get(0)?.lowercase()
 
     /** Only GitHub release downloads over https are ever offered as an update. */
     fun isGitHubDownload(url: String): Boolean =

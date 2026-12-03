@@ -8,7 +8,20 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 
-data class RunSummary(val ok: Int, val skipped: Int, val failed: List<String>, val stopped: Boolean)
+data class RunSummary(
+    val ok: Int, val skipped: Int, val failed: List<String>, val stopped: Boolean,
+    /** The list's songs that are in the folder now, in list order, relative to it (for the .m3u8 file). */
+    val paths: List<String> = emptyList(),
+)
+
+/** Settings for one run (from Settings). */
+data class RunOptions(
+    val soundcloud: Boolean = true,
+    val lyrics: Boolean = false,
+    val artistAlbum: Boolean = false,
+    val wifiOnly: Boolean = false,
+    val evenVolume: Boolean = false,
+)
 
 /** Result of saving one file. */
 private enum class Saved { NEW, ALREADY_THERE, FAILED }
@@ -30,6 +43,7 @@ class Downloader(
     private val pretendBlocked: Boolean = false,
     private val step: (String) -> Unit = {},
     private val done: (SongLine) -> Unit = {},
+    private val opts: RunOptions = RunOptions(),
 ) {
     private var blocksInARow = 0
     private var bandcampOff = false
@@ -81,6 +95,31 @@ class Downloader(
 
     private suspend fun waitWhilePaused() {
         while (paused && !stopped) delay(300)
+        if (opts.wifiOnly && metered()) {
+            step("Waiting for Wi-Fi…")
+            log("  Waiting for Wi-Fi (Settings > Only on Wi-Fi)")
+            while (opts.wifiOnly && metered() && !stopped) delay(2000)
+        }
+    }
+
+    /** True on mobile data (or no connection): "Only on Wi-Fi" waits then. */
+    private fun metered(): Boolean = runCatching {
+        val cm = context.getSystemService(android.net.ConnectivityManager::class.java)
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return true
+        !caps.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }.getOrDefault(false)
+
+    /** Paths of finished songs (for the .m3u8 playlist file). */
+    private val paths = mutableListOf<String>()
+
+    /** Where a song with these tags goes: the folder, or Artist / Album inside it. */
+    private fun targetFolder(tags: Tags): Pair<DocumentFile, String> {
+        if (!opts.artistAlbum) return folder to ""
+        val artist = SongList.safeFileName(tags.albumArtist.ifEmpty { tags.artist }).trim('.', ' ').ifEmpty { "Unknown Artist" }
+        val album = SongList.safeFileName(tags.album).trim('.', ' ').ifEmpty { "Singles" }
+        val a = folder.findFile(artist)?.takeIf { it.isDirectory } ?: folder.createDirectory(artist) ?: return folder to ""
+        val b = a.findFile(album)?.takeIf { it.isDirectory } ?: a.createDirectory(album) ?: return folder to ""
+        return b to "$artist/$album/"
     }
 
     private fun stepLog(text: String) {
@@ -88,11 +127,12 @@ class Downloader(
         log("  $text")
     }
 
-    suspend fun run(songs: List<String>, source: Source): RunSummary {
+    suspend fun run(songs: List<String>, source: Source, link: String? = null): RunSummary {
+        YouTube.evenVolume = opts.evenVolume
         var ok = 0
         var skipped = 0
         val failed = mutableListOf<String>()
-        val index = FolderIndex(context, folder, log)
+        val index = FolderIndex(context, folder, log, deep = opts.artistAlbum)
         withContext(Dispatchers.IO) { index.mp3Count() }?.let {
             log("Save folder has $it MP3 file" + (if (it == 1) "" else "s") + " – songs already there are skipped")
         }
@@ -107,7 +147,10 @@ class Downloader(
         /** True if a whole copy of [fileName] is in the folder; a cut-off leftover is deleted. */
         suspend fun inFolder(fileName: String): Boolean {
             val size = withContext(Dispatchers.IO) { index.sizeOf(fileName) } ?: return false
-            if (size >= MIN_MP3_BYTES) return true
+            if (size >= MIN_MP3_BYTES) {
+                (index.pathOf(fileName) ?: fileName).let { if (it !in paths) paths += it }
+                return true
+            }
             log("  Found an incomplete copy – downloading again")
             withContext(Dispatchers.IO) { runCatching { folder.findFile(fileName)?.delete() } }
             return false
@@ -174,7 +217,7 @@ class Downloader(
             var bcTrack: BcTrack? = null
             var bcMp3: File? = null
             var bandcampNote = ""
-            if (source != Source.YOUTUBE && bandcamp != null && !bandcampOff) {
+            if (link == null && source != Source.YOUTUBE && bandcamp != null && !bandcampOff) {
                 stepLog("Searching Bandcamp…")
                 val r = if (pretendBlocked) BcResult.Blocked("test switch is on") else bandcamp.find(song, log) { itunesInfo()?.album }
                 if (stopped) break
@@ -235,7 +278,8 @@ class Downloader(
                         ok++
                         log("  OK (Bandcamp) → $name")
                         val album = bcTrack.album.ifEmpty { bcTrack.title }
-                        done(SongLine(song, Mark.OK, "Bandcamp · $album" + (if (bcTrack.year.isNotEmpty()) " (${bcTrack.year})" else "")))
+                        done(SongLine(song, Mark.OK, "$album" + (if (bcTrack.year.isNotEmpty()) " (${bcTrack.year})" else ""),
+                            source = "Bandcamp", cover = bcTrack.coverUrl.ifEmpty { apple?.coverUrl.orEmpty() }))
                     }
                     Saved.ALREADY_THERE -> { skipped++; done(SongLine(song, Mark.SKIPPED, "already downloaded")) }
                     Saved.FAILED -> fail(song, "couldn't save the file")
@@ -243,7 +287,7 @@ class Downloader(
                 work.listFiles()?.forEach { it.deleteRecursively() }
                 continue
             }
-            if (source == Source.BANDCAMP) {
+            if (source == Source.BANDCAMP && link == null) {
                 log("  Skipped (Bandcamp only)")
                 fail(song, bandcampNote.ifEmpty { "not on Bandcamp" })
                 continue
@@ -262,11 +306,25 @@ class Downloader(
 
             // Download; if Pause interrupts it, wait and start this song again.
             var got: Fetched?
+            var from = "YouTube"
             while (true) {
                 waitWhilePaused()
                 if (stopped) break@songLoop
-                step("Searching YouTube…")
-                got = YouTube.fetch(song, work, ctl, album?.seconds ?: 0)
+                if (link != null) {
+                    step("Downloading from your link…")
+                    from = Links.source(link)
+                    got = YouTube.fetchUrl(link, work, ctl)
+                } else {
+                    step("Searching YouTube…")
+                    from = "YouTube"
+                    got = YouTube.fetch(song, work, ctl, album?.seconds ?: 0)
+                    if (got == null && !stopped && !paused && opts.soundcloud) {
+                        step("Searching SoundCloud…")
+                        log("  Trying SoundCloud…")
+                        got = SoundCloud.fetch(song, work, ctl)
+                        if (got != null) from = "SoundCloud"
+                    }
+                }
                 if (stopped) break@songLoop
                 if (paused) {
                     log("  Paused – this song will start again when you resume")
@@ -280,7 +338,8 @@ class Downloader(
                     YouTube.lastError != null && Engine.wrongApk(context) != null -> "wrong APK for this device – see About & updates"
                     YouTube.lastError != null -> "YouTube error – update yt-dlp in About & updates"
                     YouTube.lastNote != null -> YouTube.lastNote!!
-                    else -> "not found on YouTube"
+                    link != null -> "couldn't download from your link"
+                    else -> "not found on YouTube" + if (opts.soundcloud) " or SoundCloud" else ""
                 }
                 fail(song, why + if (bandcampNote.isNotEmpty() && source == Source.BOTH) " ($bandcampNote)" else "")
                 continue
@@ -292,8 +351,9 @@ class Downloader(
                     ok++
                     log("  OK → $name")
                     val tagAlbum = album?.album?.takeIf { it.isNotEmpty() } ?: got.info?.optString("album")?.takeIf { it.isNotEmpty() }
-                    done(SongLine(song, Mark.OK, "YouTube" + (tagAlbum?.let { " · $it" } ?: "") +
-                        if (bandcampNote.isNotEmpty() && source == Source.BOTH) " ($bandcampNote)" else ""))
+                    done(SongLine(song, Mark.OK, (tagAlbum ?: "") +
+                        if (bandcampNote.isNotEmpty() && source == Source.BOTH) " ($bandcampNote)" else "",
+                        source = from, cover = album?.coverUrl.orEmpty()))
                 }
                 Saved.ALREADY_THERE -> { skipped++; done(SongLine(song, Mark.SKIPPED, "already downloaded")) }
                 Saved.FAILED -> fail(song, "couldn't save the file")
@@ -301,7 +361,7 @@ class Downloader(
             work.listFiles()?.forEach { it.deleteRecursively() }
         }
         work.listFiles()?.forEach { it.deleteRecursively() }
-        return RunSummary(ok, skipped, failed, stopped)
+        return RunSummary(ok, skipped, failed, stopped, paths.toList())
     }
 
     /** Tag a Bandcamp MP3 (Bandcamp's own album info and cover) and copy it into the folder. */
@@ -329,11 +389,25 @@ class Downloader(
         return write(got.mp3, tags, cover, name)
     }
 
-    private fun write(mp3: File, tags: Tags, cover: ByteArray?, name: String): Saved {
+    private fun write(mp3: File, tagsIn: Tags, cover: ByteArray?, name: String): Saved {
+        var tags = tagsIn
+        var synced = ""
+        if (opts.lyrics) {
+            step("Looking for lyrics…")
+            val secs = runCatching { mp3Seconds(mp3).toInt() }.getOrDefault(0)
+            Lyrics.fetch(tags.artist, tags.title, tags.album, secs)?.let {
+                tags = tags.copy(lyrics = it.text)
+                synced = it.synced
+                log("  Lyrics added" + if (it.synced.isNotEmpty()) " (synced)" else "")
+            } ?: log("  No lyrics found")
+        }
+        val (dest, rel) = targetFolder(tags)
+        val folder = dest
         // Last check right before saving: never make a second copy ("name (1).mp3").
         folder.findFile(name)?.let { there ->
             if (there.isFile() && there.length() >= MIN_MP3_BYTES) {
                 log("  Already in folder – kept the existing copy")
+                (rel + name).let { if (it !in paths) paths += it }
                 return Saved.ALREADY_THERE
             }
             runCatching { there.delete() }      // an empty / cut-off leftover
@@ -349,6 +423,7 @@ class Downloader(
                 // Android added "(1)" because the name was taken after all: don't leave a duplicate.
                 runCatching { doc.delete() }
                 log("  Already in folder – kept the existing copy")
+                (rel + name).let { if (it !in paths) paths += it }
                 return Saved.ALREADY_THERE
             }
             log("  (Android saved it as $given)")   // it changed characters the folder can't hold
@@ -358,6 +433,14 @@ class Downloader(
                 Id3.writeTagged(mp3, tags, cover, out)
             }
             if (cover == null) log("  Note: no cover art could be found for this track.")
+            (rel + (given ?: name)).let { if (it !in paths) paths += it }
+            if (synced.isNotEmpty()) runCatching {
+                val lrcName = (given ?: name).substringBeforeLast('.') + ".lrc"
+                folder.findFile(lrcName)?.delete()
+                folder.createFile("application/octet-stream", lrcName)?.let { lrc ->
+                    context.contentResolver.openOutputStream(lrc.uri)?.use { it.write(synced.toByteArray()) }
+                }
+            }
             MediaLibrary.announce(context, folder.uri, given ?: name) { listed ->
                 if (!listed && !libraryNoted) {
                     libraryNoted = true

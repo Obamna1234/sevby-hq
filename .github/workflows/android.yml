@@ -49,6 +49,10 @@ jobs:
           else
             echo "::warning::No SEVBYHQ_KEYSTORE_BASE64 secret - the APK is signed with a throwaway debug key. Add the 4 SEVBYHQ_KEYSTORE_* / SEVBYHQ_KEY_* secrets to this repo for a real release build."
           fi
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
       - name: Build release APK
         run: |
           chmod +x gradlew

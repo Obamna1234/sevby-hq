@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingStart="16dp"
+    android:paddingTop="12dp"
+    android:paddingEnd="16dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/back"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/back"
+            android:src="@drawable/ic_back"
+            android:visibility="gone"
+            app:tint="@color/text" />
+
+        <EditText
+            android:id="@+id/input"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_search"
+            android:drawableStart="@drawable/ic_search"
+            android:drawablePadding="10dp"
+            android:drawableTint="@color/muted"
+            android:hint="@string/search_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:textColor="@color/text"
+            android:textColorHint="@color/muted"
+            android:textSize="15sp" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/kinds"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        app:checkedButton="@+id/kindSongs"
+        app:selectionRequired="true"
+        app:singleSelection="true">
+
+        <Button android:id="@+id/kindSongs" style="@style/SegButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/songs" />
+        <Button android:id="@+id/kindAlbums" style="@style/SegButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/albums" />
+        <Button android:id="@+id/kindArtists" style="@style/SegButton" android:layout_width="wrap_content"
+            android:layout_height="wrap_content" android:text="@string/artists" />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
+    <!-- 30-second preview -->
+    <LinearLayout
+        android:id="@+id/previewCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_now"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="10dp"
+        android:visibility="gone">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/pvCover"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/bg_letter"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeCover" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/pvKicker"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/now_previewing"
+                android:textColor="@color/accent"
+                android:textSize="11sp"
+                android:textStyle="bold" />
+
+            <TextView android:id="@+id/pvTitle" style="@style/RowTitle" />
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/pvBar"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:max="1000"
+                app:indicatorColor="@color/accent"
+                app:trackColor="@color/surface3"
+                app:trackCornerRadius="3dp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/pvStop"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/stop"
+            android:src="@drawable/ic_pause"
+            app:tint="@color/text" />
+    </LinearLayout>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/scroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginTop="10dp"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:id="@+id/results"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="12dp" />
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

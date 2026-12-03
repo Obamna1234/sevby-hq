@@ -4,3 +4,6 @@ customtkinter==6.0.0
 yt-dlp[default]   # [default] adds yt-dlp-ejs (YouTube's JavaScript challenges)
 tkinterdnd2==0.7.0
 keyring==25.7.0   # keeps Spotify logins in the system's password store
+mutagen==1.47.0   # lyrics in the files
+miniaudio==1.61   # plays the 30-second previews
+pillow==11.1.0    # album covers in the window

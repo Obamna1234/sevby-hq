@@ -44,6 +44,7 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import customtkinter as ctk
+from sevby_lang import LANGS, T, language, native_name, set_language, system_language
 import tkinter as tk
 from tkinter import filedialog, messagebox
 
@@ -2380,9 +2381,11 @@ def _process_song(song: str, out_dir: str, opts: dict, state: dict, say, step=la
     if typed_safe.lower() in state.setdefault("seen", set()):
         return {"status": "dup", "source": None, "note": "listed twice"}
     step("Checking the folder\u2026")
-    if existing_song(out_dir, typed_safe):
+    tree = state.setdefault("tree", {})
+    found = find_in_tree(out_dir, typed_safe, tree)
+    if found:
         state.setdefault("seen", set()).add(typed_safe.lower())
-        return {"status": "skip", "source": None, "note": "already downloaded"}
+        return {"status": "skip", "source": None, "note": "already downloaded", "path": found}
     # file name = the official spelling (Apple Music), however the line was typed
     song = canonical_line(song)
     safe = sanitize_filename(song)
@@ -2392,8 +2395,9 @@ def _process_song(song: str, out_dir: str, opts: dict, state: dict, say, step=la
     state["seen"].add(key)
     state["seen"].add(typed_safe.lower())
 
-    if existing_song(out_dir, safe):
-        return {"status": "skip", "source": None, "note": "already downloaded"}
+    found = find_in_tree(out_dir, safe, tree)
+    if found:
+        return {"status": "skip", "source": None, "note": "already downloaded", "path": found}
 
     # 1. free, legal lossless sources
     if opts.get("free"):
@@ -2455,8 +2459,17 @@ def _process_song(song: str, out_dir: str, opts: dict, state: dict, say, step=la
                     "note": "YouTube" + (f" \u00b7 {extra}" if extra else "") + bc_note}
         if STOP_EVENT.is_set():
             return {"status": "fail", "source": None, "note": "stopped"}
-        return {"status": "fail", "source": None,
-                "note": "not found on YouTube" if "not on" in bc_note or not opts.get("use_bc") else "couldn't be downloaded"}
+        yt_note = "not found on YouTube" if "not on" in bc_note or not opts.get("use_bc") else "couldn't be downloaded"
+        # 3. SoundCloud, last
+        if opts.get("use_sc"):
+            step("Searching SoundCloud\u2026")
+            if download_soundcloud_mp3(song, out_dir, say):
+                return {"status": "ok", "source": "SoundCloud", "path": existing_song(out_dir, safe) or "",
+                        "note": "SoundCloud" + bc_note}
+            if STOP_EVENT.is_set():
+                return {"status": "fail", "source": None, "note": "stopped"}
+            yt_note += " or SoundCloud"
+        return {"status": "fail", "source": None, "note": yt_note}
     if opts.get("use_bc"):
         return {"status": "fail", "source": None, "note": bc_note.strip(" ()") or "not on Bandcamp"}
     return {"status": "fail", "source": None, "note": "no source selected"}
@@ -2805,16 +2818,975 @@ else:
         pass
 
 
-# -- Colours (same layout as the Android app, in HQ gold) --------------------------------------------
-C_BG = "#141416"
-C_SURFACE = "#1E1E22"
-C_TEXT = "#F2F2F2"
-C_MUTED = "#9A9AA2"
-C_ACCENT = "#E5B93C"
-C_ACCENT_H = "#C99B22"
-C_ON_ACCENT = "#141416"
-C_ERR = "#FF6B6B"
-C_ERR_BG = "#C94A4A"
+
+# -- 1.1: catalogue search, 30-second previews, SoundCloud, lyrics, playlists, folder layout ----------
+# Everything here is optional on top of the download pipeline above: a failure in any of it never stops a song.
+
+_COVER_HOSTS = (".mzstatic.com", ".dzcdn.net", ".deezer.com", ".sndcdn.com")
+_PREVIEW_HOSTS = (".mzstatic.com", ".itunes.apple.com", ".apple.com", ".dzcdn.net", ".deezer.com")
+MAX_PREVIEW_BYTES = 8 * 1024 * 1024
+
+
+def _host_ok(url: str, suffixes: tuple) -> bool:
+    """https only, and the host must end with one of the given suffixes."""
+    try:
+        p = urllib.parse.urlparse(url or "")
+    except ValueError:
+        return False
+    host = (p.hostname or "").lower()
+    return p.scheme == "https" and bool(host) and any(host == s.lstrip(".") or host.endswith(s) for s in suffixes)
+
+
+def _art(url: str, size: int = 600) -> str:
+    return re.sub(r"/\d+x\d+bb\.", f"/{size}x{size}bb.", url) if url else ""
+
+
+def _cat_item(r: dict) -> dict | None:
+    """One iTunes search / lookup result as a small dict the window can show."""
+    kind = r.get("wrapperType") or r.get("kind")
+    if kind == "track" or r.get("kind") == "song":
+        title = clean_title(r.get("trackName") or "")
+        artist = (r.get("artistName") or "").strip()
+        if not title or not artist:
+            return None
+        return {
+            "kind": "song", "id": r.get("trackId"), "title": title, "artist": artist,
+            "album": re.sub(r"\s-\s(Single|EP)\s*$", "", r.get("collectionName") or "", flags=re.I).strip(),
+            "year": (r.get("releaseDate") or "")[:4], "seconds": (r.get("trackTimeMillis") or 0) / 1000.0,
+            "track": r.get("trackNumber") or 0, "track_total": r.get("trackCount") or 0,
+            "cover": _art(r.get("artworkUrl100") or ""), "preview": r.get("previewUrl") or "",
+            "collection_id": r.get("collectionId"), "artist_id": r.get("artistId"),
+            "explicit": r.get("trackExplicitness") == "explicit",
+        }
+    if kind == "collection":
+        name = (r.get("collectionName") or "").strip()
+        if not name:
+            return None
+        return {
+            "kind": "album", "id": r.get("collectionId"),
+            "title": re.sub(r"\s-\s(Single|EP)\s*$", "", name, flags=re.I).strip(),
+            "single": bool(re.search(r"\s-\s(Single|EP)\s*$", name, re.I)),
+            "artist": (r.get("artistName") or "").strip(), "year": (r.get("releaseDate") or "")[:4],
+            "count": r.get("trackCount") or 0, "cover": _art(r.get("artworkUrl100") or ""),
+            "artist_id": r.get("artistId"),
+        }
+    if kind == "artist":
+        name = (r.get("artistName") or "").strip()
+        return {"kind": "artist", "id": r.get("artistId"), "title": name, "artist": name,
+                "genre": r.get("primaryGenreName") or ""} if name else None
+    return None
+
+
+def _itunes_api(path: str, params: dict) -> list[dict]:
+    """GET itunes.apple.com/<path>?params in the user's country, then the US. Returns the raw results."""
+    cc = _device_country()
+    for country in ([cc, "US"] if cc != "US" else ["US"]):
+        q = urllib.parse.urlencode({**params, "country": country})
+        data = _free_json(f"https://itunes.apple.com/{path}?{q}")
+        res = (data or {}).get("results") or []
+        if res:
+            return [r for r in res if isinstance(r, dict)]
+    return []
+
+
+def catalog_search(term: str, kind: str = "song", limit: int = 30) -> list[dict]:
+    """Songs, albums or artists from Apple's catalogue (no account needed). Looser than the download match:
+    any word order, no ' - ' needed."""
+    term = re.sub(r"\s+[-–—]\s+", " ", (term or "").strip())[:200]
+    if not term:
+        return []
+    entity = {"song": "song", "album": "album", "artist": "musicArtist"}.get(kind, "song")
+    out, seen = [], set()
+    for r in _itunes_api("search", {"term": term, "media": "music", "entity": entity, "limit": max(1, min(limit, 50))}):
+        it = _cat_item(r)
+        if not it or it["kind"] != kind:
+            continue
+        key = (it["kind"], _alnum(it["artist"]), _alnum(it["title"]), it.get("album", ""))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(it)
+    return out
+
+
+def catalog_album(collection_id) -> tuple[dict | None, list[dict]]:
+    """An album and its songs, in order."""
+    try:
+        cid = int(collection_id)
+    except (TypeError, ValueError):
+        return None, []
+    album, songs = None, []
+    for r in _itunes_api("lookup", {"id": cid, "entity": "song", "limit": 200}):
+        it = _cat_item(r)
+        if not it:
+            continue
+        if it["kind"] == "album":
+            album = it
+        elif it["kind"] == "song":
+            songs.append(it)
+    songs.sort(key=lambda s: (s.get("disc") or 0, s.get("track") or 0))
+    return album, songs
+
+
+def catalog_artist_albums(artist_id) -> list[dict]:
+    try:
+        aid = int(artist_id)
+    except (TypeError, ValueError):
+        return []
+    albums = [it for it in (_cat_item(r) for r in _itunes_api("lookup", {"id": aid, "entity": "album", "limit": 100}))
+              if it and it["kind"] == "album"]
+    albums.sort(key=lambda a: (a.get("single", False), -(int(a["year"]) if (a.get("year") or "").isdigit() else 0)))
+    return albums
+
+
+def catalog_line(item: dict) -> str:
+    """'Artist - Title' for a catalogue song, and its details remembered so the tags come out right."""
+    line = f"{item['artist']} - {item['title']}"
+    SONG_META[line] = {k: v for k, v in {
+        "title": item["title"], "artist": item["artist"], "album": item.get("album") or None,
+        "year": item.get("year") or None, "track": item.get("track") or None,
+        "track_total": item.get("track_total") or None, "duration": item.get("seconds") or None,
+        "cover_url": item.get("cover") or None,
+    }.items() if v}
+    return line
+
+
+def deezer_preview(artist: str, title: str) -> str:
+    """A 30-second preview from Deezer when Apple has none (no account needed)."""
+    q = urllib.parse.urlencode({"q": f'artist:"{artist}" track:"{clean_title(title)}"', "limit": 10})
+    data = _free_json("https://api.deezer.com/search?" + q)
+    for r in (data or {}).get("data") or []:
+        if not isinstance(r, dict):
+            continue
+        ra = _alnum(((r.get("artist") or {}).get("name")) or "")
+        if _title_match(r.get("title") or "", title) and ra and any(a in ra or ra in a for a in artists_of(artist)):
+            url = r.get("preview") or ""
+            if _host_ok(url, _PREVIEW_HOSTS):
+                return url
+    return ""
+
+
+class PreviewPlayer:
+    """Plays one 30-second preview at a time. Decoding is done by the bundled ffmpeg, playback by miniaudio.
+    Every method is safe to call from the window; nothing here can stop a download."""
+
+    RATE, CH = 44100, 2
+
+    def __init__(self):
+        self._device = None
+        self._token = 0
+        self.key = None          # what is playing (e.g. a catalogue id)
+        self.progress = 0.0      # 0..1
+        self.error = ""
+
+    @staticmethod
+    def available() -> bool:
+        try:
+            import miniaudio  # noqa: F401
+            return True
+        except Exception:
+            return False
+
+    def play(self, url: str, key, on_change=lambda: None, artist: str = "", title: str = ""):
+        self.stop()
+        self._token += 1
+        token = self._token
+        self.key, self.progress, self.error = key, 0.0, ""
+        on_change()
+        threading.Thread(target=self._run, args=(url, token, on_change, artist, title), daemon=True).start()
+
+    def _run(self, url, token, on_change, artist, title):
+        try:
+            import miniaudio
+            if not _host_ok(url, _PREVIEW_HOSTS) and artist and title:
+                url = deezer_preview(artist, title)
+            if not _host_ok(url, _PREVIEW_HOSTS):
+                raise RuntimeError("no preview for this song")
+            req = urllib.request.Request(url, headers={"User-Agent": _FREE_UA})
+            with urllib.request.urlopen(req, timeout=20) as r:
+                data = r.read(MAX_PREVIEW_BYTES + 1)
+            if len(data) > MAX_PREVIEW_BYTES:
+                raise RuntimeError("preview too large")
+            flags = 0x08000000 if os.name == "nt" else 0
+            p = subprocess.run([ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-i", "pipe:0", "-t", "31",
+                                "-f", "s16le", "-ac", str(self.CH), "-ar", str(self.RATE), "pipe:1"],
+                               input=data, capture_output=True, timeout=60, creationflags=flags)
+            pcm = p.stdout or b""
+            if p.returncode != 0 or len(pcm) < 4:
+                raise RuntimeError("couldn't read the preview")
+            from array import array
+            samples = array("h")
+            samples.frombytes(pcm[: len(pcm) - len(pcm) % 2])
+            if token != self._token:
+                return
+            total = len(samples) // self.CH
+            player = self
+
+            def stream():
+                frames = yield b""
+                pos = 0
+                while pos < total and token == player._token:
+                    chunk = samples[pos * player.CH:(pos + frames) * player.CH]
+                    pos += frames
+                    player.progress = min(1.0, pos / total)
+                    frames = yield chunk
+                if token == player._token:
+                    player.progress, player.key = 1.0, None
+                    on_change()
+
+            dev = miniaudio.PlaybackDevice(output_format=miniaudio.SampleFormat.SIGNED16, nchannels=self.CH,
+                                           sample_rate=self.RATE)
+            gen = stream()
+            next(gen)
+            dev.start(gen)
+            self._device = dev
+        except Exception as e:
+            if token == self._token:
+                self.error = str(e) or "preview unavailable"
+                self.key = None
+                on_change()
+
+    def stop(self):
+        self._token += 1
+        dev, self._device = self._device, None
+        self.key = None
+        if dev is not None:
+            try:
+                dev.close()
+            except Exception:
+                pass
+
+
+# -- SoundCloud: the last source (via yt-dlp) ----------------------------------------------------------
+
+def search_soundcloud_candidates(query: str, n: int = 8) -> list[dict]:
+    if yt_dlp is None:
+        return []
+    opts = {"quiet": True, "no_warnings": True, "logger": _QuietLogger(), "no_color": True,
+            "extract_flat": True, "skip_download": True, "socket_timeout": 30}
+    for _attempt in range(2):
+        try:
+            with yt_dlp.YoutubeDL(opts) as ydl:
+                info = ydl.extract_info(f"scsearch{n}:{query}", download=False)
+            return [e for e in (info or {}).get("entries") or []
+                    if e and _host_ok(e.get("url") or e.get("webpage_url") or "", (".soundcloud.com",))]
+        except Exception:
+            if STOP_EVENT.is_set():
+                return []
+            time.sleep(2)
+    return []
+
+
+def download_soundcloud_mp3(query: str, out_dir: str, log) -> bool:
+    """Last resort after Bandcamp and YouTube. Stricter than YouTube: the title must match and the artist must
+    be named in the title or be the uploader, so random re-uploads and DJ mixes are skipped."""
+    safe = sanitize_filename(query)
+    if _already_exists(out_dir, safe):
+        return True
+    meta = dict(meta_for(query))
+    artist = meta.get("artist") or _split_query(query)[0]
+    title = meta.get("title") or _split_query(query)[1]
+    if not artist or not title:
+        log("  SoundCloud: needs 'Artist - Title' to be sure of the match")
+        return False
+    tw, aw = set(_words(clean_title(title))), set(_words(artist))
+    ranked = []
+    for e in search_soundcloud_candidates(f"{artist} {clean_title(title)}"):
+        et = e.get("title") or ""
+        up = e.get("uploader") or e.get("channel") or ""
+        if not tw or len(tw & set(_words(et))) / len(tw) < 0.75:
+            continue
+        if not aw or len(aw & set(_words(et + " " + up))) / len(aw) < 0.5:
+            continue
+        if version_set(et) - version_set(title):
+            continue  # a remix / live / cover that wasn't asked for
+        ranked.append(e)
+    if not ranked:
+        log("  SoundCloud: no matching upload")
+        return False
+    for e in ranked[:2]:
+        url = e.get("url") or e.get("webpage_url")
+        log(f"  SoundCloud match: {e.get('title')} — {e.get('uploader') or ''}")
+        ok, err = _download(url, out_dir, safe, allow_cookies=False, log=log, embed=False)
+        if ok:
+            _finalize_youtube(out_dir, safe, _LAST_INFO.get("info"), meta, log)
+            log(f"  OK (SoundCloud) → {safe}.mp3")
+            return True
+        if STOP_EVENT.is_set():
+            return False
+        log(f"  SoundCloud download failed: {err}")
+    return False
+
+
+# -- Fix one failed song with a link the user pastes ---------------------------------------------------
+
+_LINK_HOSTS = {
+    "YouTube": ("youtube.com", ".youtube.com", "youtu.be"),
+    "Bandcamp": (".bandcamp.com",),
+    "SoundCloud": ("soundcloud.com", ".soundcloud.com"),
+}
+
+
+def link_source(url: str) -> str:
+    """'YouTube' / 'Bandcamp' / 'SoundCloud' for a pasted https link to one of those sites, else ''."""
+    url = (url or "").strip()
+    try:
+        p = urllib.parse.urlparse(url)
+    except ValueError:
+        return ""
+    host = (p.hostname or "").lower()
+    if p.scheme != "https" or not host or len(url) > 500 or any(c.isspace() for c in url):
+        return ""
+    for name, hosts in _LINK_HOSTS.items():
+        if any(host == h.lstrip(".") or host.endswith(h) if h.startswith(".") else host == h for h in hosts):
+            return name
+    return ""
+
+
+def download_from_link(url: str, song: str, out_dir: str, log) -> dict:
+    """Download one song from a link the user chose. Same file name and tags as a normal download."""
+    src = link_source(url)
+    if not src:
+        return {"status": "fail", "note": "only YouTube, Bandcamp or SoundCloud links (https)"}
+    safe = sanitize_filename(song)
+    old = existing_song(out_dir, safe)
+    if old:
+        return {"status": "skip", "source": src, "note": "already downloaded", "path": old}
+    os.makedirs(out_dir, exist_ok=True)
+    meta = dict(meta_for(song))
+    ok, err = _download(url, out_dir, safe, allow_cookies=False, log=log, embed=(src == "Bandcamp"))
+    if not ok:
+        return {"status": "fail", "note": err or "download failed"}
+    if src == "Bandcamp":
+        retag_bandcamp(out_dir, safe, song)
+    else:
+        _finalize_youtube(out_dir, safe, _LAST_INFO.get("info"), meta, log)
+    return {"status": "ok", "source": src, "note": f"{src} (your link)", "path": existing_song(out_dir, safe) or ""}
+
+
+# -- Lyrics from LRCLIB (free, no account) -------------------------------------------------------------
+
+def fetch_lyrics(artist: str, title: str, album: str = "", seconds: float | None = None) -> tuple[str, str]:
+    """(synced LRC text, plain text) or ('', '')."""
+    if not artist or not title:
+        return "", ""
+    params = {"artist_name": artist, "track_name": clean_title(title)}
+    if album:
+        params["album_name"] = album
+    if seconds:
+        params["duration"] = int(round(seconds))
+    tries = [f"https://lrclib.net/api/get?{urllib.parse.urlencode(params)}"]
+    tries.append("https://lrclib.net/api/search?" + urllib.parse.urlencode(
+        {"artist_name": artist, "track_name": clean_title(title)}))
+    for url in tries:
+        data = _free_json(url)
+        rows = data if isinstance(data, list) else ([data] if isinstance(data, dict) else [])
+        for r in rows:
+            if not isinstance(r, dict) or r.get("instrumental"):
+                continue
+            if not _title_match(r.get("trackName") or "", title):
+                continue
+            ra = _alnum(r.get("artistName") or "")
+            if not ra or not any(a in ra or ra in a for a in artists_of(artist)):
+                continue
+            if seconds and r.get("duration") and abs(float(r["duration"]) - seconds) > 8:
+                continue
+            synced = str(r.get("syncedLyrics") or "")[:200_000]
+            plain = str(r.get("plainLyrics") or "")[:200_000]
+            if synced or plain:
+                return synced, plain
+    return "", ""
+
+
+def embed_lyrics(path: str, synced: str, plain: str) -> bool:
+    """Lyrics into the file (synced LRC text where available, which Poweramp / Musicolet / foobar show in time)
+    plus a .lrc file next to it for players that only read those."""
+    text = synced or plain
+    if not text or not os.path.isfile(path):
+        return False
+    try:
+        ext = os.path.splitext(path)[1].lower()
+        if ext == ".mp3":
+            from mutagen.id3 import ID3, USLT, ID3NoHeaderError
+            try:
+                tags = ID3(path)
+            except ID3NoHeaderError:
+                tags = ID3()
+            tags.delall("USLT")
+            tags.add(USLT(encoding=3, lang="eng", desc="", text=text))
+            tags.save(path, v2_version=3)
+        elif ext == ".m4a":
+            from mutagen.mp4 import MP4
+            f = MP4(path)
+            f["\xa9lyr"] = [text]
+            f.save()
+        elif ext == ".flac":
+            from mutagen.flac import FLAC
+            f = FLAC(path)
+            f["LYRICS"] = [text]
+            f.save()
+        else:
+            return False
+        if synced:
+            with open(os.path.splitext(path)[0] + ".lrc", "w", encoding="utf-8") as fh:
+                fh.write(synced)
+        return True
+    except Exception:
+        return False
+
+
+def add_lyrics(path: str, song: str, log) -> None:
+    tags = read_tags(path)
+    artist = tags.get("artist") or meta_for(song).get("artist") or ""
+    title = tags.get("title") or meta_for(song).get("title") or ""
+    synced, plain = fetch_lyrics(artist, title, tags.get("album") or "", _file_seconds(path))
+    if embed_lyrics(path, synced, plain):
+        log("  Lyrics added" + (" (synced)" if synced else ""))
+    else:
+        log("  No lyrics found")
+
+
+# -- Even volume (optional): one pass of ffmpeg's loudnorm, MP3s only ----------------------------------
+
+def normalize_loudness(path: str, log) -> bool:
+    """Re-encode an MP3 at about the same loudness as streaming services (-14 LUFS). Tags and cover are kept.
+    The original stays untouched unless the new file was written completely."""
+    if not path.lower().endswith(".mp3") or not os.path.isfile(path):
+        return False
+    tmp = path[:-4] + ".sevby-tmp.mp3"
+    flags = 0x08000000 if os.name == "nt" else 0
+    try:
+        r = subprocess.run(
+            [ffmpeg_path(), "-hide_banner", "-loglevel", "error", "-y", "-i", path, "-map", "0:a", "-map", "0:v?",
+             "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-c:a", "libmp3lame", "-q:a", "0",
+             "-map_metadata", "0", "-id3v2_version", "3", "-write_id3v1", "1", tmp],
+            capture_output=True, timeout=600, creationflags=flags)
+        if r.returncode == 0 and os.path.getsize(tmp) >= MIN_BYTES:
+            try:  # ffmpeg drops lyrics frames: carry them over
+                from mutagen.id3 import ID3
+                frames = ID3(path).getall("USLT")
+                if frames:
+                    t = ID3(tmp)
+                    for f in frames:
+                        t.add(f)
+                    t.save(tmp, v2_version=3)
+            except Exception:
+                pass
+            os.replace(tmp, path)
+            log("  Volume evened out")
+            return True
+    except Exception:
+        pass
+    try:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+    except OSError:
+        pass
+    log("  (couldn't even out the volume; kept as downloaded)")
+    return False
+
+
+# -- Folder layout: everything in one folder (default) or Artist / Album sub-folders -------------------
+
+def layout_dir(out_dir: str, path: str) -> str:
+    """Where a finished song goes in the Artist / Album layout."""
+    tags = read_tags(path)
+    artist = sanitize_filename(tags.get("album_artist") or tags.get("artist") or "") or "Unknown Artist"
+    album = sanitize_filename(tags.get("album") or "") or "Singles"
+    return os.path.join(out_dir, artist, album)
+
+
+def move_into_layout(out_dir: str, path: str) -> str:
+    """Move a finished song (and its .lrc) into Artist / Album. Returns the new path (or the old one)."""
+    try:
+        dest_dir = layout_dir(out_dir, path)
+        os.makedirs(dest_dir, exist_ok=True)
+        dest = os.path.join(dest_dir, os.path.basename(path))
+        if os.path.exists(dest):
+            return path
+        os.replace(path, dest)
+        lrc = os.path.splitext(path)[0] + ".lrc"
+        if os.path.isfile(lrc):
+            os.replace(lrc, os.path.splitext(dest)[0] + ".lrc")
+        return dest
+    except OSError:
+        return path
+
+
+def find_in_tree(out_dir: str, safe: str, index: dict | None = None) -> str | None:
+    """A finished copy of the song in the folder or two levels below (Artist / Album)."""
+    p = existing_song(out_dir, safe)
+    if p:
+        return p
+    if index is None:
+        index = {}
+    if out_dir not in index:
+        names: dict = {}
+        try:
+            for a in os.scandir(out_dir):
+                if not a.is_dir():
+                    continue
+                for b in os.scandir(a.path):
+                    if not b.is_dir():
+                        continue
+                    for f in os.scandir(b.path):
+                        if f.is_file():
+                            names.setdefault(f.name.lower(), f.path)
+        except OSError:
+            pass
+        index[out_dir] = names
+    names = index[out_dir]
+    for ext in ("mp3", "m4a", "flac"):
+        hit = names.get(f"{safe}.{ext}".lower())
+        if hit and os.path.isfile(hit):
+            try:
+                if os.path.getsize(hit) >= MIN_BYTES:
+                    return hit
+            except OSError:
+                pass
+    return None
+
+
+# -- Playlist files and failed-song lists --------------------------------------------------------------
+
+def write_m3u(out_dir: str, name: str, paths: list[str]) -> str | None:
+    """A playlist file next to the songs, in list order (UTF-8 .m3u8, paths relative to the playlist)."""
+    paths = [p for p in paths if p and os.path.isfile(p)]
+    if not paths:
+        return None
+    fname = (sanitize_filename(name) or "Playlist") + ".m3u8"
+    dest = os.path.join(out_dir, fname)
+    lines = ["#EXTM3U"]
+    for p in paths:
+        tags = read_tags(p)
+        secs = _file_seconds(p)
+        label = " - ".join(x for x in (tags.get("artist"), tags.get("title")) if x) or os.path.splitext(os.path.basename(p))[0]
+        lines.append(f"#EXTINF:{int(secs or -1)},{label}")
+        rel = os.path.relpath(p, out_dir)
+        lines.append(rel.replace(os.sep, "/"))
+    try:
+        tmp = dest + ".tmp"
+        with open(tmp, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write("\n".join(lines) + "\n")
+        os.replace(tmp, dest)
+        return dest
+    except OSError:
+        return None
+
+
+def failed_text(items: list[tuple]) -> str:
+    """The failed songs, one 'Artist - Title' per line (ready to import again)."""
+    seen, out = set(), []
+    for it in items:
+        song = it[0] if isinstance(it, (list, tuple)) else str(it)
+        if song and song.lower() not in seen:
+            seen.add(song.lower())
+            out.append(song)
+    return "\n".join(out) + ("\n" if out else "")
+
+
+# -- Playlist links: Spotify or Apple Music, and saved playlists for Sync ------------------------------
+
+def link_kind(text: str) -> str:
+    """'spotify' / 'apple' for a playlist or album link pasted on its own, else ''."""
+    t = (text or "").strip()
+    if not t or "\n" in t or len(t) > 500:
+        return ""
+    if re.match(r"^https://open\.spotify\.com/(intl-[a-z]+/)?(playlist|album)/[A-Za-z0-9]+", t):
+        return "spotify"
+    if re.match(r"^https?://(embed\.)?music\.apple\.com/", t):
+        return "apple"
+    return ""
+
+
+def saved_playlists() -> list[dict]:
+    return [p for p in (load_config().get("saved_playlists") or []) if isinstance(p, dict) and p.get("url")]
+
+
+def remember_playlist(url: str, kind: str, name: str, folder: str) -> None:
+    """Keep a playlist link for 'Sync' (at most 50; the newest first)."""
+    with _CONFIG_LOCK:
+        cfg = load_config()
+        items = [p for p in (cfg.get("saved_playlists") or []) if isinstance(p, dict) and p.get("url") != url]
+        items.insert(0, {"url": url, "kind": kind, "name": (name or "Playlist")[:120], "folder": folder,
+                         "last_sync": time.strftime("%Y-%m-%d %H:%M")})
+        cfg["saved_playlists"] = items[:50]
+        save_config(cfg)
+
+
+def forget_playlist(url: str) -> None:
+    with _CONFIG_LOCK:
+        cfg = load_config()
+        cfg["saved_playlists"] = [p for p in (cfg.get("saved_playlists") or []) if isinstance(p, dict) and p.get("url") != url]
+        save_config(cfg)
+
+
+# -- Test sources (Settings) ---------------------------------------------------------------------------
+
+def test_sources() -> list[tuple[str, bool, str]]:
+    """Quick live check of every place SEVBY looks. [(name, ok, detail)]"""
+    out = []
+    try:
+        r = search_bandcamp("Kataklysm - The Black Sheep")
+        out.append(("Bandcamp", bool(r.get("found")) or not r.get("error"), r.get("error") or "search works"))
+    except Exception as e:
+        out.append(("Bandcamp", False, str(e)))
+    yt = search_youtube_candidates("Kataklysm The Black Sheep", 3)
+    out.append(("YouTube", bool(yt), "search works" if yt else "no results (update the downloader?)"))
+    sc = search_soundcloud_candidates("lofi hip hop", 3)
+    out.append(("SoundCloud", bool(sc), "search works" if sc else "no results (update the downloader?)"))
+    it = catalog_search("Kataklysm Black Sheep", "song", 3)
+    out.append(("Apple Music (names, covers, previews)", bool(it), "works" if it else "no answer"))
+    return out
+
+
+# -- Colours (same layout as the Android app, in green) --------------------------------------------
+# Colours: (light, dark). CustomTkinter picks the right one for the theme.
+C_BG = ("#F3F5F4", "#0E0F10")
+C_SIDE = ("#FFFFFF", "#141618")
+C_SURFACE = ("#FFFFFF", "#17191B")
+C_SURFACE2 = ("#ECEFEE", "#1F2224")
+C_SURFACE3 = ("#E0E4E2", "#2A2E31")
+C_BORDER = ("#E1E5E3", "#23272A")
+C_TEXT = ("#121614", "#F1F3F2")
+C_MUTED = ("#5D6764", "#9AA3A0")
+C_ACCENT = ("#A67C00", "#E5B93C")
+C_ACCENT_H = ("#8C6900", "#C99B22")
+C_ACCENT_DIM = ("#F6EBC8", "#3A3016")
+C_SEG = ("#EBD69A", "#7A5F17")       # selected segment (readable with normal text in both themes)
+C_SEG_H = ("#E2CA82", "#6A5213")
+C_ON_ACCENT = ("#FFFFFF", "#241A02")
+C_ERR = ("#D23F3F", "#FF6B6B")
+C_ERR_BG = ("#C94A4A", "#C94A4A")
+C_WARN_BG = ("#FFF4D6", "#2A2412")
+C_WARN_TX = ("#7A5600", "#F1D58A")
+C_BADGE = {  # source badges: (background, text) per theme
+    "Bandcamp": (("#DCEEFC", "#123047"), ("#1A6FB0", "#3FA9F5")),
+    "YouTube": (("#FCE1E1", "#3D1717"), ("#C0392B", "#FF5C5C")),
+    "SoundCloud": (("#FFE7D6", "#3D2412"), ("#C25A12", "#FF8A3D")),
+}
+TILE_COLOURS = ("#C0392B", "#3B3FB0", "#8E2A8E", "#1A6FB0", "#1F8A4C", "#9A6A00", "#6B6B6B", "#B04A1A")
+
+
+def hx(c) -> str:
+    """One colour for plain Tk parts that don't understand (light, dark) pairs."""
+    if isinstance(c, (tuple, list)):
+        try:
+            return c[1] if ctk.get_appearance_mode().lower() == "dark" else c[0]
+        except Exception:
+            return c[1]
+    return c
+
+
+# -- Icons: simple line drawings (Pillow), sharp at any screen scale --------------------------------------
+
+def _icon_image(kind: str, rgb: str, px: int):
+    from PIL import Image, ImageDraw
+    k = 4
+    S = px * k
+    im = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    col = tuple(int(rgb[i:i + 2], 16) for i in (1, 3, 5)) + (255,)
+    u = S / 24.0
+    w = max(1, round(2.0 * u))
+
+    def P(*pts):
+        return [(x * u, y * u) for x, y in pts]
+
+    def line(*pts):
+        d.line(P(*pts), fill=col, width=w, joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            d.ellipse([x * u - w / 2, y * u - w / 2, x * u + w / 2, y * u + w / 2], fill=col)
+
+    def circle(cx, cy, r, fill=False):
+        box = [(cx - r) * u, (cy - r) * u, (cx + r) * u, (cy + r) * u]
+        d.ellipse(box, fill=col if fill else None, outline=None if fill else col, width=w)
+
+    def poly(*pts):
+        d.polygon(P(*pts), fill=col)
+
+    if kind == "home":
+        line((3, 11.5), (12, 3.5), (21, 11.5))
+        line((5.5, 10), (5.5, 20.5), (18.5, 20.5), (18.5, 10))
+        line((10, 20.5), (10, 15), (14, 15), (14, 20.5))
+    elif kind == "search":
+        circle(10.5, 10.5, 6.5)
+        line((15.5, 15.5), (20.5, 20.5))
+    elif kind == "queue":
+        for y in (6, 12):
+            line((4, y), (20, y))
+        line((4, 18), (12, 18))
+        poly((15, 15.5), (15, 20.5), (20, 18))
+    elif kind == "saved":
+        line((9, 18), (9, 5), (19.5, 3), (19.5, 16))
+        circle(6.5, 18, 2.6, True)
+        circle(17, 16, 2.6, True)
+    elif kind == "settings":
+        import math
+        circle(12, 12, 3)
+        circle(12, 12, 7)
+        for a in range(8):
+            t = a * math.pi / 4
+            line((12 + 7.5 * math.cos(t), 12 + 7.5 * math.sin(t)), (12 + 10 * math.cos(t), 12 + 10 * math.sin(t)))
+    elif kind == "paste":
+        line((4.5, 19.5), (5.5, 15), (15.5, 5), (19, 8.5), (9, 18.5), (4.5, 19.5))
+        line((13.5, 7), (17, 10.5))
+    elif kind == "link":
+        d.rounded_rectangle(P((2.5, 8.5), (13, 15.5)), radius=3.5 * u, outline=col, width=w)
+        d.rounded_rectangle(P((11, 8.5), (21.5, 15.5)), radius=3.5 * u, outline=col, width=w)
+    elif kind == "import":
+        line((5, 3), (14, 3), (19, 8), (19, 21), (5, 21), (5, 3))
+        line((14, 3), (14, 8), (19, 8))
+        line((12, 18), (12, 11))
+        line((9, 14), (12, 11), (15, 14))
+    elif kind == "folder":
+        line((3, 6), (9, 6), (11, 8), (21, 8), (21, 19), (3, 19), (3, 6))
+    elif kind == "globe":
+        circle(12, 12, 9)
+        d.ellipse(P((8, 3), (16, 21)), outline=col, width=w)
+        line((3, 12), (21, 12))
+        line((4.5, 7.5), (19.5, 7.5))
+        line((4.5, 16.5), (19.5, 16.5))
+    elif kind == "play":
+        poly((8, 5), (19, 12), (8, 19))
+    elif kind == "pause":
+        d.rectangle(P((7, 5), (10, 19)), fill=col)
+        d.rectangle(P((14, 5), (17, 19)), fill=col)
+    elif kind == "stop":
+        d.rounded_rectangle(P((6, 6), (18, 18)), radius=2 * u, fill=col)
+    elif kind == "plus":
+        line((12, 5), (12, 19))
+        line((5, 12), (19, 12))
+    elif kind == "check":
+        line((5, 12.5), (10, 17.5), (19, 7))
+    elif kind == "x":
+        line((6.5, 6.5), (17.5, 17.5))
+        line((17.5, 6.5), (6.5, 17.5))
+    elif kind == "back":
+        line((15, 5), (8, 12), (15, 19))
+    elif kind == "next":
+        line((9, 5), (16, 12), (9, 19))
+    elif kind == "sync":
+        d.arc(P((4, 4), (20, 20)), start=200, end=350, fill=col, width=w)
+        d.arc(P((4, 4), (20, 20)), start=20, end=170, fill=col, width=w)
+        poly((18.5, 4.5), (20.5, 10.5), (14.5, 9.5))
+        poly((5.5, 19.5), (3.5, 13.5), (9.5, 14.5))
+    elif kind == "download":
+        line((12, 4), (12, 15))
+        line((7.5, 10.5), (12, 15), (16.5, 10.5))
+        line((4.5, 19.5), (19.5, 19.5))
+    elif kind == "note":
+        line((9, 17), (9, 5), (18, 3.5))
+        circle(6.5, 17, 2.6, True)
+    elif kind == "warn":
+        line((12, 3.5), (21, 19.5), (3, 19.5), (12, 3.5))
+        line((12, 9.5), (12, 13.5))
+        circle(12, 16.7, 0.9, True)
+    elif kind == "chosic":  # a list with an arrow out (export)
+        for y in (6, 11, 16):
+            line((4, y), (12, y))
+        line((15, 16), (20, 11))
+        line((16, 11), (20, 11), (20, 15))
+    return im.resize((px, px), Image.LANCZOS)
+
+
+_ICONS: dict = {}
+
+
+def icon(kind: str, size: int = 18, color=None):
+    """A CTkImage for both themes (cached)."""
+    color = color or C_TEXT
+    key = (kind, size, tuple(color) if isinstance(color, (tuple, list)) else color)
+    if key not in _ICONS:
+        light, dark = (color if isinstance(color, (tuple, list)) else (color, color))
+        _ICONS[key] = ctk.CTkImage(light_image=_icon_image(kind, light, size * 2),
+                                   dark_image=_icon_image(kind, dark, size * 2), size=(size, size))
+    return _ICONS[key]
+
+
+# -- Album covers: downloaded once (https, Apple / Deezer image servers only), kept in a small cache -----
+
+COVER_CACHE_DIR = Path.home() / ".sevby_cache" / "covers"
+
+
+class Covers:
+    """Fetches cover pictures in the background and hands back rounded CTkImages on the window's thread."""
+
+    def __init__(self, root):
+        self.root = root
+        self._mem: dict = {}
+        self._wait: dict = {}
+        self._lock = threading.Lock()
+        self._q: list = []
+        self._cv = threading.Condition(self._lock)
+        for _ in range(3):
+            threading.Thread(target=self._worker, daemon=True).start()
+
+    def get(self, url: str, size: int, cb) -> None:
+        """cb(CTkImage) later, only if a picture was found. Nothing happens for a bad or missing URL."""
+        if not url or not _host_ok(url, _COVER_HOSTS):
+            return
+        key = (url, size)
+        img = self._mem.get(key)
+        if img is not None:
+            cb(img)
+            return
+        with self._lock:
+            if key in self._wait:
+                self._wait[key].append(cb)
+                return
+            self._wait[key] = [cb]
+            self._q.append(key)
+            self._cv.notify()
+
+    def _worker(self):
+        while True:
+            with self._lock:
+                while not self._q:
+                    self._cv.wait()
+                key = self._q.pop()  # newest first: what is on screen now
+            url, size = key
+            pil = self._load(url, size * 2)
+            self.root.after(0, lambda k=key, p=pil: self._done(k, p))
+
+    def _load(self, url: str, px: int):
+        try:
+            from PIL import Image, ImageDraw
+            import io
+            COVER_CACHE_DIR.mkdir(parents=True, exist_ok=True)
+            f = COVER_CACHE_DIR / (hashlib.sha1(url.encode()).hexdigest() + ".jpg")
+            data = f.read_bytes() if f.is_file() else None
+            if data is None:
+                data = _read_image(url)
+                if not data:
+                    return None
+                try:
+                    f.write_bytes(data)
+                except OSError:
+                    pass
+            im = Image.open(io.BytesIO(data))
+            im.draft("RGB", (px, px))
+            im = im.convert("RGB").resize((px, px), Image.LANCZOS)
+            mask = Image.new("L", (px, px), 0)
+            ImageDraw.Draw(mask).rounded_rectangle([0, 0, px - 1, px - 1], radius=max(4, px // 8), fill=255)
+            out = Image.new("RGBA", (px, px), (0, 0, 0, 0))
+            out.paste(im, (0, 0), mask)
+            return out
+        except Exception:
+            return None
+
+    def _done(self, key, pil):
+        with self._lock:
+            cbs = self._wait.pop(key, [])
+        if pil is None:
+            return
+        img = ctk.CTkImage(light_image=pil, dark_image=pil, size=(key[1], key[1]))
+        self._mem[key] = img
+        if len(self._mem) > 600:
+            self._mem.pop(next(iter(self._mem)))
+        for cb in cbs:
+            try:
+                cb(img)
+            except Exception:
+                pass
+
+
+def tile_colour(text: str) -> str:
+    return TILE_COLOURS[sum(map(ord, text or "?")) % len(TILE_COLOURS)]
+
+
+class Cover(ctk.CTkLabel):
+    """A square with the first letter (and a colour) until the real album cover arrives."""
+
+    def __init__(self, master, size: int, text: str, url: str = "", covers=None, round_: bool = False):
+        letter = (re.sub(r"^(the|a|an)\s+", "", text or "?", flags=re.I).strip()[:1] or "?").upper()
+        super().__init__(master, text=letter, width=size, height=size, corner_radius=size // 2 if round_ else max(6, size // 6),
+                         fg_color=tile_colour(text), text_color="#FFFFFF",
+                         font=ctk.CTkFont(size=max(11, size // 3), weight="bold"))
+        if url and covers is not None and not round_:
+            covers.get(url, size, self._set)
+
+    def _set(self, img):
+        try:
+            if self.winfo_exists():
+                self.configure(image=img, text="", fg_color="transparent")
+        except Exception:
+            pass
+
+
+def badge(master, source: str):
+    bg, fg = C_BADGE.get(source, ((C_SURFACE3), (C_MUTED)))
+    return ctk.CTkLabel(master, text=T(source) if source not in C_BADGE else source, fg_color=bg, text_color=fg,
+                        corner_radius=9, height=20, font=ctk.CTkFont(size=11, weight="bold"), padx=8)
+
+
+def chip(master, text: str, kind: str = "muted"):
+    bg, fg = {"ok": (C_ACCENT_DIM, C_ACCENT), "err": (("#FCE1E1", "#3D1717"), C_ERR),
+              "muted": (C_SURFACE3, C_MUTED)}[kind]
+    return ctk.CTkLabel(master, text=text, fg_color=bg, text_color=fg, corner_radius=9, height=20,
+                        font=ctk.CTkFont(size=11, weight="bold"), padx=8)
+
+
+class Card(ctk.CTkFrame):
+    """A clickable card: icon tile, title and a small grey line under it."""
+
+    def __init__(self, master, kind: str, title: str, sub: str, command):
+        super().__init__(master, fg_color=C_SURFACE, corner_radius=14, border_width=1, border_color=C_BORDER,
+                         height=70)
+        self.pack_propagate(False)
+        self._cmd, self._on = command, True
+        tile = ctk.CTkLabel(self, text="", image=icon(kind, 20, C_ACCENT), width=40, height=40, corner_radius=12,
+                            fg_color=C_ACCENT_DIM)
+        tile.pack(side="left", padx=(14, 12))
+        box = ctk.CTkFrame(self, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        self._t = ctk.CTkLabel(box, text=title, anchor="w", font=ctk.CTkFont(size=14, weight="bold"),
+                               text_color=C_TEXT)
+        self._t.pack(fill="x")
+        self._s = ctk.CTkLabel(box, text=sub, anchor="w", font=ctk.CTkFont(size=12), text_color=C_MUTED)
+        self._s.pack(fill="x")
+        for w in (self, tile, box, self._t, self._s):
+            w.bind("<Enter>", lambda _e: self._hover(True), add="+")
+            w.bind("<Leave>", lambda _e: self._hover(False), add="+")
+            w.bind("<Button-1>", lambda _e: self._click(), add="+")
+        self.configure(cursor="hand2")
+
+    def _hover(self, on):
+        if self._on:
+            self.configure(fg_color=C_SURFACE2 if on else C_SURFACE)
+
+    def _click(self):
+        if self._on and self._cmd:
+            self._cmd()
+
+    def set_enabled(self, on: bool):
+        self._on = on
+        self._t.configure(text_color=C_TEXT if on else C_MUTED)
+        self.configure(fg_color=C_SURFACE)
+
+
+def round_btn(master, kind: str, command, size: int = 30, filled: bool = False, color=None):
+    color = color or C_ACCENT
+    return ctk.CTkButton(master, text="", image=icon(kind, 14, C_ON_ACCENT if filled else color), width=size,
+                         height=size, corner_radius=size // 2, fg_color=color if filled else "transparent",
+                         hover_color=C_ACCENT_H if filled else C_SURFACE2, border_width=0 if filled else 2,
+                         border_color=color, command=command)
+
+
+def pill_btn(master, text: str, command, kind: str = "ghost", icon_kind: str | None = None, **kw):
+    """ghost (grey), primary (accent), danger (red text), link (accent text)."""
+    style = {
+        "ghost": dict(fg_color=C_SURFACE2, hover_color=C_SURFACE3, text_color=C_TEXT),
+        "primary": dict(fg_color=C_ACCENT, hover_color=C_ACCENT_H, text_color=C_ON_ACCENT),
+        "danger": dict(fg_color=C_SURFACE2, hover_color=C_SURFACE3, text_color=C_ERR),
+        "link": dict(fg_color="transparent", hover_color=C_SURFACE2, text_color=C_ACCENT),
+    }[kind]
+    height = kw.pop("height", 34)
+    kw.setdefault("width", 20)   # grows with its text
+    style.update(kw)
+    img = icon(icon_kind, 14, style["text_color"]) if icon_kind else None
+    return ctk.CTkButton(master, text=text, image=img, command=command, corner_radius=18,
+                         height=height, font=ctk.CTkFont(size=13, weight="bold"), **style)
 
 # Test switches (About -> Advanced)
 DEBUG = {"bc_blocked": False}
@@ -2910,13 +3882,15 @@ def app_pick_release(releases, include_pre: bool = False):
             ver = tag.lstrip("vV")
             if not re.match(r"\d", ver):
                 continue
-            url = ""
+            url = sums = ""
             for a in assets:
                 name = str(a.get("name") or "").lower()
-                if plat in name or (plat == "windows" and name.endswith(".exe")):
+                if not url and (plat in name or (plat == "windows" and name.endswith(".exe"))):
                     url = a.get("browser_download_url") or ""
-                    break
-            rel = {"version": ver, "page": r.get("html_url") or APP_REPO_URL + "/releases", "url": url}
+                if name == "sha256sums.txt":
+                    sums = a.get("browser_download_url") or ""
+            rel = {"version": ver, "page": r.get("html_url") or APP_REPO_URL + "/releases", "url": url,
+                   "sums": sums, "notes": str(r.get("body") or "")[:8000]}
             if best is None or app_ver_cmp(ver, best["version"]) > 0:
                 best = rel
         except Exception:
@@ -2937,6 +3911,102 @@ def app_latest_release():
         return True, app_pick_release(data, UPDATE_PRERELEASES)
     except Exception:
         return False, None
+
+
+APP_UPDATE_MAX = 400 * 1024 * 1024
+
+
+def _release_url_ok(url: str) -> bool:
+    """Only files attached to this project's own GitHub releases."""
+    return bool(url) and url.startswith(APP_REPO_URL + "/releases/download/") and "/../" not in url
+
+
+def can_self_update() -> bool:
+    """The packaged app on Windows or Linux can replace itself (on macOS the browser downloads the update)."""
+    if not getattr(sys, "frozen", False) or sys.platform == "darwin":
+        return False
+    d = os.path.dirname(os.path.abspath(sys.executable))
+    return os.access(d, os.W_OK)
+
+
+def cleanup_old_app() -> None:
+    try:
+        old = os.path.abspath(sys.executable) + ".old"
+        if getattr(sys, "frozen", False) and os.path.exists(old):
+            os.remove(old)
+    except OSError:
+        pass
+
+
+def install_app_update(rel: dict, progress=lambda f: None) -> tuple[bool, str]:
+    """Download the new version, check it against the release's SHA256SUMS.txt, and swap the program file.
+    Nothing is changed unless the download is complete and its checksum matches."""
+    url, sums_url = rel.get("url") or "", rel.get("sums") or ""
+    if not (_release_url_ok(url) and _release_url_ok(sums_url)):
+        return False, "This release has no checksums, so it can't be installed from inside the app."
+    if not can_self_update():
+        return False, "This copy can't update itself here."
+    exe = os.path.abspath(sys.executable)
+    tmp_zip = exe + ".download"
+    new = exe + ".new"
+    try:
+        req = urllib.request.Request(sums_url, headers={"User-Agent": APP_NAME})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            sums_text = r.read(65536).decode("utf-8", "replace")
+        zip_name = url.rsplit("/", 1)[-1]
+        want = ""
+        for line in sums_text.splitlines():
+            parts = line.strip().split()
+            if len(parts) >= 2 and parts[-1].lstrip("*") == zip_name and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
+                want = parts[0].lower()
+        if not want:
+            return False, "The checksum for this download is missing."
+        h = hashlib.sha256()
+        req = urllib.request.Request(url, headers={"User-Agent": APP_NAME})
+        with urllib.request.urlopen(req, timeout=60) as r, open(tmp_zip, "wb") as f:
+            total = int(r.headers.get("Content-Length") or 0)
+            got = 0
+            while True:
+                chunk = r.read(256 * 1024)
+                if not chunk:
+                    break
+                got += len(chunk)
+                if got > APP_UPDATE_MAX:
+                    raise ValueError("download too large")
+                h.update(chunk)
+                f.write(chunk)
+                if total:
+                    progress(min(1.0, got / total))
+        if h.hexdigest() != want:
+            return False, "The download didn't match its checksum, so it was thrown away."
+        import zipfile
+        base = os.path.basename(exe)
+        with zipfile.ZipFile(tmp_zip) as z:
+            member = next((n for n in z.namelist() if n.rstrip("/").split("/")[-1] == base and not n.endswith("/")), None)
+            if not member:
+                return False, "The update doesn't contain " + base
+            with z.open(member) as src, open(new, "wb") as dst:
+                shutil.copyfileobj(src, dst, 1024 * 1024)
+        if os.path.getsize(new) < 1024 * 1024:
+            return False, "The update looks incomplete."
+        if os.name == "nt":
+            if os.path.exists(exe + ".old"):
+                os.remove(exe + ".old")
+            os.replace(exe, exe + ".old")      # Windows lets a running program be renamed, not overwritten
+            os.replace(new, exe)
+        else:
+            os.chmod(new, 0o755)
+            os.replace(new, exe)
+        return True, ""
+    except Exception as e:
+        return False, f"Update failed: {e}"
+    finally:
+        for p in (tmp_zip, new):
+            try:
+                if os.path.exists(p):
+                    os.remove(p)
+            except OSError:
+                pass
 
 
 def download_ytdlp_update(tag: str) -> tuple[bool, str]:
@@ -3071,68 +4141,6 @@ def _icon_png_b64(kind: str, color: str, size: int = 18) -> str:
     return base64.b64encode(png).decode("ascii")
 
 
-class IconButton(ctk.CTkFrame):
-    """Outlined button with an icon + name on the first line and a small grey line under it."""
-
-    def __init__(self, master, icon: str, title: str, sub: str, command, accent: str, height: int = 54):
-        super().__init__(master, height=height, width=10, fg_color=C_BG, border_width=1,
-                         border_color="#33333a", corner_radius=6)
-        self.grid_propagate(False)
-        self.pack_propagate(False)
-        self._command, self._enabled = command, True
-        inner = tk.Frame(self, bg=C_BG, bd=0, highlightthickness=0)
-        inner.place(relx=0.5, rely=0.5, anchor="center")
-        top = tk.Frame(inner, bg=C_BG, bd=0, highlightthickness=0)
-        top.pack()
-        self._img = tk.PhotoImage(data=_icon_png_b64(icon, accent))
-        self._ic = tk.Label(top, image=self._img, bg=C_BG, bd=0, highlightthickness=0)
-        self._ic.pack(side="left", padx=(0, 6))
-        self._t = ctk.CTkLabel(top, text=title, text_color=C_TEXT, fg_color=C_BG, height=20, corner_radius=0,
-                               font=ctk.CTkFont(size=13, weight="bold"))
-        self._t.pack(side="left")
-        self._s = ctk.CTkLabel(inner, text=sub, text_color=C_MUTED, fg_color=C_BG, height=16, corner_radius=0,
-                               font=ctk.CTkFont(size=11))
-        self._s.pack()
-        self._tk_bg = (inner, top, self._ic)
-        self._parts = (self, inner, top, self._ic, self._t, self._s)
-        self.bind("<Enter>", lambda _e: self._hover(True))
-        self.bind("<Leave>", lambda _e: self._hover(False))
-        self.bind("<ButtonRelease-1>", self._click)
-
-    def bind(self, seq, func, add=None):  # hover tips / clicks reach every part of the button
-        for w in self._parts:
-            if w is self:
-                ctk.CTkFrame.bind(self, seq, func, add="+")
-            else:
-                w.bind(seq, func, add="+")
-
-    def _paint(self, bg: str):
-        ctk.CTkFrame.configure(self, fg_color=bg)
-        for w in self._tk_bg:
-            w.configure(bg=bg)
-        self._t.configure(fg_color=bg)
-        self._s.configure(fg_color=bg)
-
-    def _hover(self, on: bool):
-        if self._enabled:
-            self._paint("#2a2a30" if on else C_BG)
-
-    def _click(self, e):
-        inside = (self.winfo_rootx() <= e.x_root <= self.winfo_rootx() + self.winfo_width()
-                  and self.winfo_rooty() <= e.y_root <= self.winfo_rooty() + self.winfo_height())
-        if self._enabled and inside and self._command:
-            self._command()
-
-    def configure(self, **kw):
-        if "state" in kw:
-            self._enabled = kw.pop("state") != "disabled"
-            self._t.configure(text_color=C_TEXT if self._enabled else "#5a5a62")
-            self._s.configure(text_color=C_MUTED if self._enabled else "#4a4a52")
-            self._paint(C_BG)
-        if kw:
-            super().configure(**kw)
-
-
 class Tooltip:
     """Small hover message for any widget (shows after a short pause, hides when the mouse leaves)."""
 
@@ -3193,427 +4201,1724 @@ class Tooltip:
 
 class SevbyApp(_SevbyBase):
     SOURCE_CHOICES = (
-        ("Both", "Bandcamp + YouTube", "Bandcamp first, YouTube for anything Bandcamp doesn't have"),
-        ("Bandcamp only", "Bandcamp only", "Songs that aren't on Bandcamp are skipped"),
-        ("YouTube only", "YouTube only", "Everything comes from YouTube"),
+        ("Both", "Bandcamp + YouTube"),
+        ("Bandcamp only", "Bandcamp only"),
+        ("YouTube only", "YouTube only"),
     )
-    QUALITIES = ("Best available (M4A)", "Standard (MP3)")
+    MAX_ROWS = 150      # song rows drawn on Home (the rest are summarised)
+    MAX_DONE = 300      # finished songs kept on the Queue page
 
     def __init__(self):
         super().__init__()
-        self.title(f"{APP_NAME} v{VERSION}: Playlist to MP3")
+        cfg = load_config()
+        self._first_run = not cfg
+        set_language(cfg.get("language") or system_language())
+        theme = cfg.get("theme") if cfg.get("theme") in ("light", "dark", "system") else "dark"
+        ctk.set_appearance_mode(theme)
+        self.title(f"{APP_NAME} v{VERSION}")
         self._apply_icon(self)
         self.configure(fg_color=C_BG)
-        self.minsize(720, 700)
-        self._center_window(760, 900)
+        self.minsize(980, 640)
+        self._center_window(1180, 760)
 
-        cfg = load_config()
-        self.run_mode: str | None = None  # which mode the running job belongs to
+        self.run_mode: str | None = None
         self.running = False
         self._job: dict | None = None
-        self.failed_items: list[tuple[str, str, dict]] = []  # (song, folder, job) of the last finished run
+        self.failed_items: list[tuple[str, str, dict]] = []
+        self._new_failed: list[tuple[str, str, dict]] = []
         self.queue: list[dict] = list(cfg.get("queue") or [])
         for j in self.queue:
             j.pop("_running", None)
-        self._loaded_name = ""  # name of the .txt file last loaded (used to name its queue folder)
-        self._cur_start = None  # index in the song list where the current song's entry begins
+        self._loaded_name = ""
         self._list_i, self._list_n = 1, 1
         self._counts = {"ok": 0, "skip": 0, "fail": 0}
         self._ytdlp_latest: str | None = None
-        self.protocol("WM_DELETE_WINDOW", self._on_close)
-
-        page = ctk.CTkScrollableFrame(self, fg_color=C_BG, corner_radius=0)
-        page.pack(fill="both", expand=True)
-        self.page = page
-
-        # -- Header ---------------------------------------------------------------------------
-        head = ctk.CTkFrame(page, fg_color="transparent")
-        head.pack(fill="x", padx=22, pady=(14, 0))
-        ctk.CTkLabel(head, text="SEVBY HQ", text_color=C_ACCENT,
-                     font=ctk.CTkFont(size=28, weight="bold")).pack(side="left")
-        ctk.CTkButton(head, text="About & updates", width=130, height=30, fg_color="transparent",
-                      border_width=1, border_color=C_MUTED, text_color=C_TEXT, hover_color=C_SURFACE,
-                      command=self.show_about).pack(side="right")
-        self.status_label = ctk.CTkLabel(page, text="", anchor="w", text_color=C_MUTED,
-                                         font=ctk.CTkFont(size=11))
-        self.status_label.pack(fill="x", padx=24, pady=(0, 4))
-        self.banner = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=8)  # shown when yt-dlp is outdated
-        self.banner_label = ctk.CTkLabel(self.banner, text="", anchor="w", text_color=C_ACCENT)
-        self.banner_label.pack(side="left", padx=12, pady=8)
-        ctk.CTkButton(self.banner, text="Update", width=80, height=28, fg_color=C_ACCENT,
-                      hover_color=C_ACCENT_H, text_color=C_ON_ACCENT,
-                      command=self.show_about).pack(side="right", padx=10, pady=6)
-
-        self.app_banner = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=8)  # shown when a newer SEVBY exists
-        self.app_banner_label = ctk.CTkLabel(self.app_banner, text="", anchor="w", text_color=C_ACCENT)
-        self.app_banner_label.pack(side="left", padx=12, pady=8)
-        ctk.CTkButton(self.app_banner, text="Later", width=60, height=28, fg_color="transparent",
-                      hover_color="#2a2a30", text_color=C_MUTED,
-                      command=self.app_banner.pack_forget).pack(side="right", padx=(0, 10), pady=6)
-        ctk.CTkButton(self.app_banner, text="Download", width=90, height=28, fg_color=C_ACCENT,
-                      hover_color=C_ACCENT_H, text_color=C_ON_ACCENT,
-                      command=self.open_app_update).pack(side="right", padx=6, pady=6)
         self._app_release = None
+        self._page = "home"
+        self._log_header = "Log"
+        self.show_details = False
+        self.items: list[str] = parse_song_lines(cfg.get("draft_list") or "")
+        self.folder = cfg.get("last_folder") if cfg.get("last_folder") and os.path.isdir(cfg["last_folder"]) else ""
+        src = cfg.get("source") if cfg.get("source") in [c[0] for c in self.SOURCE_CHOICES] else "Both"
+        self.source = ctk.StringVar(value=src)
+        # New users start in Simple mode; people updating keep everything they had (Normal).
+        self.simple = cfg.get("ui_mode", "simple" if self._first_run else "normal") == "simple"
+        self.covers = Covers(self)
+        self.preview = PreviewPlayer()
+        self._line_info: dict = {}
+        self._tree_index: dict = {}
+        self.protocol("WM_DELETE_WINDOW", self._on_close)
+        cleanup_old_app()
+        self._build()
+        self._bind_keys()
+        self._setup_drag_drop()
+        self._init_status()
+        if not cfg.get("language"):
+            self.after(500, lambda: self.choose_language(first_run=True))
 
-        # -- Mode switch ----------------------------------------------------------------------
-        self.mode = ctk.StringVar(value=cfg.get("last_mode") if cfg.get("last_mode") in ("txt", "spotify") else "txt")
-        mode_frame = ctk.CTkFrame(page, fg_color="transparent")
-        mode_frame.pack(fill="x", padx=22, pady=(6, 0))
-        self.mode_radios = [
-            ctk.CTkRadioButton(mode_frame, text="Song list / .txt file", variable=self.mode, value="txt",
-                               command=self._switch_mode, fg_color=C_ACCENT, hover_color=C_ACCENT_H),
-            ctk.CTkRadioButton(mode_frame, text="Spotify playlist link", variable=self.mode, value="spotify",
-                               command=self._switch_mode, fg_color=C_ACCENT, hover_color=C_ACCENT_H),
-        ]
-        self.mode_radios[0].pack(side="left", padx=(0, 20))
-        self.mode_radios[1].pack(side="left")
+    # =====================================================================================
+    # layout: sidebar + pages
+    def _build(self):
+        """(Re)build the whole window. Used at start and when the language, theme or mode changes."""
+        page = getattr(self, "_page", "home")
+        for w in self.winfo_children():
+            if not isinstance(w, ctk.CTkToplevel):
+                w.destroy()
+        self.grid_columnconfigure(0, weight=0)
+        self.grid_columnconfigure(1, weight=1)
+        self.grid_rowconfigure(0, weight=1)
 
-        # -- Song list card -------------------------------------------------------------------
-        self.txt_frame = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        self.songs_box = ctk.CTkTextbox(self.txt_frame, height=130, fg_color=C_BG, border_width=1,
-                                        border_color="#33333a")
-        self.songs_box.pack(fill="x", padx=12, pady=(12, 6))
-        self.hint = ctk.CTkLabel(self.songs_box, text="Paste your songs here, one per line:  Artist - Title",
-                                 text_color=C_MUTED, font=ctk.CTkFont(size=12))
-        self.hint.place(x=10, y=7)
-        self._hint_shown = True
-        self.hint.bind("<Button-1>", lambda _e: self.songs_box.focus_set())
-        # The hint is a label on top of the box, so it goes away the moment the box is clicked (otherwise the
-        # caret sits in front of it and typed text runs underneath it). Changes are picked up straight away.
-        for _ev in ("<FocusIn>", "<FocusOut>", "<KeyRelease>", "<<Paste>>", "<<Cut>>", "<ButtonRelease-1>"):
-            self.songs_box.bind(_ev, lambda _e: self._box_changed(), add="+")
-        try:  # clearer selection colour than Windows' default bright blue
-            self.songs_box._textbox.configure(selectbackground="#5a4a1f", selectforeground="#ffffff",
-                                              inactiveselectbackground="#3e3520", undo=True, maxundo=200)
+        side = ctk.CTkFrame(self, fg_color=C_SIDE, corner_radius=0, width=212)
+        side.grid(row=0, column=0, sticky="nsw")
+        side.grid_propagate(False)
+        side.pack_propagate(False)
+        ctk.CTkLabel(side, text=APP_NAME, text_color=C_ACCENT, anchor="w",
+                     font=ctk.CTkFont(size=26, weight="bold")).pack(fill="x", padx=24, pady=(22, 18))
+        self.nav: dict = {}
+        for key, kind, label in (("home", "home", T("Home")), ("search", "search", T("Search")),
+                                 ("queue", "queue", T("Queue")), ("saved", "saved", T("Saved"))):
+            self.nav[key] = self._nav_button(side, key, kind, label)
+        ctk.CTkFrame(side, fg_color="transparent").pack(fill="both", expand=True)
+        self.nav["settings"] = self._nav_button(side, "settings", "settings", T("Settings"))
+        lang = ctk.CTkButton(side, text=native_name(language()), image=icon("globe", 16, C_MUTED), anchor="w",
+                             fg_color="transparent", hover_color=C_SURFACE2, text_color=C_MUTED, height=30,
+                             font=ctk.CTkFont(size=12), command=self.choose_language)
+        lang.pack(fill="x", padx=12, pady=(2, 0))
+        Tooltip(lang, "Language")
+        ctk.CTkLabel(side, text=f"v{VERSION}", text_color=C_MUTED, anchor="w",
+                     font=ctk.CTkFont(size=11)).pack(fill="x", padx=24, pady=(2, 14))
+
+        self.content = ctk.CTkFrame(self, fg_color=C_BG, corner_radius=0)
+        self.content.grid(row=0, column=1, sticky="nsew")
+        self.pages = {}
+        for key, fn in (("home", self._build_home), ("search", self._build_search), ("queue", self._build_queue),
+                        ("saved", self._build_saved), ("settings", self._build_settings)):
+            f = ctk.CTkFrame(self.content, fg_color="transparent")
+            self.pages[key] = f
+            fn(f)
+        self.toast = ctk.CTkFrame(self.content, fg_color=C_SURFACE2, corner_radius=14, border_width=1,
+                                  border_color=C_BORDER)
+        self._toast_job = None
+        self.show_page(page)
+        self._refresh_list()
+        self._refresh_queue_ui()
+        self._set_status(getattr(self, "_status_text", "Ready"))
+        if self._app_release:
+            self._show_app_banner()
+
+    def _nav_button(self, side, key, kind, label):
+        b = ctk.CTkButton(side, text="  " + label, image=icon(kind, 18, C_MUTED), anchor="w", height=42,
+                          corner_radius=12, fg_color="transparent", hover_color=C_SURFACE2, text_color=C_MUTED,
+                          font=ctk.CTkFont(size=14), command=lambda: self.show_page(key))
+        b.pack(fill="x", padx=12, pady=2)
+        b._kind = kind
+        return b
+
+    def show_page(self, key: str):
+        if key not in self.pages:
+            key = "home"
+        for k, f in self.pages.items():
+            if k == key:
+                f.pack(fill="both", expand=True, padx=28, pady=(22, 18))
+            else:
+                f.pack_forget()
+        for k, b in self.nav.items():
+            on = k == key
+            b.configure(fg_color=C_ACCENT_DIM if on else "transparent", text_color=C_ACCENT if on else C_MUTED,
+                        image=icon(b._kind, 18, C_ACCENT if on else C_MUTED),
+                        font=ctk.CTkFont(size=14, weight="bold" if on else "normal"))
+        self._page = key
+        if key == "saved":
+            self._refresh_saved()
+        if key == "search":
+            self.after(50, lambda: self.s_entry.focus_set())
+
+    def _section(self, parent, text: str, right=None):
+        row = ctk.CTkFrame(parent, fg_color="transparent")
+        row.pack(fill="x", pady=(14, 8))
+        lbl = ctk.CTkLabel(row, text=text.upper(), text_color=C_MUTED, anchor="w",
+                           font=ctk.CTkFont(size=12, weight="bold"))
+        lbl.pack(side="left")
+        return row, lbl
+
+    def toast_msg(self, text: str, action: str | None = None, command=None, ms: int = 4500):
+        for w in self.toast.winfo_children():
+            w.destroy()
+        ctk.CTkLabel(self.toast, text=text, text_color=C_TEXT, font=ctk.CTkFont(size=13)).pack(
+            side="left", padx=(16, 10), pady=10)
+        if action and command:
+            def run():
+                self.toast.place_forget()
+                command()
+            pill_btn(self.toast, action, run, "link", height=28).pack(side="right", padx=(0, 10))
+        self.toast.place(relx=0.5, rely=1.0, y=-18, anchor="s")
+        self.toast.lift()
+        if self._toast_job:
+            self.after_cancel(self._toast_job)
+        self._toast_job = self.after(ms, self.toast.place_forget)
+
+    # =====================================================================================
+    # Home
+    def _build_home(self, p):
+        top = ctk.CTkFrame(p, fg_color="transparent")
+        top.pack(fill="x")
+        self.home_search = ctk.CTkEntry(top, placeholder_text=T("Search a song, album or artist"), height=42,
+                                        corner_radius=21, border_width=0, fg_color=C_SURFACE2,
+                                        font=ctk.CTkFont(size=14))
+        self.home_search.pack(side="left", fill="x", expand=True)
+        self.home_search.bind("<Return>", lambda _e: self.search_for(self.home_search.get()))
+        self.status_pill = ctk.CTkLabel(top, text="", fg_color=C_ACCENT_DIM, text_color=C_ACCENT, corner_radius=13,
+                                        height=26, padx=12, font=ctk.CTkFont(size=12, weight="bold"))
+        self.status_pill.pack(side="left", padx=(12, 0))
+        self.status_label = self.status_pill  # old name, still used by a few helpers
+        self.banner_box = ctk.CTkFrame(p, fg_color="transparent", height=1)
+        self.banner_box.pack(fill="x")
+
+        self._section(p, T("Add songs"))
+        cards = ctk.CTkFrame(p, fg_color="transparent")
+        cards.pack(fill="x")
+        for c in range(3):
+            cards.grid_columnconfigure(c, weight=1, uniform="cards")
+        self.card_paste = Card(cards, "paste", T("Paste list"), T("Artist - Title lines"), self.edit_list)
+        self.card_link = Card(cards, "link", T("Playlist link"), T("Spotify · Apple Music"), self.open_link_dialog)
+        self.card_file = Card(cards, "import", T("Import file"), ".txt · .csv · .m3u", self.load_txt)
+        for c, w in enumerate((self.card_paste, self.card_link, self.card_file)):
+            w.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 6, 0 if c == 2 else 6))
+        Tooltip(self.card_paste, T("Type or paste songs, one per line. 'Artist - Title' works best, "
+                                   "but 'Artist Title' is fine too."))
+        Tooltip(self.card_link, T("Paste a public Spotify or Apple Music playlist or album link."))
+        Tooltip(self.card_file, T("A song list from Chosic, TuneMyMusic, Soundiiz, Exportify or a music player."))
+
+        head, self.count_label = self._section(p, T("Your list"))
+        self.clear_songs_btn = pill_btn(head, T("Clear"), self.clear_songs, "danger", height=28)
+        self.clear_songs_btn.pack(side="right")
+        self.add_btn = pill_btn(head, T("Add to queue"), self.add_to_queue, "link", height=28)
+        if not self.simple:
+            self.add_btn.pack(side="right", padx=(0, 6))
+            Tooltip(self.add_btn, T("Keep this list for later and start another one. Each list gets its own "
+                                    "folder; the queue downloads them one after another."))
+        self.edit_btn = pill_btn(head, T("Edit as text"), self.edit_list, "link", height=28)
+        self.edit_btn.pack(side="right", padx=(0, 6))
+
+        self.list_frame = ctk.CTkScrollableFrame(p, fg_color=C_SURFACE, corner_radius=16, border_width=1,
+                                                 border_color=C_BORDER)
+        self.list_frame.pack(fill="both", expand=True)
+
+        foot = ctk.CTkFrame(p, fg_color="transparent")
+        foot.pack(fill="x", pady=(14, 0))
+        fold = ctk.CTkFrame(foot, fg_color=C_SURFACE, corner_radius=14, border_width=1, border_color=C_BORDER,
+                            height=48)
+        fold.pack(side="left", fill="x", expand=True)
+        fold.pack_propagate(False)
+        ctk.CTkLabel(fold, text="", image=icon("folder", 16, C_MUTED)).pack(side="left", padx=(14, 6))
+        self.folder_summary = ctk.CTkLabel(fold, text="", anchor="w", text_color=C_TEXT, font=ctk.CTkFont(size=13))
+        self.folder_summary.pack(side="left", fill="x", expand=True)
+        pill_btn(fold, T("Change"), lambda: self.show_page("settings"), "link", height=30).pack(side="right", padx=8)
+        self.start_btn = ctk.CTkButton(foot, text=T("Download"), image=icon("download", 18, C_ON_ACCENT),
+                                       height=48, corner_radius=24, fg_color=C_ACCENT, hover_color=C_ACCENT_H,
+                                       text_color=C_ON_ACCENT, font=ctk.CTkFont(size=15, weight="bold"),
+                                       command=self.start, width=220)
+        self.start_btn.pack(side="right", padx=(12, 0))
+        self._update_folder_summary()
+
+    def _update_folder_summary(self):
+        src = {"Both": "Bandcamp → YouTube", "Bandcamp only": "Bandcamp", "YouTube only": "YouTube"}[self.source.get()]
+        if self.source.get() != "Bandcamp only" and load_config().get("soundcloud", True):
+            src += " → SoundCloud"
+        name = os.path.basename(self.folder.rstrip("/\\")) or self.folder if self.folder else T("No folder chosen yet")
+        try:
+            self.folder_summary.configure(text=f"{name}  ·  {src}",
+                                          text_color=C_TEXT if self.folder else C_ERR)
         except Exception:
             pass
-        btn_row = ctk.CTkFrame(self.txt_frame, fg_color="transparent")
-        btn_row.pack(fill="x", padx=12, pady=(0, 6))
-        for _c, _w in enumerate((10, 11, 11, 0)):
-            btn_row.grid_columnconfigure(_c, weight=_w, uniform="sb" if _w else "")
-        self.load_btn = IconButton(btn_row, "file", "Import", ".txt or .csv", self.load_txt, C_ACCENT)
-        self.load_btn.grid(row=0, column=0, sticky="ew")
-        self.chosic_btn = IconButton(btn_row, "globe", "Chosic", "Spotify playlists", self.open_chosic, C_ACCENT)
-        self.chosic_btn.grid(row=0, column=1, sticky="ew", padx=(6, 0))
-        self.apple_btn = IconButton(btn_row, "link", "Apple Music", "paste a link", self.open_apple_dialog, C_ACCENT)
-        self.apple_btn.grid(row=0, column=2, sticky="ew", padx=(6, 0))
-        Tooltip(self.load_btn, "Import songs from a file: .txt (one 'Artist - Title' per line), .csv (e.g. from "
-                               "Chosic, TuneMyMusic or Soundiiz), .tsv or .m3u playlists.")
-        Tooltip(self.chosic_btn, "Opens the Chosic website in your browser. Paste a PUBLIC Spotify playlist link "
-                                 "there, then copy or download the song list it gives you. Back here, paste it "
-                                 "into the box above or click Import (.txt or .csv). No Spotify account or keys "
-                                 "needed.")
-        Tooltip(self.apple_btn, "Opens a small window. Paste a PUBLIC Apple Music playlist or album link "
-                                "(Share > Copy Link) and click Get songs. If you already copied the link, it is "
-                                "filled in for you. The songs then appear in the box above.")
-        self.clear_songs_btn = ctk.CTkButton(btn_row, text="Clear list", width=84, height=32,
-                                             fg_color="transparent", border_width=1, border_color=C_ERR,
-                                             text_color=C_ERR, hover_color="#2a2a30", command=self.clear_songs)
-        self.clear_songs_btn.grid(row=0, column=3, sticky="ne", padx=(14, 0))
-        self.count_label = ctk.CTkLabel(self.txt_frame, text="0 songs", text_color=C_MUTED, anchor="w")
-        self.count_label.pack(fill="x", padx=14, pady=(0, 6))
-        self.add_btn = ctk.CTkButton(self.txt_frame, text="Add to queue", height=34, fg_color="transparent",
-                                     border_width=1, border_color=C_ACCENT, text_color=C_ACCENT,
-                                     hover_color="#2a2a30", command=self.add_to_queue)
-        self.add_btn.pack(fill="x", padx=12, pady=(0, 12))
 
-        # -- Spotify card ---------------------------------------------------------------------
-        self.sp_frame = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        ctk.CTkLabel(self.sp_frame, text="Public & private playlists \u00b7 one-time login saved on this PC",
-                     text_color=C_MUTED, font=ctk.CTkFont(size=11)).pack(anchor="w", padx=12, pady=(10, 2))
-        ctk.CTkLabel(self.sp_frame, text="Playlist URL  (paste or drop a Spotify link)").pack(
-            anchor="w", padx=12, pady=(6, 2))
-        self.sp_url = ctk.CTkEntry(self.sp_frame, placeholder_text="https://open.spotify.com/playlist/...")
-        self.sp_url.pack(fill="x", padx=12, pady=2)
-        key_row = ctk.CTkFrame(self.sp_frame, fg_color="transparent")
-        key_row.pack(fill="x", padx=12, pady=(8, 2))
-        ctk.CTkLabel(key_row, text="Client ID").pack(side="left")
-        ctk.CTkButton(key_row, text="What is this?", width=100, height=24, fg_color="transparent",
-                      border_width=1, command=self.show_client_id_help).pack(side="left", padx=(10, 0))
-        ctk.CTkButton(key_row, text="Open Spotify Dashboard", width=160, height=24, fg_color=C_ACCENT,
-                      hover_color=C_ACCENT_H, text_color=C_ON_ACCENT,
-                      command=self.open_spotify_dashboard).pack(side="left", padx=(8, 0))
-        self.client_id = ctk.CTkEntry(self.sp_frame, placeholder_text="Client ID")
-        self.client_id.pack(fill="x", padx=12, pady=2)
-        self.client_secret = ctk.CTkEntry(self.sp_frame, placeholder_text="Client Secret (optional, not needed)",
-                                          show="\u2022")
-        self.client_secret.pack(fill="x", padx=12, pady=2)
-        chosic_row = ctk.CTkFrame(self.sp_frame, fg_color="transparent")
-        chosic_row.pack(fill="x", padx=12, pady=(8, 10))
-        ctk.CTkLabel(chosic_row, text="No keys? Use the Chosic website with a PUBLIC playlist link:",
-                     text_color=C_MUTED, font=ctk.CTkFont(size=11)).pack(side="left")
-        _cb = ctk.CTkButton(chosic_row, text="Open Chosic website", width=150, height=28, fg_color=C_ACCENT,
-                            hover_color=C_ACCENT_H, text_color=C_ON_ACCENT, command=self.open_chosic)
-        _cb.pack(side="right")
-        Tooltip(_cb, "Opens the Chosic website in your browser. Paste a PUBLIC Spotify playlist link there, "
-                     "then copy or download the song list it gives you. Back here, switch to the Song list tab "
-                     "and paste it, or click Import (.txt or .csv). No Spotify account or keys needed.")
-        if cfg.get("client_id"):
-            self.client_id.insert(0, cfg["client_id"])
-        saved_secret = secret_get("client_secret")
-        if saved_secret:
-            self.client_secret.insert(0, saved_secret)
+    def _set_items(self, items: list[str], name: str | None = None):
+        self.items = list(items)
+        if name is not None:
+            self._loaded_name = name
+        self._save_draft()
+        self._refresh_list()
 
-        # -- Queue card (only when it has lists) ----------------------------------------------
-        self.queue_card = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        qh = ctk.CTkFrame(self.queue_card, fg_color="transparent")
-        qh.pack(fill="x", padx=12, pady=(10, 0))
-        self.queue_title = ctk.CTkLabel(qh, text="Queue", font=ctk.CTkFont(size=14, weight="bold"))
-        self.queue_title.pack(side="left")
-        self.clear_btn = ctk.CTkButton(qh, text="Clear queue", width=90, height=26, fg_color="transparent",
-                                       border_width=1, border_color=C_MUTED, text_color=C_TEXT,
-                                       hover_color="#2a2a30", command=self.clear_queue)
-        self.clear_btn.pack(side="right")
-        ctk.CTkLabel(self.queue_card, text="Each list goes into its own sub-folder, one after another.",
-                     text_color=C_MUTED, font=ctk.CTkFont(size=11), anchor="w").pack(
-            fill="x", padx=12, pady=(0, 4))
-        self.queue_rows = ctk.CTkFrame(self.queue_card, fg_color="transparent")
-        self.queue_rows.pack(fill="x", padx=12, pady=(0, 10))
+    def add_lines(self, songs: list[str], name: str | None = None):
+        known = {s.lower() for s in self.items}
+        new = [s for s in songs if s.lower() not in known]
+        if name and not self.items:
+            self._loaded_name = name
+        self.items.extend(new)
+        self._save_draft()
+        self._refresh_list()
+        return len(new)
 
-        # -- Save folder ----------------------------------------------------------------------
-        self.folder_label = ctk.CTkLabel(page, text="Save to folder", anchor="w",
-                                         font=ctk.CTkFont(size=13, weight="bold"))
-        self.folder_label.pack(fill="x", padx=24, pady=(14, 2))
-        folder_row = ctk.CTkFrame(page, fg_color="transparent")
-        folder_row.pack(fill="x", padx=22)
-        self.folder_entry = ctk.CTkEntry(folder_row, placeholder_text="Choose where your music will be saved")
-        self.folder_entry.pack(side="left", fill="x", expand=True, padx=(0, 8))
-        self.browse_btn = ctk.CTkButton(folder_row, text="Choose", width=90, fg_color=C_ACCENT,
-                                        hover_color=C_ACCENT_H, text_color=C_ON_ACCENT,
-                                        command=self.browse_folder)
-        self.browse_btn.pack(side="right")
-        ctk.CTkLabel(page, text="Queued lists each get their own sub-folder here.",
-                     anchor="w", text_color=C_MUTED, font=ctk.CTkFont(size=11), wraplength=650,
-                     justify="left").pack(fill="x", padx=24)
-        if cfg.get("last_folder") and os.path.isdir(cfg["last_folder"]):
-            self.folder_entry.insert(0, cfg["last_folder"])
+    def _save_draft(self):
+        try:
+            cfg = load_config()
+            cfg["draft_list"] = "\n".join(self.items[:5000])
+            save_config(cfg)
+        except Exception:
+            pass
 
-        # -- Source (three radio choices with a one-line explanation) -------------------------
-        ctk.CTkLabel(page, text="Where to look", anchor="w", font=ctk.CTkFont(size=13, weight="bold")).pack(
-            fill="x", padx=24, pady=(14, 2))
-        saved_src = cfg.get("source") if cfg.get("source") in [c[0] for c in self.SOURCE_CHOICES] else "Both"
-        self.source = ctk.StringVar(value=saved_src)
-        self.source_radios = []
-        for value, label, expl in self.SOURCE_CHOICES:
-            rb = ctk.CTkRadioButton(page, text=label, variable=self.source, value=value,
-                                    command=self._save_prefs, fg_color=C_ACCENT, hover_color=C_ACCENT_H)
-            rb.pack(anchor="w", padx=28, pady=(4, 0))
-            ctk.CTkLabel(page, text=expl, text_color=C_MUTED, font=ctk.CTkFont(size=11), anchor="w").pack(
-                fill="x", padx=52)
-            self.source_radios.append(rb)
+    def _refresh_list(self):
+        if not hasattr(self, "list_frame"):
+            return
+        n = len(self.items)
+        self.count_label.configure(text=(T("Your list") + " · " + (T("1 song") if n == 1 else T("{n} songs", n=n))).upper())
+        for w in self.list_frame.winfo_children():
+            w.destroy()
+        if not n:
+            box = ctk.CTkFrame(self.list_frame, fg_color="transparent")
+            box.pack(fill="both", expand=True, pady=40)
+            ctk.CTkLabel(box, text="", image=icon("note", 34, C_MUTED)).pack()
+            ctk.CTkLabel(box, text=T("Your list is empty"), font=ctk.CTkFont(size=15, weight="bold"),
+                         text_color=C_TEXT).pack(pady=(8, 2))
+            ctk.CTkLabel(box, text=T("Paste songs, add a playlist link, import a file – or search above "
+                                     "and add songs with +."), text_color=C_MUTED, wraplength=460).pack()
+        for idx, song in enumerate(self.items[: self.MAX_ROWS]):
+            self._song_row(self.list_frame, idx, song)
+        if n > self.MAX_ROWS:
+            ctk.CTkLabel(self.list_frame, text=T("… and {n} more", n=n - self.MAX_ROWS), text_color=C_MUTED).pack(
+                pady=8)
+        jobs = len(self.queue)
+        if self.running:
+            self.start_btn.configure(text=T("Stop"), image=icon("stop", 16, "#FFFFFF"), fg_color=C_ERR_BG,
+                                     hover_color="#a33a3a", text_color="#FFFFFF")
+        else:
+            if n and jobs:
+                label = T("Download all ({n} lists)", n=jobs + 1)
+            elif jobs:
+                label = T("Download queue ({n})", n=jobs)
+            elif getattr(self, "_resume_jobs", None):
+                label = T("Resume")
+            else:
+                label = T("Download 1 song") if n == 1 else T("Download {n} songs", n=n) if n else T("Download")
+            self.start_btn.configure(text=label, image=icon("download", 18, C_ON_ACCENT), fg_color=C_ACCENT,
+                                     hover_color=C_ACCENT_H, text_color=C_ON_ACCENT, state="normal")
+        self._lookup_rows()
 
-        # -- HQ options -----------------------------------------------------------------------
-        hq = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        hq.pack(fill="x", padx=22, pady=(14, 0))
-        ctk.CTkLabel(hq, text="Audio quality", anchor="w", font=ctk.CTkFont(size=13, weight="bold")).pack(
-            fill="x", padx=14, pady=(10, 0))
-        self.quality = ctk.StringVar(
-            value=cfg.get("quality") if cfg.get("quality") in self.QUALITIES else self.QUALITIES[0])
-        self.quality_radios = []
-        for q, expl in (("Best available (M4A)", "Keeps YouTube's original audio (no re-encoding) as M4A"),
-                        ("Standard (MP3)", "Converts everything to MP3 (plays on any device)")):
-            rb = ctk.CTkRadioButton(hq, text=q, variable=self.quality, value=q, command=self._save_prefs,
-                                    fg_color=C_ACCENT, hover_color=C_ACCENT_H)
-            rb.pack(anchor="w", padx=18, pady=(6, 0))
-            ctk.CTkLabel(hq, text=expl, text_color=C_MUTED, font=ctk.CTkFont(size=11), anchor="w").pack(
-                fill="x", padx=42)
-            self.quality_radios.append(rb)
-        self.free_hq = ctk.BooleanVar(value=bool(cfg.get("free_sources", False)))
-        self.free_chk = ctk.CTkCheckBox(hq, text="Also check Jamendo + Internet Archive first (off by default)",
-                                        variable=self.free_hq, command=self._on_free_toggle,
-                                        fg_color=C_ACCENT, hover_color=C_ACCENT_H, checkmark_color=C_ON_ACCENT)
-        self.free_chk.pack(anchor="w", padx=18, pady=(10, 0))
-        ctk.CTkLabel(hq, text="Creative Commons copies, lossless (FLAC) when found. Tick to read what this means",
-                     text_color=C_MUTED, font=ctk.CTkFont(size=11), anchor="w").pack(fill="x", padx=44)
-        j_row = ctk.CTkFrame(hq, fg_color="transparent")
-        j_row.pack(fill="x", padx=18, pady=(6, 12))
-        ctk.CTkLabel(j_row, text="Your own Jamendo Client ID (optional)", text_color=C_MUTED,
-                     font=ctk.CTkFont(size=11)).pack(side="left", padx=(0, 8))
-        self.jamendo_id = ctk.CTkEntry(j_row, placeholder_text="from devportal.jamendo.com", width=220, height=26)
-        self.jamendo_id.pack(side="left")
-        if cfg.get("jamendo_id"):
-            self.jamendo_id.insert(0, cfg["jamendo_id"])
-        self.jamendo_id.bind("<FocusOut>", lambda _e: self._save_prefs())
+    def _song_row(self, parent, idx: int, song: str):
+        row = ctk.CTkFrame(parent, fg_color="transparent", height=54)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        artist, title = _split_query(song)
+        info = self._line_info.get(song) or {}
+        cov = Cover(row, 38, title or song, info.get("cover") or (SONG_META.get(song) or {}).get("cover_url", ""),
+                    self.covers)
+        cov.pack(side="left", padx=(8, 12))
+        row._cover = cov
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=title or song, anchor="w", font=ctk.CTkFont(size=14, weight="bold"),
+                     text_color=C_TEXT).pack(fill="x")
+        ctk.CTkLabel(box, text=artist or T("Artist not given"), anchor="w", font=ctk.CTkFont(size=12),
+                     text_color=C_MUTED).pack(fill="x")
+        x = ctk.CTkButton(row, text="", image=icon("x", 12, C_MUTED), width=26, height=26, corner_radius=13,
+                          fg_color="transparent", hover_color=C_SURFACE2, command=lambda s=song: self.remove_item(s))
+        x.pack(side="right", padx=(4, 8))
+        st = info.get("state")
+        if st == "have":
+            chip(row, T("Already saved"), "muted").pack(side="right")
+        else:
+            chip(row, T("Ready"), "ok").pack(side="right")
+        if idx < self.MAX_ROWS - 1:
+            ctk.CTkFrame(parent, fg_color=C_BORDER, height=1).pack(fill="x", padx=14)
 
-        # -- Start / Pause --------------------------------------------------------------------
-        action_row = ctk.CTkFrame(page, fg_color="transparent")
-        action_row.pack(fill="x", padx=22, pady=(16, 6))
-        self.start_btn = ctk.CTkButton(action_row, text="Start Download", height=46, fg_color=C_ACCENT,
-                                       hover_color=C_ACCENT_H, text_color=C_ON_ACCENT,
-                                       font=ctk.CTkFont(size=16, weight="bold"), command=self.start)
-        self.start_btn.pack(side="left", fill="x", expand=True)
-        self.pause_btn = ctk.CTkButton(action_row, text="Pause", width=96, height=46, fg_color=C_SURFACE,
-                                       hover_color="#2a2a30", text_color=C_TEXT, state="disabled",
-                                       command=self.toggle_pause)
-        self.pause_btn.pack(side="right", padx=(8, 0))
-        util_row = ctk.CTkFrame(page, fg_color="transparent")
-        util_row.pack(fill="x", padx=22, pady=(0, 6))
-        ctk.CTkButton(util_row, text="Open folder", width=110, height=28, fg_color="transparent",
-                      border_width=1, border_color=C_MUTED, text_color=C_TEXT, hover_color=C_SURFACE,
-                      command=self.open_folder).pack(side="left")
-        self.retry_btn = ctk.CTkButton(util_row, text="Retry failed", width=140, height=28, fg_color=C_ACCENT,
-                                       hover_color=C_ACCENT_H, text_color=C_ON_ACCENT, command=self.retry_failed)
-        # (the Retry button only appears after a run with failures)
+    def remove_item(self, song: str):
+        if self.running:
+            return
+        self.items = [s for s in self.items if s != song]
+        self._save_draft()
+        self._refresh_list()
 
-        # -- Progress area (only while running) ------------------------------------------------
-        self.prog_frame = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        self.list_heading = ctk.CTkLabel(self.prog_frame, text="", anchor="w", text_color=C_ACCENT)
-        p1 = ctk.CTkFrame(self.prog_frame, fg_color="transparent")
-        p1.pack(fill="x", padx=12, pady=(10, 0))
-        self.prog_song = ctk.CTkLabel(p1, text="", anchor="w", justify="left")
-        self.prog_song.pack(side="left", fill="x", expand=True)
-        self.prog_pct = ctk.CTkLabel(p1, text="0%", text_color=C_ACCENT, font=ctk.CTkFont(weight="bold"))
-        self.prog_pct.pack(side="right")
-        self.prog_step = ctk.CTkLabel(self.prog_frame, text="", anchor="w", text_color=C_MUTED,
-                                      font=ctk.CTkFont(size=12))
-        self.prog_step.pack(fill="x", padx=12)
-        self.progress = ctk.CTkProgressBar(self.prog_frame, height=10, progress_color=C_ACCENT,
-                                           fg_color="#33333a")
-        self.progress.pack(fill="x", padx=12, pady=(6, 12))
-        self.progress.set(0)
+    def _lookup_rows(self):
+        """Covers and 'already saved' for the first rows, in the background (cheap, cached)."""
+        todo = [s for s in self.items[:40] if s not in self._line_info]
+        folder = self.folder
+        if not todo:
+            return
+        for s in todo:
+            self._line_info[s] = {}
 
-        # -- Log (collapsible) ----------------------------------------------------------------
-        self.log_card = ctk.CTkFrame(page, fg_color=C_SURFACE, corner_radius=10)
-        self.log_card.pack(fill="x", padx=22, pady=(10, 18))
-        self.log_open = bool(cfg.get("log_open", True))
-        self.log_head = ctk.CTkButton(self.log_card, text="", anchor="w", height=34, fg_color="transparent",
-                                      hover_color="#2a2a30", text_color=C_TEXT, command=self._toggle_log)
-        self.log_head.pack(fill="x", padx=4, pady=2)
-        self.log_body = ctk.CTkFrame(self.log_card, fg_color="transparent")
-        self.songs_view = ctk.CTkTextbox(self.log_body, height=320, state="disabled", fg_color=C_BG,
-                                         wrap="word")
-        self.details_box = ctk.CTkTextbox(self.log_body, height=320, state="disabled", fg_color=C_BG,
-                                          font=ctk.CTkFont(family="Consolas", size=11), wrap="word")
-        tb = self.songs_view._textbox
-        tb.tag_config("head", foreground=C_ACCENT, font=("Segoe UI", 10, "bold"))
-        tb.tag_config("ok", foreground=C_ACCENT)
-        tb.tag_config("skip", foreground=C_MUTED)
-        tb.tag_config("fail", foreground=C_ERR)
-        tb.tag_config("now", foreground=C_ACCENT)
-        tb.tag_config("note", foreground=C_MUTED, lmargin1=18, lmargin2=18)
-        tb.tag_config("noterr", foreground=C_ERR, lmargin1=18, lmargin2=18)
-        tb.tag_config("sum", foreground=C_TEXT, font=("Segoe UI", 10, "bold"))
-        self.show_details = False
-        self.songs_view.pack(fill="x", padx=8, pady=(0, 4))
-        btns = ctk.CTkFrame(self.log_body, fg_color="transparent")
-        btns.pack(fill="x", padx=8, pady=(0, 10))
-        self.details_btn = ctk.CTkButton(btns, text="Details", width=90, height=28, fg_color=C_BG,
-                                         hover_color="#2a2a30", text_color=C_TEXT, command=self._toggle_details)
-        self.details_btn.pack(side="left")
-        ctk.CTkButton(btns, text="Copy log", width=90, height=28, fg_color=C_BG, hover_color="#2a2a30",
-                      text_color=C_TEXT, command=self.copy_log).pack(side="left", padx=(8, 0))
-        self._log_header = "Log"
-        self._apply_log_open()
+        def work():
+            changed = False
+            for s in todo:
+                info = {}
+                try:
+                    if folder and find_in_tree(folder, sanitize_filename(s), self._tree_index):
+                        info["state"] = "have"
+                    a, t = _split_query(s)
+                    res = _itunes_api("search", {"term": f"{a} {clean_title(t)}".strip()[:200], "media": "music",
+                                                 "entity": "song", "limit": 10})
+                    r = itunes_choose(res, a, t, s)
+                    if r and r.get("artworkUrl100"):
+                        info["cover"] = _art(r["artworkUrl100"], 200)
+                except Exception:
+                    pass
+                self._line_info[s] = info
+                changed = changed or bool(info)
+            if changed:
+                self.after(0, self._update_row_covers)
+        threading.Thread(target=work, daemon=True).start()
 
-        self._switch_mode()
-        self._refresh_queue_ui()
-        self._setup_drag_drop()
-        self._poll_box()
-        self._init_status()
-
-    # ---------------------------------------------------------------------------------------
-    # small UI helpers
-    def _box_changed(self):
-        """Typing, pasting, focus: refresh soon, once (many keys in a row = one refresh)."""
-        if getattr(self, "_box_job", None):
+    def _update_row_covers(self):
+        if self._page == "home" and not self.running:
+            y = self.list_frame._parent_canvas.yview()
+            self._refresh_list()
             try:
-                self.after_cancel(self._box_job)
+                self.list_frame._parent_canvas.yview_moveto(y[0])
             except Exception:
                 pass
-        self._box_job = self.after(120, self._refresh_box)
-
-    def _refresh_box(self):
-        """Keep the song count and the hint in step with the box. Only does work when something changed."""
-        self._box_job = None
-        try:
-            text = self.songs_box.get("1.0", "end")
-            if text != getattr(self, "_box_text", None):
-                self._box_text = text
-                n = len(parse_song_lines(text))
-                self.count_label.configure(text=f"{n} song" + ("" if n == 1 else "s"))
-            try:
-                focused = self.focus_get() is self.songs_box._textbox
-            except Exception:  # Tk can't name some focus owners (e.g. an open file dialog)
-                focused = False
-            show = not text.strip() and not focused
-            if show != getattr(self, "_hint_shown", None):
-                self._hint_shown = show
-                if show:
-                    self.hint.place(x=10, y=7)
-                else:
-                    self.hint.place_forget()
-        except Exception:
-            pass
-
-    def _poll_box(self):
-        """Backup for changes made by the app itself (Import, Spotify, drag and drop): cheap when nothing changed."""
-        self._refresh_box()
-        self.after(700, self._poll_box)
 
     def clear_songs(self):
-        self.songs_box.delete("1.0", "end")
-        self._loaded_name = ""
+        if self.running or not self.items:
+            return
+        old = list(self.items)
+        self._set_items([], "")
+        self.toast_msg(T("List cleared"), T("Undo"), lambda: self._set_items(old))
         if getattr(self, "_resume_jobs", None):
             self._resume_jobs = None
             self._refresh_queue_ui()
 
-    def _switch_mode(self):
-        # Always insert the input panel just above "Save folder" so the layout never shuffles.
-        self.sp_frame.pack_forget()
-        self.txt_frame.pack_forget()
-        mode = self.mode.get()
-        frame = self.txt_frame if mode == "txt" else self.sp_frame
-        frame.pack(fill="x", padx=22, pady=(12, 0), before=self.queue_card if self.queue_card.winfo_ismapped()
-                   else self.folder_label)
-        self._save_prefs()
+    # -- Paste list (text editor) --------------------------------------------------------------
+    def edit_list(self):
+        if self.running:
+            return
+        dlg = self._dialog(T("Paste list"), 640, 560)
+        ctk.CTkLabel(dlg.body, text=T("One song per line. 'Artist - Title' works best; 'Artist Title' is fine too."),
+                     text_color=C_MUTED, anchor="w", wraplength=580, justify="left").pack(fill="x", pady=(0, 8))
+        box = ctk.CTkTextbox(dlg.body, fg_color=C_SURFACE2, corner_radius=12, font=ctk.CTkFont(size=13),
+                             wrap="none", undo=True)
+        box.pack(fill="both", expand=True)
+        try:
+            box._textbox.configure(selectbackground=hx(C_ACCENT_DIM), inactiveselectbackground=hx(C_ACCENT_DIM),
+                                   selectforeground=hx(C_TEXT), maxundo=200)
+        except Exception:
+            pass
+        box.insert("1.0", "\n".join(self.items) + ("\n" if self.items else ""))
+        cnt = ctk.CTkLabel(dlg.foot, text="", text_color=C_MUTED)
+        cnt.pack(side="left")
+        job = {"id": None}
 
-    def _save_prefs(self):
+        def recount(_e=None):
+            if job["id"]:
+                dlg.after_cancel(job["id"])
+
+            def do():
+                n = len(parse_song_lines(box.get("1.0", "end")))
+                cnt.configure(text=T("1 song") if n == 1 else T("{n} songs", n=n))
+            job["id"] = dlg.after(150, do)
+        box.bind("<KeyRelease>", recount, add="+")
+        box.bind("<<Paste>>", recount, add="+")
+        recount()
+
+        def save():
+            text = box.get("1.0", "end")
+            kind = link_kind(text)
+            dlg.destroy()
+            if kind:
+                self.open_link_dialog(text.strip())
+                return
+            self._set_items(parse_song_lines(text))
+        pill_btn(dlg.foot, T("Save"), save, "primary", width=120).pack(side="right")
+        pill_btn(dlg.foot, T("Cancel"), dlg.destroy, "ghost", width=100).pack(side="right", padx=8)
+        dlg.after(150, box.focus_set)
+
+    def _dialog(self, title: str, w: int, h: int):
+        dlg = ctk.CTkToplevel(self)
+        dlg.title(title)
+        self._apply_icon(dlg)
+        dlg.configure(fg_color=C_BG)
+        dlg.transient(self)
+        self.update_idletasks()
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - w) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - h) // 3)
+        dlg.geometry(f"{w}x{h}+{x}+{y}")
+        dlg.minsize(min(w, 420), min(h, 300))
+        ctk.CTkLabel(dlg, text=title, anchor="w", font=ctk.CTkFont(size=18, weight="bold"),
+                     text_color=C_TEXT).pack(fill="x", padx=22, pady=(18, 8))
+        dlg.foot = ctk.CTkFrame(dlg, fg_color="transparent")
+        dlg.foot.pack(side="bottom", fill="x", padx=22, pady=(8, 18))
+        dlg.body = ctk.CTkFrame(dlg, fg_color="transparent")
+        dlg.body.pack(fill="both", expand=True, padx=22)
+        dlg.bind("<Escape>", lambda _e: dlg.destroy())
+        self.after(50, lambda: self._grab(dlg))
+        return dlg
+
+    # -- Playlist links (Spotify / Apple Music) ------------------------------------------------
+    def open_link_dialog(self, prefill: str = ""):
+        if self.running:
+            self.toast_msg(T("Wait until the download finishes, or press Stop."))
+            return
+        dlg = self._dialog(T("Playlist link"), 600, 400)
+        ctk.CTkLabel(dlg.body, text=T("Paste a public Spotify or Apple Music playlist or album link. In the app: "
+                                      "Share → Copy link."), text_color=C_MUTED, anchor="w",
+                     wraplength=550, justify="left").pack(fill="x")
+        entry = ctk.CTkEntry(dlg.body, height=42, corner_radius=12, placeholder_text="https://open.spotify.com/playlist/…")
+        entry.pack(fill="x", pady=(10, 6))
+        if not prefill:
+            try:
+                clip = self.clipboard_get().strip()
+                prefill = clip if link_kind(clip) else ""
+            except Exception:
+                prefill = ""
+        if prefill:
+            entry.insert(0, prefill)
+        found = ctk.CTkLabel(dlg.body, text="", anchor="w", text_color=C_ACCENT, font=ctk.CTkFont(size=13, weight="bold"))
+        found.pack(fill="x")
+        warn = ctk.CTkFrame(dlg.body, fg_color=C_WARN_BG, corner_radius=12)
+        status = ctk.CTkLabel(dlg.body, text="", anchor="w", justify="left", wraplength=550, text_color=C_ERR)
+        status.pack(fill="x", pady=(6, 0))
+        go = pill_btn(dlg.foot, T("Add"), None, "primary", width=140)
+        go.pack(side="right")
+        pill_btn(dlg.foot, T("Cancel"), dlg.destroy, "ghost", width=100).pack(side="right", padx=8)
+
+        def build_warn():
+            for w in warn.winfo_children():
+                w.destroy()
+            ctk.CTkLabel(warn, text="", image=icon("warn", 18, C_WARN_TX)).pack(side="left", padx=(12, 8), pady=12)
+            ctk.CTkLabel(warn, text=T("Spotify links need a one-time setup (a free Client ID)."), text_color=C_WARN_TX,
+                         anchor="w", wraplength=300, justify="left").pack(side="left", fill="x", expand=True)
+            pill_btn(warn, T("Use Chosic"), lambda: (dlg.destroy(), self.open_chosic()), "ghost", height=30).pack(
+                side="right", padx=(4, 12))
+            pill_btn(warn, T("Set up"), lambda: (dlg.destroy(), self.spotify_setup()), "primary", height=30).pack(
+                side="right")
+
+        def check(_e=None):
+            kind = link_kind(entry.get())
+            status.configure(text="")
+            warn.pack_forget()
+            if kind == "spotify":
+                found.configure(text=T("Spotify link ✓"))
+                if not self._client_id():
+                    warn.pack(fill="x", pady=(8, 0), before=status)
+                    build_warn()
+                    go.configure(state="disabled")
+                    return
+            elif kind == "apple":
+                found.configure(text=T("Apple Music link ✓"))
+            else:
+                found.configure(text="")
+            go.configure(state="normal" if kind else "disabled")
+        entry.bind("<KeyRelease>", check)
+        entry.bind("<<Paste>>", lambda _e: dlg.after(30, check))
+        check()
+
+        def add():
+            url = entry.get().strip()
+            kind = link_kind(url)
+            if not kind:
+                status.configure(text=T("That isn't a Spotify or Apple Music link."))
+                return
+            if not self.folder:
+                status.configure(text=T("Choose a save folder first (Settings)."))
+                return
+            if kind == "spotify":
+                dlg.destroy()
+                self._add_spotify_job(url)
+                return
+            go.configure(state="disabled", text=T("Getting songs…"))
+
+            def work():
+                try:
+                    name, songs = fetch_apple_playlist(url)
+                    err = None
+                except ValueError as e:
+                    name, songs, err = "", [], str(e)
+                except Exception as e:
+                    name, songs, err = "", [], T("Something went wrong: {e}", e=e)
+
+                def done():
+                    if err or not songs:
+                        try:
+                            status.configure(text=err or T("No songs found on that page."))
+                            go.configure(state="normal", text=T("Add"))
+                        except Exception:
+                            pass
+                        return
+                    try:
+                        dlg.destroy()
+                    except Exception:
+                        pass
+                    n = self.add_lines(songs, name or "Apple Music playlist")
+                    remember_playlist(url, "apple", name or "Apple Music playlist",
+                                      os.path.join(self.folder, sanitize_filename(name or "Apple Music playlist")))
+                    self.show_page("home")
+                    self.toast_msg(T("{n} songs added from {name}", n=n, name=name or "Apple Music"))
+                self.after(0, done)
+            threading.Thread(target=work, daemon=True).start()
+        go.configure(command=add)
+        entry.bind("<Return>", lambda _e: add())
+        dlg.after(150, entry.focus_set)
+
+    def _client_id(self) -> str:
+        return (load_config().get("client_id") or "").strip()
+
+    def _add_spotify_job(self, url: str, name: str = "", folder: str = ""):
+        m = re.search(r"(playlist|album)[/:]([a-zA-Z0-9]+)", url)
+        job = {"mode": "spotify", "out_dir": self.folder, "source": self.source.get(), **self._job_extras(),
+               "url": url, "cid": self._client_id(), "secret": "", "songs": None,
+               "name": name or T("Spotify playlist") + (f" …{m.group(2)[:6]}" if m else ""),
+               "count": 0, "subfolder": True}
+        self.queue.append(job)
+        remember_playlist(url, "spotify", job["name"], folder or os.path.join(self.folder, "(playlist name)"))
+        self._save_queue()
+        self._refresh_queue_ui()
+        self._refresh_list()
+        self.toast_msg(T("Spotify playlist added to the queue"), T("View"), lambda: self.show_page("queue"))
+
+    def spotify_setup(self):
+        """The one-time Spotify setup, with a clear warning first."""
+        dlg = self._dialog(T("Spotify setup"), 600, 470)
+        warn = ctk.CTkFrame(dlg.body, fg_color=C_WARN_BG, corner_radius=12)
+        warn.pack(fill="x")
+        ctk.CTkLabel(warn, text="", image=icon("warn", 22, C_WARN_TX)).pack(side="left", anchor="n", padx=(14, 10), pady=14)
+        txt = ctk.CTkFrame(warn, fg_color="transparent")
+        txt.pack(side="left", fill="x", expand=True, pady=12, padx=(0, 14))
+        ctk.CTkLabel(txt, text=T("Use a spare Spotify account for this"), text_color=C_WARN_TX, anchor="w",
+                     font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(txt, text=T("Getting a Client ID means signing up as a Spotify developer. The risk is low, but to "
+                                 "keep your main account safe we suggest doing it with a separate, free Spotify "
+                                 "account. Spotify may also ask for a Premium account to create one."),
+                     text_color=C_WARN_TX, anchor="w", justify="left", wraplength=460).pack(fill="x", pady=(4, 0))
+        ctk.CTkLabel(dlg.body, text=T("Don't want to? Use Chosic instead: it turns any public Spotify playlist into a "
+                                      "file you can import here. No account needed."), text_color=C_TEXT, anchor="w",
+                     justify="left", wraplength=550).pack(fill="x", pady=(14, 0))
+
+        def cont():
+            dlg.destroy()
+            self.open_spotify_dashboard()
+            self.show_client_id_help()
+            self.show_page("settings")
+            try:
+                self.client_id.focus_set()
+            except Exception:
+                pass
+        pill_btn(dlg.foot, T("Continue with setup"), cont, "primary").pack(side="right")
+        pill_btn(dlg.foot, T("Use Chosic instead"), lambda: (dlg.destroy(), self.open_chosic()), "ghost").pack(
+            side="right", padx=8)
+
+    # =====================================================================================
+    # Search (Apple's catalogue: covers, 30-second previews)
+    def _build_search(self, p):
+        top = ctk.CTkFrame(p, fg_color="transparent")
+        top.pack(fill="x")
+        self.s_back = ctk.CTkButton(top, text="", image=icon("back", 18, C_TEXT), width=42, height=42,
+                                    corner_radius=21, fg_color=C_SURFACE2, hover_color=C_SURFACE3,
+                                    command=self._search_back)
+        self.s_entry = ctk.CTkEntry(top, placeholder_text=T("Search a song, album or artist"), height=42,
+                                    corner_radius=21, border_width=0, fg_color=C_SURFACE2, font=ctk.CTkFont(size=14))
+        self.s_entry.pack(side="left", fill="x", expand=True)
+        self.s_entry.bind("<Return>", lambda _e: self.run_search())
+        self.s_kinds = {T("Songs"): "song", T("Albums"): "album", T("Artists"): "artist"}
+        self.s_kind = ctk.StringVar(value=T("Songs"))
+        seg = ctk.CTkSegmentedButton(p, values=list(self.s_kinds), variable=self.s_kind, command=lambda _v: self.run_search(),
+                                     selected_color=C_SEG, selected_hover_color=C_SEG_H, text_color=C_TEXT, unselected_color=C_SURFACE2,
+                                     unselected_hover_color=C_SURFACE3,
+                                     font=ctk.CTkFont(size=13, weight="bold"), height=34, corner_radius=17)
+        seg.pack(anchor="w", pady=(14, 12))
+        self.s_seg = seg
+        body = ctk.CTkFrame(p, fg_color="transparent")
+        body.pack(fill="both", expand=True)
+        body.grid_columnconfigure(0, weight=3)
+        body.grid_columnconfigure(1, weight=2)
+        body.grid_rowconfigure(0, weight=1)
+        self.s_results = ctk.CTkScrollableFrame(body, fg_color=C_SURFACE, corner_radius=16, border_width=1,
+                                                border_color=C_BORDER)
+        self.s_results.grid(row=0, column=0, sticky="nsew", padx=(0, 14))
+        self.s_side = ctk.CTkFrame(body, fg_color="transparent")
+        self.s_side.grid(row=0, column=1, sticky="nsew")
+        self._search_empty(T("Find songs with their album cover, listen to 30 seconds, and add them to your list "
+                             "with +."))
+        self._build_preview_card()
+        self.s_extra = ctk.CTkFrame(self.s_side, fg_color="transparent")
+        self.s_extra.pack(fill="both", expand=True, pady=(14, 0))
+        self._s_stack: list = []
+
+    def _search_empty(self, text: str):
+        for w in self.s_results.winfo_children():
+            w.destroy()
+        box = ctk.CTkFrame(self.s_results, fg_color="transparent")
+        box.pack(fill="both", expand=True, pady=60)
+        ctk.CTkLabel(box, text="", image=icon("search", 34, C_MUTED)).pack()
+        ctk.CTkLabel(box, text=text, text_color=C_MUTED, wraplength=420).pack(pady=(10, 0))
+
+    def _build_preview_card(self):
+        c = ctk.CTkFrame(self.s_side, fg_color=C_SURFACE, corner_radius=16, border_width=1, border_color=C_BORDER)
+        self.pv_card = c
+        row = ctk.CTkFrame(c, fg_color="transparent")
+        row.pack(fill="x", padx=14, pady=(14, 8))
+        self.pv_cover_box = ctk.CTkFrame(row, fg_color="transparent", width=84, height=84)
+        self.pv_cover_box.pack(side="left")
+        txt = ctk.CTkFrame(row, fg_color="transparent")
+        txt.pack(side="left", fill="x", expand=True, padx=(14, 0))
+        self.pv_kicker = ctk.CTkLabel(txt, text=T("Now previewing · 30 s"), text_color=C_MUTED, anchor="w",
+                                      font=ctk.CTkFont(size=12))
+        self.pv_kicker.pack(fill="x")
+        self.pv_title = ctk.CTkLabel(txt, text="", anchor="w", font=ctk.CTkFont(size=16, weight="bold"),
+                                     text_color=C_TEXT, wraplength=220, justify="left")
+        self.pv_title.pack(fill="x")
+        self.pv_artist = ctk.CTkLabel(txt, text="", anchor="w", text_color=C_MUTED)
+        self.pv_artist.pack(fill="x")
+        self.pv_bar = ctk.CTkProgressBar(c, height=6, progress_color=C_ACCENT, fg_color=C_SURFACE3)
+        self.pv_bar.pack(fill="x", padx=14, pady=(4, 4))
+        self.pv_bar.set(0)
+        self.pv_note = ctk.CTkLabel(c, text="", text_color=C_MUTED, anchor="w", font=ctk.CTkFont(size=11))
+        self.pv_note.pack(fill="x", padx=14, pady=(0, 12))
+
+    def search_for(self, text: str):
+        text = (text or "").strip()
+        if not text:
+            self.show_page("search")
+            return
+        if link_kind(text):
+            self.home_search.delete(0, "end")
+            self.open_link_dialog(text)
+            return
+        self.show_page("search")
+        self.s_entry.delete(0, "end")
+        self.s_entry.insert(0, text)
+        self.home_search.delete(0, "end")
+        self.run_search()
+
+    def run_search(self):
+        term = self.s_entry.get().strip()
+        if not term:
+            return
+        kind = self.s_kinds.get(self.s_kind.get(), "song")
+        self._s_stack = []
+        self.s_back.pack_forget()
+        self._search_empty(T("Searching…"))
+        self._s_token = token = object()
+
+        def work():
+            items = catalog_search(term, kind)
+            artists = catalog_search(term, "artist", 6) if kind == "song" else []
+            self.after(0, lambda: self._show_results(token, term, kind, items, artists))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_results(self, token, term, kind, items, artists):
+        if token is not getattr(self, "_s_token", None):
+            return
+        for w in self.s_results.winfo_children():
+            w.destroy()
+        for w in self.s_extra.winfo_children():
+            w.destroy()
+        if not items:
+            self._search_empty(T("Nothing found for “{term}”. Check the spelling, or add it as typed.", term=term))
+        if kind == "song":
+            for it in items:
+                self._result_song_row(self.s_results, it)
+        elif kind == "album":
+            self._album_grid(self.s_results, items)
+        else:
+            for it in items:
+                self._artist_row(self.s_results, it)
+        if artists:
+            ctk.CTkLabel(self.s_extra, text=T("Artists").upper(), text_color=C_MUTED, anchor="w",
+                         font=ctk.CTkFont(size=12, weight="bold")).pack(fill="x", pady=(0, 8))
+            strip = ctk.CTkFrame(self.s_extra, fg_color="transparent")
+            strip.pack(fill="x")
+            for a in artists[:3]:
+                b = ctk.CTkFrame(strip, fg_color="transparent")
+                b.pack(side="left", padx=(0, 14))
+                cv = Cover(b, 64, a["title"], round_=True)
+                cv.pack()
+                ctk.CTkLabel(b, text=a["title"], text_color=C_TEXT, wraplength=90, font=ctk.CTkFont(size=12)).pack()
+                for w in (cv, b):
+                    w.bind("<Button-1>", lambda _e, aa=a: self.open_artist(aa))
+                cv.configure(cursor="hand2")
+        add = ctk.CTkFrame(self.s_extra, fg_color="transparent")
+        add.pack(fill="x", pady=(14, 0))
+        ctk.CTkLabel(add, text=T("Can't find it?"), text_color=C_MUTED).pack(side="left")
+        pill_btn(add, T("Add “{term}” as typed", term=term[:40]), lambda: self._add_typed(term), "link",
+                 height=28).pack(side="left")
+
+    def _add_typed(self, term):
+        n = self.add_lines(parse_song_lines(term))
+        self.toast_msg(T("Added to your list") if n else T("Already in your list"), T("View"),
+                       lambda: self.show_page("home"))
+
+    def _in_list(self, line: str) -> bool:
+        low = line.lower()
+        return any(s.lower() == low for s in self.items)
+
+    def _result_song_row(self, parent, it: dict, number: int | None = None):
+        row = ctk.CTkFrame(parent, fg_color="transparent", height=58)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        if number is not None:
+            ctk.CTkLabel(row, text=str(number), width=28, text_color=C_MUTED).pack(side="left", padx=(6, 0))
+        else:
+            Cover(row, 42, it["album"] or it["title"], it.get("cover", ""), self.covers).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True, padx=(6 if number is not None else 0, 0))
+        ctk.CTkLabel(box, text=it["title"], anchor="w", font=ctk.CTkFont(size=14, weight="bold"),
+                     text_color=C_TEXT).pack(fill="x")
+        sub = " · ".join(x for x in (it["artist"] if number is None else "", it.get("album") if number is None else "",
+                                          _fmt_len(it["seconds"]) if it.get("seconds") else "") if x)
+        ctk.CTkLabel(box, text=sub, anchor="w", font=ctk.CTkFont(size=12), text_color=C_MUTED).pack(fill="x")
+        line = f"{it['artist']} - {it['title']}"
+        added = self._in_list(line)
+        add = round_btn(row, "check" if added else "plus", None, filled=added)
+        add.configure(command=lambda i=it, b=add: self._add_result(i, b))
+        add.pack(side="right", padx=(6, 10))
+        pv = round_btn(row, "pause" if self.preview.key == it.get("id") else "play", None, color=C_MUTED)
+        pv.configure(command=lambda i=it: self.play_preview(i))
+        pv.pack(side="right")
+        row._pv, row._item = pv, it
+        self._pv_buttons = [b for b in getattr(self, "_pv_buttons", []) if b.winfo_exists()] + [pv]
+        pv._item_id = it.get("id")
+
+    def _add_result(self, it: dict, btn):
+        line = catalog_line(it)
+        if self._in_list(line):
+            self.items = [s for s in self.items if s.lower() != line.lower()]
+            self._save_draft()
+            self._refresh_list()
+            btn.configure(image=icon("plus", 14, C_ACCENT), fg_color="transparent", border_width=2)
+            return
+        self.add_lines([line])
+        btn.configure(image=icon("check", 14, C_ON_ACCENT), fg_color=C_ACCENT, border_width=0)
+        self.toast_msg(T("Added: {song}", song=it["title"]), T("Undo"), lambda: self._undo_add(line, btn))
+
+    def _undo_add(self, line, btn):
+        self.items = [s for s in self.items if s.lower() != line.lower()]
+        self._save_draft()
+        self._refresh_list()
+        try:
+            btn.configure(image=icon("plus", 14, C_ACCENT), fg_color="transparent", border_width=2)
+        except Exception:
+            pass
+
+    def _album_grid(self, parent, albums: list[dict]):
+        grid = ctk.CTkFrame(parent, fg_color="transparent")
+        grid.pack(fill="x", padx=6, pady=6)
+        cols = 3
+        for c in range(cols):
+            grid.grid_columnconfigure(c, weight=1, uniform="alb")
+        for i, a in enumerate(albums[:60]):
+            card = ctk.CTkFrame(grid, fg_color=C_SURFACE2, corner_radius=14)
+            card.grid(row=i // cols, column=i % cols, sticky="nsew", padx=6, pady=6)
+            cv = Cover(card, 150, a["title"], a.get("cover", ""), self.covers)
+            cv.pack(padx=10, pady=(10, 6))
+            ctk.CTkLabel(card, text=a["title"], text_color=C_TEXT, font=ctk.CTkFont(size=13, weight="bold"),
+                         wraplength=150, anchor="w", justify="left").pack(fill="x", padx=10)
+            sub = " · ".join(x for x in (a.get("artist", ""), a.get("year", ""),
+                                              (T("1 song") if a.get("count") == 1 else T("{n} songs", n=a.get("count")))
+                                              if a.get("count") else "") if x)
+            ctk.CTkLabel(card, text=sub, text_color=C_MUTED, font=ctk.CTkFont(size=11), wraplength=150,
+                         anchor="w", justify="left").pack(fill="x", padx=10, pady=(0, 10))
+            for w in (card, cv):
+                w.bind("<Button-1>", lambda _e, aa=a: self.open_album(aa))
+            card.configure(cursor="hand2")
+
+    def _artist_row(self, parent, a: dict):
+        row = ctk.CTkFrame(parent, fg_color="transparent", height=60)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        Cover(row, 44, a["title"], round_=True).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=a["title"], anchor="w", text_color=C_TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(box, text=a.get("genre") or "", anchor="w", text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(fill="x")
+        ctk.CTkLabel(row, text="", image=icon("next", 16, C_MUTED)).pack(side="right", padx=12)
+        for w in (row, box):
+            w.bind("<Button-1>", lambda _e, aa=a: self.open_artist(aa))
+        row.configure(cursor="hand2")
+
+    def _search_back(self):
+        if self._s_stack:
+            self._s_stack.pop()()
+
+    def _push_view(self, restore):
+        self._s_stack.append(restore)
+        self.s_back.pack(side="left", padx=(0, 10), before=self.s_entry)
+
+    def _snapshot_results(self):
+        """Remember what the results area shows, so Back can redraw it."""
+        term = self.s_entry.get()
+        kind = self.s_kind.get()
+
+        def restore():
+            self.s_entry.delete(0, "end")
+            self.s_entry.insert(0, term)
+            self.s_kind.set(kind)
+            stack = list(self._s_stack)
+            self.run_search()
+            self._s_stack = stack
+            if stack:
+                self.s_back.pack(side="left", padx=(0, 10), before=self.s_entry)
+        return restore
+
+    def open_artist(self, a: dict):
+        self._push_view(self._snapshot_results())
+        self._search_empty(T("Loading…"))
+
+        def work():
+            albums = catalog_artist_albums(a.get("id"))
+            def show():
+                for w in self.s_results.winfo_children():
+                    w.destroy()
+                ctk.CTkLabel(self.s_results, text=a["title"], anchor="w", text_color=C_TEXT,
+                             font=ctk.CTkFont(size=22, weight="bold")).pack(fill="x", padx=14, pady=(12, 4))
+                if not albums:
+                    ctk.CTkLabel(self.s_results, text=T("No albums found."), text_color=C_MUTED).pack(pady=20)
+                self._album_grid(self.s_results, albums)
+            self.after(0, show)
+        threading.Thread(target=work, daemon=True).start()
+
+    def open_album(self, a: dict):
+        self._push_view(self._snapshot_results())
+        self._search_empty(T("Loading…"))
+
+        def work():
+            album, songs = catalog_album(a.get("id"))
+            self.after(0, lambda: self._show_album(album or a, songs))
+        threading.Thread(target=work, daemon=True).start()
+
+    def _show_album(self, a: dict, songs: list[dict]):
+        for w in self.s_results.winfo_children():
+            w.destroy()
+        head = ctk.CTkFrame(self.s_results, fg_color="transparent")
+        head.pack(fill="x", padx=10, pady=10)
+        Cover(head, 140, a["title"], a.get("cover", ""), self.covers).pack(side="left")
+        txt = ctk.CTkFrame(head, fg_color="transparent")
+        txt.pack(side="left", fill="both", expand=True, padx=(16, 0))
+        ctk.CTkLabel(txt, text=(T("Album") + (f" · {a['year']}" if a.get("year") else "")).upper(),
+                     text_color=C_MUTED, anchor="w", font=ctk.CTkFont(size=12, weight="bold")).pack(fill="x", pady=(10, 0))
+        ctk.CTkLabel(txt, text=a["title"], text_color=C_TEXT, anchor="w", wraplength=320, justify="left",
+                     font=ctk.CTkFont(size=22, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(txt, text=a.get("artist", ""), text_color=C_ACCENT, anchor="w",
+                     font=ctk.CTkFont(size=15, weight="bold")).pack(fill="x")
+        btns = ctk.CTkFrame(txt, fg_color="transparent")
+        btns.pack(fill="x", pady=(10, 0))
+        pill_btn(btns, T("Add all {n}", n=len(songs)), lambda: self._add_album(a, songs), "primary",
+                 icon_kind="plus").pack(side="left")
+        for i, s in enumerate(songs, 1):
+            self._result_song_row(self.s_results, s, number=s.get("track") or i)
+
+    def _add_album(self, a, songs):
+        lines = [catalog_line(s) for s in songs]
+        n = self.add_lines(lines, a.get("title"))
+        self.toast_msg(T("{album} added · {n} songs in your list", album=a["title"], n=len(self.items)),
+                       T("Undo"), lambda: self._set_items([s for s in self.items if s not in lines]))
+        self._show_album(a, songs)
+        return n
+
+    # -- previews ------------------------------------------------------------------------------
+    def play_preview(self, it: dict):
+        if self.preview.key == it.get("id"):
+            self.preview.stop()
+            self._preview_changed()
+            return
+        if not PreviewPlayer.available():
+            self.toast_msg(T("Previews need the audio part of SEVBY, which is missing in this copy."))
+            return
+        for w in self.pv_cover_box.winfo_children():
+            w.destroy()
+        Cover(self.pv_cover_box, 84, it.get("album") or it["title"], it.get("cover", ""), self.covers).pack()
+        self.pv_title.configure(text=it["title"])
+        self.pv_artist.configure(text=it["artist"])
+        self.pv_note.configure(text=T("Loading the preview…"))
+        self.pv_bar.set(0)
+        if not self.pv_card.winfo_ismapped():
+            self.pv_card.pack(fill="x", before=self.s_extra)
+        self.preview.play(it.get("preview") or "", it.get("id"), lambda: self.after(0, self._preview_changed),
+                          it["artist"], it["title"])
+        self._preview_changed()
+        self._tick_preview()
+
+    def _preview_changed(self):
+        for b in getattr(self, "_pv_buttons", []):
+            try:
+                if b.winfo_exists():
+                    on = self.preview.key is not None and b._item_id == self.preview.key
+                    b.configure(image=icon("pause" if on else "play", 14, C_MUTED))
+            except Exception:
+                pass
+        if self.preview.error:
+            self.pv_note.configure(text=T("No preview for this song."))
+        elif self.preview.key is None and self.preview.progress >= 1.0:
+            self.pv_note.configure(text=T("Preview finished"))
+
+    def _tick_preview(self):
+        if self.preview.key is None:
+            return
+        self.pv_bar.set(self.preview.progress)
+        secs = int(30 * self.preview.progress)
+        if self.preview.progress > 0:
+            self.pv_note.configure(text=T("0:{s:02d} / 0:30 · preview from Apple Music", s=secs))
+        self.after(200, self._tick_preview)
+
+    # =====================================================================================
+    # Queue / Downloading
+    def _build_queue(self, p):
+        top = ctk.CTkFrame(p, fg_color="transparent")
+        top.pack(fill="x")
+        self.q_title = ctk.CTkLabel(top, text=T("Queue"), anchor="w", text_color=C_TEXT,
+                                    font=ctk.CTkFont(size=24, weight="bold"))
+        self.q_title.pack(side="left")
+        self.q_pill = ctk.CTkLabel(top, text="", fg_color=C_ACCENT_DIM, text_color=C_ACCENT, corner_radius=13,
+                                   height=26, padx=12, font=ctk.CTkFont(size=12, weight="bold"))
+        self.list_heading = self.q_pill
+
+        # now card
+        nc = ctk.CTkFrame(p, fg_color=C_SURFACE, corner_radius=18, border_width=1, border_color=C_ACCENT_DIM)
+        self.now_card = nc
+        self.prog_frame = nc
+        inner = ctk.CTkFrame(nc, fg_color="transparent")
+        inner.pack(fill="x", padx=16, pady=16)
+        self.now_cover_box = ctk.CTkFrame(inner, fg_color="transparent", width=76, height=76)
+        self.now_cover_box.pack(side="left")
+        mid = ctk.CTkFrame(inner, fg_color="transparent")
+        mid.pack(side="left", fill="both", expand=True, padx=(16, 12))
+        self.now_kicker = ctk.CTkLabel(mid, text=T("NOW"), text_color=C_ACCENT, anchor="w",
+                                       font=ctk.CTkFont(size=12, weight="bold"))
+        self.now_kicker.pack(fill="x")
+        self.prog_song = ctk.CTkLabel(mid, text="", text_color=C_TEXT, anchor="w",
+                                      font=ctk.CTkFont(size=18, weight="bold"))
+        self.prog_song.pack(fill="x")
+        self.prog_step = ctk.CTkLabel(mid, text="", text_color=C_MUTED, anchor="w", font=ctk.CTkFont(size=12))
+        self.prog_step.pack(fill="x")
+        bar_row = ctk.CTkFrame(mid, fg_color="transparent")
+        bar_row.pack(fill="x", pady=(8, 0))
+        self.progress = ctk.CTkProgressBar(bar_row, height=8, progress_color=C_ACCENT, fg_color=C_SURFACE3)
+        self.progress.pack(side="left", fill="x", expand=True)
+        self.progress.set(0)
+        self.prog_pct = ctk.CTkLabel(bar_row, text="0%", text_color=C_ACCENT, width=44,
+                                     font=ctk.CTkFont(size=12, weight="bold"))
+        self.prog_pct.pack(side="left", padx=(8, 0))
+        btns = ctk.CTkFrame(inner, fg_color="transparent")
+        btns.pack(side="right")
+        self.pause_btn = pill_btn(btns, T("Pause"), self.toggle_pause, "ghost", icon_kind="pause", width=110)
+        self.pause_btn.pack(pady=(0, 8))
+        self.stop_btn = pill_btn(btns, T("Stop"), self.stop, "danger", icon_kind="stop", width=110)
+        self.stop_btn.pack()
+
+        # counters
+        self.cnt_row = ctk.CTkFrame(p, fg_color="transparent")
+        self.cnt_row.pack(fill="x", pady=(14, 0))
+        self.cnt_labels = {}
+        for c, (key, label, col) in enumerate((("ok", T("Saved"), C_ACCENT), ("skip", T("Skipped"), C_TEXT),
+                                               ("fail", T("Failed"), C_ERR))):
+            self.cnt_row.grid_columnconfigure(c, weight=1, uniform="cnt")
+            box = ctk.CTkFrame(self.cnt_row, fg_color=C_SURFACE, corner_radius=14, border_width=1,
+                               border_color=C_BORDER)
+            box.grid(row=0, column=c, sticky="ew", padx=(0 if c == 0 else 6, 0 if c == 2 else 6))
+            num = ctk.CTkLabel(box, text="0", text_color=col, font=ctk.CTkFont(size=24, weight="bold"))
+            num.pack(pady=(10, 0))
+            ctk.CTkLabel(box, text=label, text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(pady=(0, 10))
+            self.cnt_labels[key] = num
+
+        # waiting lists
+        self.queue_card = ctk.CTkFrame(p, fg_color=C_SURFACE, corner_radius=16, border_width=1, border_color=C_BORDER)
+        qh = ctk.CTkFrame(self.queue_card, fg_color="transparent")
+        qh.pack(fill="x", padx=14, pady=(12, 4))
+        self.queue_title = ctk.CTkLabel(qh, text="", text_color=C_MUTED, anchor="w",
+                                        font=ctk.CTkFont(size=12, weight="bold"))
+        self.queue_title.pack(side="left")
+        self.clear_btn = pill_btn(qh, T("Clear queue"), self.clear_queue, "danger", height=26)
+        self.clear_btn.pack(side="right")
+        self.queue_rows = ctk.CTkFrame(self.queue_card, fg_color="transparent")
+        self.queue_rows.pack(fill="x", padx=14, pady=(0, 10))
+
+        # done list + details
+        self.done_head = ctk.CTkFrame(p, fg_color="transparent")
+        self.done_head.pack(fill="x", pady=(16, 8))
+        ctk.CTkLabel(self.done_head, text=T("Done").upper(), text_color=C_MUTED, anchor="w",
+                     font=ctk.CTkFont(size=12, weight="bold")).pack(side="left")
+        self.details_btn = pill_btn(self.done_head, T("Details"), self._toggle_details, "link", height=26)
+        if not self.simple:
+            self.details_btn.pack(side="right")
+        pill_btn(self.done_head, T("Copy log"), self.copy_log, "link", height=26).pack(side="right")
+        pill_btn(self.done_head, T("Open folder"), self.open_folder, "link", height=26).pack(side="right")
+        self.done_frame = ctk.CTkScrollableFrame(p, fg_color=C_SURFACE, corner_radius=16, border_width=1,
+                                                 border_color=C_BORDER)
+        self.done_frame.pack(fill="both", expand=True)
+        self.details_box = ctk.CTkTextbox(p, fg_color=C_SURFACE, corner_radius=16, state="disabled",
+                                          font=ctk.CTkFont(family="Consolas", size=11), wrap="word")
+        self.songs_view = self.done_frame
+        self._done_rows: list = []
+        self._done_empty()
+        foot = ctk.CTkFrame(p, fg_color="transparent")
+        foot.pack(fill="x", pady=(12, 0))
+        self.retry_btn = pill_btn(foot, T("Retry failed"), self.retry_failed, "primary", icon_kind="sync")
+        self.export_btn = pill_btn(foot, T("Save failed list (.txt)"), self.export_failed, "ghost")
+        self.q_start_btn = pill_btn(foot, T("Start the queue"), self.start, "primary", icon_kind="download")
+        self.q_foot = foot
+
+    def _done_empty(self):
+        if self._done_rows:
+            return
+        for w in self.done_frame.winfo_children():
+            w.destroy()
+        ctk.CTkLabel(self.done_frame, text=T("Finished songs appear here, with where each one came from."),
+                     text_color=C_MUTED).pack(pady=30)
+
+    def _refresh_queue_ui(self):
+        if not hasattr(self, "queue_rows"):
+            return
+        n = len(self.queue)
+        for w in self.queue_rows.winfo_children():
+            w.destroy()
+        waiting = [j for j in self.queue if not j.get("_running")]
+        if waiting:
+            self.queue_title.configure(text=(T("Waiting") + f" · {len(waiting)}").upper())
+            for j in waiting:
+                row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
+                row.pack(fill="x", pady=3)
+                kind = "link" if j.get("mode") in ("spotify", "apple") else "note"
+                ctk.CTkLabel(row, text="", image=icon(kind, 16, C_MUTED)).pack(side="left", padx=(0, 10))
+                cnt = (T("1 song") if j.get("count") == 1 else T("{n} songs", n=j["count"])) if j.get("count") else ""
+                sub = j.get("subfolder")
+                dest = os.path.join(j.get("out_dir", ""), sub) if isinstance(sub, str) and sub else j.get("out_dir", "")
+                if sub is True:
+                    dest = os.path.join(j.get("out_dir", ""), T("(playlist name)"))
+                box = ctk.CTkFrame(row, fg_color="transparent")
+                box.pack(side="left", fill="x", expand=True)
+                ctk.CTkLabel(box, text=j.get("name", "List") + (f"  ·  {cnt}" if cnt else ""), anchor="w",
+                             text_color=C_TEXT, font=ctk.CTkFont(size=13, weight="bold")).pack(fill="x")
+                ctk.CTkLabel(box, text=dest.replace("\\", "/"), anchor="w", text_color=C_MUTED,
+                             font=ctk.CTkFont(size=11)).pack(fill="x")
+                ctk.CTkButton(row, text="", image=icon("x", 12, C_MUTED), width=26, height=26, corner_radius=13,
+                              fg_color="transparent", hover_color=C_SURFACE2,
+                              command=lambda jj=j: self._queue_remove(jj)).pack(side="right")
+            if not self.queue_card.winfo_ismapped():
+                self.queue_card.pack(fill="x", pady=(14, 0), after=self.cnt_row)
+        else:
+            self.queue_card.pack_forget()
+        self.clear_btn.configure(state="disabled" if self.running else "normal")
+        try:
+            self.nav["queue"].configure(text="  " + T("Queue") + (f"   {n}" if n else ""))
+        except Exception:
+            pass
+        if not self.running and n:
+            if not self.q_start_btn.winfo_ismapped():
+                self.q_start_btn.pack(side="right")
+        else:
+            self.q_start_btn.pack_forget()
+        self._refresh_list()
+
+    # =====================================================================================
+    # Saved: recent songs, saved playlists (Sync), failed songs
+    def _build_saved(self, p):
+        top = ctk.CTkFrame(p, fg_color="transparent")
+        top.pack(fill="x")
+        ctk.CTkLabel(top, text=T("Saved"), anchor="w", text_color=C_TEXT, font=ctk.CTkFont(size=24, weight="bold")).pack(side="left")
+        self.sv_pill = ctk.CTkLabel(top, text="", fg_color=C_ACCENT_DIM, text_color=C_ACCENT, corner_radius=13,
+                                    height=26, padx=12, font=ctk.CTkFont(size=12, weight="bold"))
+        self.sv_pill.pack(side="right")
+        self.sv_tabs = {T("Recent"): "recent", T("Playlists"): "playlists", T("Failed"): "failed"}
+        self.sv_tab = ctk.StringVar(value=T("Recent"))
+        ctk.CTkSegmentedButton(p, values=list(self.sv_tabs), variable=self.sv_tab, command=lambda _v: self._refresh_saved(),
+                               selected_color=C_SEG, selected_hover_color=C_SEG_H, text_color=C_TEXT, unselected_color=C_SURFACE2,
+                               unselected_hover_color=C_SURFACE3, font=ctk.CTkFont(size=13, weight="bold"), height=34,
+                               corner_radius=17).pack(anchor="w", pady=(14, 8))
+        self.sv_note = ctk.CTkLabel(p, text="", text_color=C_MUTED, anchor="w", wraplength=700, justify="left")
+        self.sv_note.pack(fill="x", pady=(0, 8))
+        self.sv_list = ctk.CTkScrollableFrame(p, fg_color=C_SURFACE, corner_radius=16, border_width=1,
+                                              border_color=C_BORDER)
+        self.sv_list.pack(fill="both", expand=True)
+        self.sv_foot = ctk.CTkFrame(p, fg_color="transparent")
+        self.sv_foot.pack(fill="x", pady=(12, 0))
+
+    def _refresh_saved(self):
+        if not hasattr(self, "sv_list"):
+            return
+        hist = [h for h in (load_config().get("history") or []) if isinstance(h, dict)]
+        self.sv_pill.configure(text=T("1 song") if len(hist) == 1 else T("{n} songs", n=len(hist)))
+        tab = self.sv_tabs.get(self.sv_tab.get(), "recent")
+        for w in list(self.sv_list.winfo_children()) + list(self.sv_foot.winfo_children()):
+            w.destroy()
+        if tab == "recent":
+            self.sv_note.configure(text=T("Songs downloaded with SEVBY, newest first."))
+            if not hist:
+                ctk.CTkLabel(self.sv_list, text=T("Nothing yet. Your downloads will be listed here."),
+                             text_color=C_MUTED).pack(pady=30)
+            for h in hist[:200]:
+                self._history_row(h)
+        elif tab == "playlists":
+            self.sv_note.configure(text=T("Playlist links you added. Sync downloads only the songs added since "
+                                          "last time; songs you already have are skipped."))
+            pls = saved_playlists()
+            if not pls:
+                ctk.CTkLabel(self.sv_list, text=T("Add a Spotify or Apple Music link on Home and it appears here."),
+                             text_color=C_MUTED).pack(pady=30)
+            for pl in pls:
+                self._playlist_row(pl)
+            if pls:
+                pill_btn(self.sv_foot, T("Sync all"), lambda: self.sync_playlists(pls), "primary",
+                         icon_kind="sync").pack(side="right")
+        else:
+            n = len(self.failed_items)
+            self.sv_note.configure(text=T("Songs that couldn't be found. Paste a link for one, search for it, or "
+                                          "save the list to try again later."))
+            if not n:
+                ctk.CTkLabel(self.sv_list, text=T("No failed songs."), text_color=C_MUTED).pack(pady=30)
+            for song, folder, job in self.failed_items:
+                self._failed_row(self.sv_list, song, folder)
+            if n:
+                pill_btn(self.sv_foot, T("Retry all ({n})", n=n), self.retry_failed, "primary",
+                         icon_kind="sync").pack(side="right")
+                pill_btn(self.sv_foot, T("Save failed list (.txt)"), self.export_failed, "ghost").pack(
+                    side="right", padx=8)
+
+    def _history_row(self, h: dict):
+        row = ctk.CTkFrame(self.sv_list, fg_color="transparent", height=56)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        artist, title = _split_query(h.get("song", ""))
+        Cover(row, 40, title or h.get("song", ""), h.get("cover", ""), self.covers).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=title or h.get("song", ""), anchor="w", text_color=C_TEXT,
+                     font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(box, text=" · ".join(x for x in (artist, h.get("when", "")) if x), anchor="w",
+                     text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(fill="x")
+        path = h.get("path", "")
+        ok = bool(path) and os.path.isfile(path)
+        if not path:
+            ok = None
+        if ok:
+            ctk.CTkButton(row, text="", image=icon("folder", 14, C_MUTED), width=30, height=30, corner_radius=15,
+                          fg_color="transparent", hover_color=C_SURFACE2,
+                          command=lambda: self._reveal(path)).pack(side="right", padx=(4, 8))
+            ctk.CTkButton(row, text="", image=icon("play", 14, C_MUTED), width=30, height=30, corner_radius=15,
+                          fg_color="transparent", hover_color=C_SURFACE2,
+                          command=lambda: self._open_path(path)).pack(side="right")
+        if h.get("source") in C_BADGE:
+            badge(row, h["source"]).pack(side="right", padx=8)
+        if ok is False:
+            chip(row, T("Moved or deleted"), "muted").pack(side="right", padx=8)
+
+    def _playlist_row(self, pl: dict):
+        row = ctk.CTkFrame(self.sv_list, fg_color="transparent", height=58)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        Cover(row, 40, pl.get("name", "P")).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=pl.get("name", ""), anchor="w", text_color=C_TEXT,
+                     font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        kind = "Spotify" if pl.get("kind") == "spotify" else "Apple Music"
+        ctk.CTkLabel(box, text=f"{kind} · " + T("last synced {when}", when=pl.get("last_sync", "")), anchor="w",
+                     text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(fill="x")
+        ctk.CTkButton(row, text="", image=icon("x", 12, C_MUTED), width=26, height=26, corner_radius=13,
+                      fg_color="transparent", hover_color=C_SURFACE2,
+                      command=lambda: (forget_playlist(pl["url"]), self._refresh_saved())).pack(side="right", padx=(4, 8))
+        pill_btn(row, T("Sync"), lambda: self.sync_playlists([pl]), "primary", icon_kind="sync", height=30).pack(side="right")
+
+    def sync_playlists(self, pls: list[dict]):
+        if self.running:
+            self.toast_msg(T("Wait until the download finishes, or press Stop."))
+            return
+        if not self.folder:
+            self.toast_msg(T("Choose a save folder first (Settings)."))
+            return
+        added = 0
+        for pl in pls:
+            if any(j.get("url") == pl["url"] for j in self.queue):
+                continue
+            if pl.get("kind") == "spotify":
+                if not self._client_id():
+                    self.spotify_setup()
+                    return
+                self.queue.append({"mode": "spotify", "out_dir": self.folder, "source": self.source.get(),
+                                   **self._job_extras(), "url": pl["url"], "cid": self._client_id(),
+                                   "secret": "", "songs": None, "name": pl.get("name") or "Spotify playlist",
+                                   "count": 0, "subfolder": True})
+            else:
+                sub = sanitize_filename(pl.get("name") or "") or "Apple Music playlist"
+                self.queue.append({"mode": "apple", "out_dir": self.folder, "source": self.source.get(),
+                                   **self._job_extras(), "url": pl["url"], "songs": None,
+                                   "name": pl.get("name") or "Apple Music playlist", "count": 0, "subfolder": sub})
+            remember_playlist(pl["url"], pl.get("kind", "apple"), pl.get("name", ""), pl.get("folder", ""))
+            added += 1
+        self._save_queue()
+        self._refresh_queue_ui()
+        if added:
+            self.start()
+
+    def _add_history(self, song: str, res: dict):
         try:
             cfg = load_config()
-            cfg["last_mode"] = self.mode.get()
-            cfg["source"] = self.source.get()
-            cfg["quality"] = self.quality.get()
-            cfg["free_sources"] = bool(self.free_hq.get())
-            cfg["jamendo_id"] = self.jamendo_id.get().strip()
-            cfg["log_open"] = bool(self.log_open)
-            folder = self.folder_entry.get().strip()
-            if folder and os.path.isdir(folder):
-                cfg["last_folder"] = folder
+            hist = [h for h in (cfg.get("history") or []) if isinstance(h, dict)]
+            info = SONG_META.get(song) or {}
+            a, t = _split_query(song)
+            it = _ITUNES_CACHE.get((_alnum(a), _alnum(t))) or {}
+            hist.insert(0, {"song": song, "path": res.get("path", ""), "source": res.get("source") or "",
+                            "cover": info.get("cover_url") or it.get("cover_url") or "",
+                            "when": time.strftime("%Y-%m-%d %H:%M")})
+            cfg["history"] = hist[:300]
             save_config(cfg)
         except Exception:
             pass
 
-    def _save_queue(self):
+    # =====================================================================================
+    # Settings
+    def _build_settings(self, p):
+        top = ctk.CTkFrame(p, fg_color="transparent")
+        top.pack(fill="x")
+        ctk.CTkLabel(top, text=T("Settings"), anchor="w", text_color=C_TEXT,
+                     font=ctk.CTkFont(size=24, weight="bold")).pack(side="left")
+        modes = {T("Simple"): "simple", T("Normal"): "normal"}
+        mv = ctk.StringVar(value=T("Simple") if self.simple else T("Normal"))
+        seg = ctk.CTkSegmentedButton(top, values=list(modes), variable=mv,
+                                     command=lambda v: self._set_ui_mode(modes[v]), selected_color=C_SEG,
+                                     selected_hover_color=C_SEG_H, text_color=C_TEXT, unselected_color=C_SURFACE2,
+                                     unselected_hover_color=C_SURFACE3, font=ctk.CTkFont(size=13, weight="bold"),
+                                     height=32, corner_radius=16)
+        seg.pack(side="right")
+        Tooltip(seg, T("Simple shows only what you need. Normal adds the queue, folder layout, volume, the log and "
+                       "advanced options."))
+        body = ctk.CTkScrollableFrame(p, fg_color="transparent")
+        body.pack(fill="both", expand=True, pady=(10, 0))
+        cols = ctk.CTkFrame(body, fg_color="transparent")
+        cols.pack(fill="both", expand=True)
+        cols.grid_columnconfigure(0, weight=1, uniform="set")
+        cols.grid_columnconfigure(1, weight=1, uniform="set")
+        left = ctk.CTkFrame(cols, fg_color="transparent")
+        left.grid(row=0, column=0, sticky="new", padx=(0, 10))
+        right = ctk.CTkFrame(cols, fg_color="transparent")
+        right.grid(row=0, column=1, sticky="new", padx=(10, 0))
+        cfg = load_config()
+
+        # language first: easy to find whatever language the app is in
+        g = self._group(left, T("Language") + ("" if language() == "en" else "  ·  Language"))
+        r = self._srow(g, native_name(language()), T("Change the language of SEVBY"), kind="globe")
+        pill_btn(r, T("Change"), self.choose_language, "link", height=30).pack(side="right")
+        lnk = self._srow(g, T("Suggest a better translation"), T("Opens a form on GitHub"))
+        pill_btn(lnk, T("Open"), lambda: webbrowser.open(APP_REPO_URL + "/issues/new?title=Translation%20("
+                                                          + urllib.parse.quote(native_name(language())) + ")"),
+                 "link", height=30).pack(side="right")
+
+        g = self._group(left, T("Downloads"))
+        r = self._srow(g, T("Save folder"), self.folder or T("Not chosen yet"))
+        self.folder_label = r._sub
+        self.browse_btn = pill_btn(r, T("Change"), self.browse_folder, "link", height=30)
+        self.browse_btn.pack(side="right")
+        r = self._srow(g, T("Where to look"), T("SoundCloud is tried last, only when the others have nothing"))
+        names = {T(lbl): val for val, lbl in self.SOURCE_CHOICES}
+        sv = ctk.StringVar(value=next(k for k, v in names.items() if v == self.source.get()))
+        self.source_seg = ctk.CTkSegmentedButton(g, values=list(names), variable=sv,
+                                                 command=lambda v: self._set_source(names[v]), selected_color=C_SEG,
+                                                 selected_hover_color=C_SEG_H, text_color=C_TEXT, unselected_color=C_SURFACE2,
+                                                 unselected_hover_color=C_SURFACE3, height=30, corner_radius=15)
+        self.source_seg.pack(fill="x", padx=16, pady=(0, 10))
+        self.source_radios = [self.source_seg]
+        self._switch_row(g, T("Try SoundCloud last"), T("For songs that aren't on Bandcamp or YouTube"), "soundcloud",
+                         True, after=self._update_folder_summary)
+        self._switch_row(g, T("Playlist file for every list"), T("A .m3u8 file next to the songs, in list order"),
+                         "m3u", True)
+        self._switch_row(g, T("Lyrics in the files"), T("From LRCLIB, time-synced where available"), "lyrics", False)
+        if not self.simple:
+            r = self._srow(g, T("Folder layout"), T("Where finished songs go"))
+            lay = {T("One folder"): "flat", T("Artist / Album"): "artist_album"}
+            lv = ctk.StringVar(value=T("Artist / Album") if cfg.get("layout") == "artist_album" else T("One folder"))
+            ctk.CTkSegmentedButton(g, values=list(lay), variable=lv, command=lambda v: self._set_cfg("layout", lay[v]),
+                                   selected_color=C_SEG, selected_hover_color=C_SEG_H, text_color=C_TEXT,
+                                   unselected_color=C_SURFACE2, unselected_hover_color=C_SURFACE3, height=30,
+                                   corner_radius=15).pack(fill="x", padx=16, pady=(0, 10))
+            self._switch_row(g, T("Even out the volume"), T("Makes quiet and loud songs about the same (MP3s are "
+                                                            "re-encoded once)"), "even_volume", False)
+        self._switch_row(g, T("Sound and message when a list is done"), "", "notify", True)
+        self._settings_extra(left)
+
+        g = self._group(left, T("Spotify playlists"))
+        r = self._srow(g, T("Client ID"), T("Needed only for Spotify links"))
+        pill_btn(r, T("Set up"), self.spotify_setup, "link", height=30).pack(side="right")
+        self.client_id = ctk.CTkEntry(g, placeholder_text=T("Paste your Client ID here"), height=34, corner_radius=10)
+        self.client_id.pack(fill="x", padx=16, pady=(0, 10))
+        if cfg.get("client_id"):
+            self.client_id.insert(0, cfg["client_id"])
+        self.client_id.bind("<FocusOut>", lambda _e: self._set_cfg("client_id", self.client_id.get().strip()))
+        self.client_id.bind("<KeyRelease>", lambda _e: self._set_cfg("client_id", self.client_id.get().strip()))
+        self.client_secret = ctk.CTkEntry(g, placeholder_text=T("Client Secret (optional)"), show="•", height=34,
+                                          corner_radius=10)
+        saved_secret = secret_get("client_secret")
+        if saved_secret:
+            self.client_secret.insert(0, saved_secret)
+        self.client_secret.bind("<FocusOut>", lambda _e: secret_set("client_secret", self.client_secret.get().strip()))
+        if not self.simple:
+            self.client_secret.pack(fill="x", padx=16, pady=(0, 10))
+        r = self._srow(g, T("No Client ID?"), T("Turn a public playlist into a file with Chosic"), kind="chosic")
+        pill_btn(r, T("Open"), self.open_chosic, "link", height=30).pack(side="right")
+
+        g = self._group(right, T("Keep it working"))
+        r = self._srow(g, T("App updates"), f"{VERSION}")
+        self.app_sub = r._sub
+        self.app_btn = pill_btn(r, T("Check"), self.check_app_update, "link", height=30)
+        self.app_btn.pack(side="right")
+        self._refresh_app_row()
+        r = self._srow(g, T("Downloader (yt-dlp)"), ytdlp_version())
+        self.yt_sub = r._sub
+        self.yt_btn = pill_btn(r, T("Check"), self.check_ytdlp, "link", height=30)
+        self.yt_btn.pack(side="right")
+        self._refresh_yt_row()
+        r = self._srow(g, T("Test sources"), T("Checks Bandcamp, YouTube, SoundCloud and Apple right now"))
+        self.test_sub = r._sub
+        self.test_btn = pill_btn(r, T("Test"), self.run_source_test, "link", height=30)
+        self.test_btn.pack(side="right")
+
+        g = self._group(right, T("Look"))
+        r = self._srow(g, T("Theme"), "")
+        th = {T("Light"): "light", T("Dark"): "dark", T("System"): "system"}
+        cur = cfg.get("theme") if cfg.get("theme") in th.values() else "dark"
+        tv = ctk.StringVar(value=next(k for k, v in th.items() if v == cur))
+        ctk.CTkSegmentedButton(g, values=list(th), variable=tv, command=lambda v: self._set_theme(th[v]),
+                               selected_color=C_SEG, selected_hover_color=C_SEG_H, text_color=C_TEXT, unselected_color=C_SURFACE2,
+                               unselected_hover_color=C_SURFACE3, height=30, corner_radius=15).pack(
+            fill="x", padx=16, pady=(0, 12))
+
+        g = self._group(right, T("About"))
+        ctk.CTkLabel(g, text=T("Turns a list of songs into tagged music files on your own computer. It looks on "
+                               "Bandcamp first, then YouTube, then SoundCloud. Built on yt-dlp, FFmpeg and "
+                               "customtkinter. Not affiliated with Bandcamp, YouTube, SoundCloud, Spotify or Apple. "
+                               "Please support artists: if you like a song, buy it on Bandcamp. Only download music "
+                               "you have the right to download."),
+                     text_color=C_MUTED, anchor="w", justify="left", wraplength=400).pack(fill="x", padx=16, pady=(0, 8))
+        row = ctk.CTkFrame(g, fg_color="transparent")
+        row.pack(fill="x", padx=12, pady=(0, 12))
+        pill_btn(row, T("Project page"), lambda: webbrowser.open(APP_REPO_URL), "ghost", height=30).pack(side="left")
+        pill_btn(row, T("Copy diagnostics"), lambda: (self._copy_text(diagnostics_text()),
+                                                      self.toast_msg(T("Copied"))), "ghost", height=30).pack(
+            side="left", padx=8)
+
+        if not self.simple:
+            g = self._group(right, T("Advanced"))
+            self._switch_row(g, T("Retry YouTube with Chrome's sign-in"), T("Only when YouTube asks to sign in. "
+                                                                           "Uses your Google account."),
+                             "use_browser_cookies", False)
+            r = self._srow(g, T("Network test"), "")
+            net_sub = r._sub
+
+            def run_net(b):
+                b.configure(state="disabled")
+                net_sub.configure(text=T("Testing…"))
+
+                def work():
+                    text = network_test_text()
+                    self.after(0, lambda: (net_sub.configure(text=text), b.configure(state="normal")))
+                threading.Thread(target=work, daemon=True).start()
+            nb = pill_btn(r, T("Test"), None, "link", height=30)
+            nb.configure(command=lambda: run_net(nb))
+            nb.pack(side="right")
+            blocked = ctk.BooleanVar(value=DEBUG["bc_blocked"])
+            ctk.CTkSwitch(g, text=T("Pretend Bandcamp is blocked (to test the fallback)"), variable=blocked,
+                          progress_color=C_ACCENT,
+                          command=lambda: DEBUG.__setitem__("bc_blocked", bool(blocked.get()))).pack(
+                anchor="w", padx=16, pady=(0, 12))
+
+    FREE_NOTICE = (
+        "What this does\n"
+        "SEVBY HQ looks for each song on Jamendo and the Internet Archive first. If it finds a matching copy "
+        "that is labelled Creative Commons, it downloads that file (often FLAC) instead of using Bandcamp or "
+        "YouTube. Album, year and cover art come from Apple's iTunes search when available.\n\n"
+        "Please read before turning it on\n"
+        "\u2022 Both sites let anyone upload music and choose its licence label, and nobody checks it. A song "
+        "labelled \u201cCreative Commons\u201d may not really be free to download, and a file can be a mislabelled "
+        "copy of a commercial song.\n"
+        "\u2022 SEVBY HQ cannot verify this for you. It only matches the title, artist and length. The log shows "
+        "where every file came from, with a link, so you can check it yourself.\n"
+        "\u2022 You are responsible for keeping only music you have the right to download. If you are unsure, "
+        "leave this off.\n"
+        "\u2022 Jamendo needs your own free Client ID. By using it you agree to Jamendo's API terms (which include "
+        "crediting Jamendo and the artists).\n"
+        "\u2022 Most songs will not be found there at all. They fall back to Bandcamp or YouTube as usual."
+    )
+
+    def show_free_notice(self) -> bool:
+        """Modal explanation shown when the free sources are switched on. True = the user accepts."""
+        dlg = ctk.CTkToplevel(self)
+        dlg.title("Free sources: what you are turning on")
+        self._apply_icon(dlg)
+        dlg.resizable(False, False)
+        dlg.transient(self)
+        w, h = 500, 560
+        self.update_idletasks()
+        x = self.winfo_rootx() + max(0, (self.winfo_width() - w) // 2)
+        y = self.winfo_rooty() + max(0, (self.winfo_height() - h) // 2)
+        dlg.geometry(f"{w}x{h}+{x}+{y}")
+        result = {"ok": False}
+        frame = ctk.CTkFrame(dlg, fg_color="transparent")
+        frame.pack(fill="both", expand=True, padx=18, pady=14)
+        ctk.CTkLabel(frame, text="Jamendo + Internet Archive", font=ctk.CTkFont(size=16, weight="bold")).pack(
+            anchor="w", pady=(0, 8))
+        ctk.CTkLabel(frame, text=self.FREE_NOTICE, justify="left", anchor="w", wraplength=450,
+                     font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x")
+        row = ctk.CTkFrame(frame, fg_color="transparent")
+        row.pack(pady=(16, 0))
+
+        def accept():
+            result["ok"] = True
+            dlg.destroy()
+
+        ctk.CTkButton(row, text="I understand, turn on", width=170, fg_color=C_ACCENT, hover_color=C_ACCENT_H,
+                      text_color=C_ON_ACCENT, command=accept).pack(side="left", padx=(0, 8))
+        ctk.CTkButton(row, text="Keep it off", width=110, fg_color=C_SURFACE, hover_color="#2a2a30",
+                      text_color=C_TEXT, command=dlg.destroy).pack(side="left")
+        self._grab(dlg)
+        dlg.focus_set()
+        self.wait_window(dlg)
+        return result["ok"]
+
+    def _job_extras(self) -> dict:
+        cfg = load_config()
+        q = cfg.get("quality") if cfg.get("quality") in self.QUALITIES else self.QUALITIES[0]
+        return {"quality": q, "free_hq": bool(cfg.get("free_sources", False)), "jamendo_id": (cfg.get("jamendo_id") or "").strip()}
+
+    QUALITIES = ("Best available (M4A)", "Standard (MP3)")
+
+    def _settings_extra(self, column):
+        """SEVBY HQ: audio quality and the optional free (Creative Commons) sources."""
+        cfg = load_config()
+        g = self._group(column, T("Audio quality"))
+        names = {T("Best available (M4A)"): self.QUALITIES[0], T("Standard (MP3)"): self.QUALITIES[1]}
+        cur = cfg.get("quality") if cfg.get("quality") in self.QUALITIES else self.QUALITIES[0]
+        r = self._srow(g, T("Audio quality"), T("Best keeps YouTube's original audio (no re-encoding) as M4A; "
+                                                "Standard converts everything to MP3 (plays on any device)"))
+        qv = ctk.StringVar(value=next(k for k, v in names.items() if v == cur))
+        ctk.CTkSegmentedButton(g, values=list(names), variable=qv, command=lambda v: self._set_cfg("quality", names[v]),
+                               selected_color=C_SEG, selected_hover_color=C_SEG_H, text_color=C_TEXT,
+                               unselected_color=C_SURFACE2, unselected_hover_color=C_SURFACE3, height=30,
+                               corner_radius=15).pack(fill="x", padx=16, pady=(0, 10))
+        r = self._srow(g, T("Jamendo + Internet Archive first"),
+                       T("Creative Commons copies, lossless (FLAC) when found. Off by default"))
+        self.free_hq = ctk.BooleanVar(value=bool(cfg.get("free_sources", False)))
+
+        def toggled():
+            if self.free_hq.get():
+                try:
+                    ok = self.show_free_notice()
+                except Exception:
+                    ok = False
+                if not ok:
+                    self.free_hq.set(False)
+            self._set_cfg("free_sources", bool(self.free_hq.get()))
+        ctk.CTkSwitch(r, text="", variable=self.free_hq, command=toggled, progress_color=C_ACCENT, width=46).pack(side="right")
+        if not self.simple:
+            r = self._srow(g, T("Your own Jamendo Client ID (optional)"), T("From devportal.jamendo.com"))
+            self.jamendo_id = ctk.CTkEntry(g, placeholder_text="Client ID", height=34, corner_radius=10)
+            self.jamendo_id.pack(fill="x", padx=16, pady=(0, 12))
+            if cfg.get("jamendo_id"):
+                self.jamendo_id.insert(0, cfg["jamendo_id"])
+            self.jamendo_id.bind("<FocusOut>", lambda _e: self._set_cfg("jamendo_id", self.jamendo_id.get().strip()))
+
+
+    def _group(self, parent, title: str):
+        ctk.CTkLabel(parent, text=title.upper(), text_color=C_MUTED, anchor="w",
+                     font=ctk.CTkFont(size=12, weight="bold")).pack(fill="x", pady=(14, 8))
+        g = ctk.CTkFrame(parent, fg_color=C_SURFACE, corner_radius=16, border_width=1, border_color=C_BORDER)
+        g.pack(fill="x")
+        return g
+
+    def _srow(self, g, title: str, sub: str = "", kind: str | None = None):
+        r = ctk.CTkFrame(g, fg_color="transparent")
+        r.pack(fill="x", padx=16, pady=(10, 8))
+        if kind:
+            ctk.CTkLabel(r, text="", image=icon(kind, 18, C_MUTED)).pack(side="left", padx=(0, 10))
+        box = ctk.CTkFrame(r, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=title, anchor="w", text_color=C_TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        r._sub = ctk.CTkLabel(box, text=sub, anchor="w", text_color=C_MUTED, font=ctk.CTkFont(size=12),
+                              justify="left", wraplength=320)
+        if sub is not None:
+            r._sub.pack(fill="x")
+        return r
+
+    def _switch_row(self, g, title, sub, key, default, after=None):
+        r = self._srow(g, title, sub)
+        var = ctk.BooleanVar(value=bool(load_config().get(key, default)))
+
+        def changed():
+            self._set_cfg(key, bool(var.get()))
+            if after:
+                after()
+        ctk.CTkSwitch(r, text="", variable=var, command=changed, progress_color=C_ACCENT, width=46).pack(side="right")
+        return var
+
+    def _set_cfg(self, key, value):
         try:
-            cfg = load_config()
-            cfg["queue"] = [{k: v for k, v in j.items() if not k.startswith("_") and k != "quiet"}
-                            for j in self.queue]
-            save_config(cfg)
+            with _CONFIG_LOCK:
+                cfg = load_config()
+                if cfg.get(key) != value:
+                    cfg[key] = value
+                    save_config(cfg)
         except Exception:
             pass
 
-    def _on_close(self):
+    def _set_source(self, value):
+        self.source.set(value)
         self._save_prefs()
-        self.destroy()
+        self._update_folder_summary()
 
-    def _set_inputs(self, enabled: bool):
-        st = "normal" if enabled else "disabled"
-        for w in (self.songs_box, self.folder_entry):
-            w.configure(state=st)
-        for w in (self.load_btn, self.clear_songs_btn, self.add_btn, self.browse_btn, self.chosic_btn, self.apple_btn,
-                  self.free_chk, *self.source_radios, *self.quality_radios, *self.mode_radios):
-            w.configure(state=st)
-        self.jamendo_id.configure(state=st)
+    def _set_ui_mode(self, mode):
+        self._set_cfg("ui_mode", mode)
+        self.simple = mode == "simple"
+        if not self.running:
+            self._build()
 
-    # ---------------------------------------------------------------------------------------
-    # status line, update banner, About
+    def _set_theme(self, theme):
+        self._set_cfg("theme", theme)
+        ctk.set_appearance_mode(theme)
+        _ICONS.clear()
+        if not self.running:
+            self._build()
+
+    def choose_language(self, first_run: bool = False):
+        dlg = self._dialog("Language · " + T("Language") if language() != "en" else "Language", 460, 600)
+        cur = language()
+        sel = ctk.StringVar(value=cur)
+        lst = ctk.CTkScrollableFrame(dlg.body, fg_color=C_SURFACE, corner_radius=14)
+        lst.pack(fill="both", expand=True)
+        order = [l for l in LANGS if l[0] == cur] + [l for l in LANGS if l[0] != cur]
+        for code, own, eng in order:
+            row = ctk.CTkFrame(lst, fg_color="transparent")
+            row.pack(fill="x", padx=6, pady=1)
+            ctk.CTkRadioButton(row, text=own, variable=sel, value=code, fg_color=C_ACCENT, hover_color=C_ACCENT_H,
+                               font=ctk.CTkFont(size=14)).pack(side="left", padx=8, pady=6)
+            if own != eng:
+                ctk.CTkLabel(row, text=eng, text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(side="right", padx=10)
+
+        def ok():
+            code = sel.get()
+            dlg.destroy()
+            self._set_cfg("language", code)
+            if code != language():
+                set_language(code)
+                if self.running:
+                    self.toast_msg(T("The new language shows after the download finishes."))
+                    self._lang_pending = True
+                else:
+                    self._build()
+        pill_btn(dlg.foot, "OK", ok, "primary", width=120).pack(side="right")
+        if not first_run:
+            pill_btn(dlg.foot, T("Cancel"), dlg.destroy, "ghost", width=100).pack(side="right", padx=8)
+
+    # -- updates and tests ---------------------------------------------------------------------
+    def _refresh_app_row(self):
+        rel = self._app_release
+        if not hasattr(self, "app_sub"):
+            return
+        if rel:
+            self.app_sub.configure(text=T("{v} is available (you have {cur})", v=rel["version"], cur=VERSION),
+                                   text_color=C_ACCENT)
+            self.app_btn.configure(text=T("Update now"), command=self.open_app_update, state="normal")
+        else:
+            done = bool(load_config().get("app_check_time"))
+            self.app_sub.configure(text=f"{VERSION} · " + (T("up to date ✓") if done else T("not checked yet")),
+                                   text_color=C_MUTED)
+            self.app_btn.configure(text=T("Check"), command=self.check_app_update, state="normal")
+
+    def check_app_update(self):
+        self.app_btn.configure(state="disabled", text=T("Checking…"))
+
+        def work():
+            checked, rel = app_latest_release()
+
+            def done():
+                if checked:
+                    cfg = load_config()
+                    cfg["app_latest"] = rel or {}
+                    cfg["app_check_time"] = time.time()
+                    save_config(cfg)
+                    self._app_release = self._app_available(rel)
+                    if self._app_release:
+                        self._show_app_banner()
+                    self._refresh_app_row()
+                else:
+                    self.app_sub.configure(text=T("Couldn't reach GitHub. Check your internet connection."),
+                                           text_color=C_ERR)
+                    self.app_btn.configure(state="normal", text=T("Check"))
+            self.after(0, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def _refresh_yt_row(self):
+        if not hasattr(self, "yt_sub"):
+            return
+        cur, latest = ytdlp_version(), self._ytdlp_latest
+        if latest and ver_tuple(latest) > ver_tuple(cur):
+            self.yt_sub.configure(text=T("{v} is available (you have {cur})", v=latest, cur=cur), text_color=C_ACCENT)
+            self.yt_btn.configure(text=T("Update now"), command=self.update_ytdlp, state="normal")
+        else:
+            self.yt_sub.configure(text=cur + (" · " + T("checked daily") if latest else ""), text_color=C_MUTED)
+            self.yt_btn.configure(text=T("Check"), command=self.check_ytdlp, state="normal")
+
+    def check_ytdlp(self):
+        self.yt_btn.configure(state="disabled", text=T("Checking…"))
+
+        def work():
+            latest = ytdlp_latest_tag()
+
+            def done():
+                if latest:
+                    self._ytdlp_latest = latest
+                    cfg = load_config()
+                    cfg["yt_latest"], cfg["yt_check_time"] = latest, time.time()
+                    save_config(cfg)
+                    self._refresh_yt_row()
+                    if ver_tuple(latest) <= ver_tuple(ytdlp_version()):
+                        self.yt_sub.configure(text=ytdlp_version() + " · " + T("up to date ✓"))
+                else:
+                    self.yt_sub.configure(text=T("Couldn't reach GitHub. Check your internet connection."),
+                                          text_color=C_ERR)
+                    self.yt_btn.configure(state="normal", text=T("Check"))
+            self.after(0, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def update_ytdlp(self):
+        latest = self._ytdlp_latest
+        if not latest:
+            return
+        self.yt_btn.configure(state="disabled", text=T("Updating…"))
+        self.yt_sub.configure(text=T("Downloading the newest yt-dlp…"), text_color=C_MUTED)
+
+        def work():
+            ok, msg = download_ytdlp_update(latest)
+
+            def done():
+                if ok:
+                    self.yt_sub.configure(text=T("Updated to {v}. Restart SEVBY to use it.", v=latest), text_color=C_ACCENT)
+                    self.yt_btn.configure(state="normal", text=T("Restart now"), command=self.restart_app)
+                    for w in self.banner_box.winfo_children():
+                        if getattr(w, "_kind", "") == "yt":
+                            w.destroy()
+                else:
+                    self.yt_sub.configure(text=msg, text_color=C_ERR)
+                    self.yt_btn.configure(state="normal", text=T("Update now"))
+            self.after(0, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    def run_source_test(self):
+        self.test_btn.configure(state="disabled", text=T("Testing…"))
+        self.test_sub.configure(text=T("Testing…"), text_color=C_MUTED)
+
+        def work():
+            res = test_sources()
+
+            def done():
+                lines = [("✓ " if ok else "✗ ") + name + (f" – {T(detail)}" if not ok else "")
+                         for name, ok, detail in res]
+                bad = any(not ok for _, ok, _ in res)
+                self.test_sub.configure(text="\n".join(lines), text_color=C_ERR if bad else C_ACCENT)
+                self.test_btn.configure(state="normal", text=T("Test"))
+            self.after(0, done)
+        threading.Thread(target=work, daemon=True).start()
+
+    # =====================================================================================
+    # status line, banners
     def _init_status(self):
         self._set_status("Ready")
         threading.Thread(target=self._check_ytdlp_daily, daemon=True).start()
         threading.Thread(target=self._check_app_daily, daemon=True).start()
 
     def _set_status(self, text: str):
-        self.status_label.configure(text=f"{text} \u00b7 yt-dlp {ytdlp_version()}")
+        self._status_text = text
+        label = {"Ready": T("Ready"), "Working": T("Downloading"), "Paused": T("Paused"), "Stopped": T("Stopped")}.get(text, text)
+        try:
+            self.status_pill.configure(text="● " + label,
+                                       fg_color=C_ACCENT_DIM if text in ("Ready", "Working") else C_SURFACE3,
+                                       text_color=C_ACCENT if text in ("Ready", "Working") else C_MUTED)
+        except Exception:
+            pass
 
     def _check_ytdlp_daily(self):
         try:
@@ -3627,13 +5932,13 @@ class SevbyApp(_SevbyBase):
                     cfg["yt_latest"], cfg["yt_check_time"] = latest, now
                     save_config(cfg)
             self._ytdlp_latest = latest
+            self.after(0, self._refresh_yt_row)
             if latest and ver_tuple(latest) > ver_tuple(ytdlp_version()):
                 self.after(0, lambda: self._show_banner(latest))
         except Exception:
             pass
 
     def _check_app_daily(self, force: bool = False):
-        """Once a day, look for a newer SEVBY release on GitHub (remembers the answer)."""
         try:
             cfg = load_config()
             now = time.time()
@@ -3645,6 +5950,7 @@ class SevbyApp(_SevbyBase):
                     cfg["app_check_time"] = now
                     save_config(cfg)
             self._app_release = self._app_available(load_config().get("app_latest"))
+            self.after(0, self._refresh_app_row)
             if self._app_release:
                 self.after(0, self._show_app_banner)
         except Exception:
@@ -3656,502 +5962,84 @@ class SevbyApp(_SevbyBase):
             return rel
         return None
 
+    def _banner(self, kind: str, text: str, action: str, command):
+        for w in self.banner_box.winfo_children():
+            if getattr(w, "_kind", "") == kind:
+                w.destroy()
+        b = ctk.CTkFrame(self.banner_box, fg_color=C_ACCENT_DIM, corner_radius=14)
+        b._kind = kind
+        b.pack(fill="x", pady=(12, 0))
+        ctk.CTkLabel(b, text="✦  " + text, text_color=C_ACCENT, anchor="w",
+                     font=ctk.CTkFont(size=13, weight="bold")).pack(side="left", padx=16, pady=10)
+        pill_btn(b, T("Later"), b.destroy, "link", height=28, text_color=C_MUTED).pack(side="right", padx=(0, 8))
+        pill_btn(b, action, command, "link", height=28).pack(side="right")
+
     def _show_app_banner(self):
         rel = self._app_release
-        if not rel:
-            return
-        self.app_banner_label.configure(text=f"{APP_NAME} {rel['version']} is available")
-        if not self.app_banner.winfo_ismapped():
-            self.app_banner.pack(fill="x", padx=22, pady=(0, 6), after=self.status_label)
+        if rel:
+            self._banner("app", T("{app} {v} is ready", app=APP_NAME, v=rel["version"]), T("See what's new"),
+                         self.open_app_update)
+
+    def _show_banner(self, latest: str):
+        self._banner("yt", T("A newer downloader (yt-dlp {v}) is available", v=latest), T("Update now"),
+                     lambda: (self.show_page("settings"), self.update_ytdlp()))
 
     def open_app_update(self):
         rel = self._app_release
         if not rel:
             return
-        if self.running and not messagebox.askokcancel(
-                APP_NAME, "Your browser will download the new version. Updating means closing SEVBY, which "
-                          "stops a download in progress. Resume carries on afterwards. Continue?"):
-            return
-        link = rel.get("url") or rel.get("page") or ""
-        if not link.startswith(APP_REPO_URL + "/"):            # only this project's own GitHub pages
-            link = APP_REPO_URL + "/releases"
-        webbrowser.open(link)
+        dlg = self._dialog(f"{APP_NAME} {rel['version']}", 560, 460)
+        ctk.CTkLabel(dlg.body, text=T("You have {v}", v=VERSION), text_color=C_MUTED, anchor="w").pack(fill="x")
+        notes = ctk.CTkTextbox(dlg.body, fg_color=C_SURFACE, corner_radius=12, wrap="word")
+        notes.pack(fill="both", expand=True, pady=(8, 8))
+        notes.insert("1.0", (rel.get("notes") or "").strip()[:6000] or T("See the release page for what's new."))
+        notes.configure(state="disabled")
+        ctk.CTkLabel(dlg.body, text=T("Your folder, settings and lists are kept."), text_color=C_MUTED, anchor="w").pack(fill="x")
 
-    def _show_banner(self, latest: str):
-        self.banner_label.configure(text=f"A newer yt-dlp ({latest}) is available")
-        if not self.banner.winfo_ismapped():
-            self.banner.pack(fill="x", padx=22, pady=(0, 6), after=self.status_label)
+        bar = ctk.CTkProgressBar(dlg.body, height=6, progress_color=C_ACCENT, fg_color=C_SURFACE3)
+        msg = ctk.CTkLabel(dlg.body, text="", text_color=C_MUTED, anchor="w", wraplength=500, justify="left")
+        msg.pack(fill="x")
 
-    def show_about(self):
-        dlg = ctk.CTkToplevel(self)
-        dlg.title("About & updates")
-        self._apply_icon(dlg)
-        dlg.configure(fg_color=C_BG)
-        dlg.transient(self)
-        w, h = 520, 720
-        self.update_idletasks()
-        x = self.winfo_rootx() + max(0, (self.winfo_width() - w) // 2)
-        y = self.winfo_rooty() + 20
-        dlg.geometry(f"{w}x{h}+{x}+{y}")
-        body = ctk.CTkScrollableFrame(dlg, fg_color=C_BG)
-        body.pack(fill="both", expand=True)
+        def browser():
+            dlg.destroy()
+            link = rel.get("page") or ""
+            if not link.startswith(APP_REPO_URL + "/"):
+                link = APP_REPO_URL + "/releases"
+            webbrowser.open(link)
 
-        acard = ctk.CTkFrame(body, fg_color=C_SURFACE, corner_radius=10)
-        acard.pack(fill="x", padx=14, pady=(12, 0))
-        ctk.CTkLabel(acard, text=APP_NAME, font=ctk.CTkFont(size=15, weight="bold"),
-                     anchor="w").pack(fill="x", padx=14, pady=(12, 0))
-        ctk.CTkLabel(acard, text=f"Version {VERSION}", anchor="w").pack(fill="x", padx=14)
-        astatus = ctk.CTkLabel(acard, text="", anchor="w", text_color=C_MUTED)
-        astatus.pack(fill="x", padx=14)
-        abtn = ctk.CTkButton(acard, text="Check for app updates", height=40, fg_color=C_ACCENT,
-                             hover_color=C_ACCENT_H, text_color=C_ON_ACCENT)
-        abtn.pack(fill="x", padx=14, pady=(8, 6))
-        ctk.CTkLabel(acard, justify="left", anchor="w", wraplength=440, text_color=C_MUTED,
-                     font=ctk.CTkFont(size=11),
-                     text="New versions of SEVBY (fixes and features) come from the project's GitHub releases. "
-                          "Your browser downloads the new file; close SEVBY and run it instead. Your folder, "
-                          "settings and queue are kept.").pack(fill="x", padx=14, pady=(0, 12))
-
-        def refresh_app():
-            rel = self._app_release
-            if rel:
-                astatus.configure(text=f"Update available: {rel['version']}", text_color=C_ACCENT)
-                abtn.configure(text=f"Download {rel['version']}", command=self.open_app_update, state="normal")
-            else:
-                done_once = bool(load_config().get("app_check_time"))
-                astatus.configure(text="Up to date \u2713" if done_once else "", text_color=C_MUTED)
-                abtn.configure(text="Check for app updates", command=do_app_check, state="normal")
-
-        def do_app_check():
-            abtn.configure(state="disabled", text="Checking\u2026")
+        def go():
+            if self.running and not messagebox.askokcancel(
+                    APP_NAME, T("Updating closes SEVBY, which stops the download in progress. Resume carries on "
+                                "afterwards. Continue?")):
+                return
+            if not (can_self_update() and rel.get("sums")):
+                browser()
+                return
+            btn.configure(state="disabled", text=T("Downloading\u2026"))
+            bar.set(0)
+            bar.pack(fill="x", pady=(6, 0), before=msg)
 
             def work():
-                checked, rel = app_latest_release()
-                def done():
-                    if checked:
-                        cfg = load_config()
-                        cfg["app_latest"] = rel or {}
-                        cfg["app_check_time"] = time.time()
-                        save_config(cfg)
-                        self._app_release = self._app_available(rel)
-                        if self._app_release:
-                            self._show_app_banner()
-                        refresh_app()
-                    else:
-                        astatus.configure(text="Couldn't reach GitHub. Check your internet connection.",
-                                          text_color=C_ERR)
-                        abtn.configure(state="normal", text="Check for app updates")
-                self.after(0, done)
-            threading.Thread(target=work, daemon=True).start()
+                ok, err = install_app_update(rel, lambda f: self.after(0, lambda: bar.set(f)))
 
-        refresh_app()
-
-        card = ctk.CTkFrame(body, fg_color=C_SURFACE, corner_radius=10)
-        card.pack(fill="x", padx=14, pady=(8, 8))
-        ctk.CTkLabel(card, text="Downloader (yt-dlp)", font=ctk.CTkFont(size=15, weight="bold"),
-                     anchor="w").pack(fill="x", padx=14, pady=(12, 0))
-        ver = ctk.CTkLabel(card, text=f"Version {ytdlp_version()}", anchor="w")
-        ver.pack(fill="x", padx=14)
-        status = ctk.CTkLabel(card, text="", anchor="w", text_color=C_MUTED)
-        status.pack(fill="x", padx=14)
-        btn = ctk.CTkButton(card, text="Check for updates", height=40, fg_color=C_ACCENT,
-                            hover_color=C_ACCENT_H, text_color=C_ON_ACCENT)
-        btn.pack(fill="x", padx=14, pady=(8, 6))
-        ctk.CTkLabel(card, justify="left", anchor="w", wraplength=440, text_color=C_MUTED,
-                     font=ctk.CTkFont(size=11),
-                     text="YouTube changes often. If downloads suddenly start failing, update here first. "
-                          "SEVBY HQ also checks once a day and shows a message on the main screen when an "
-                          "update is out.").pack(fill="x", padx=14, pady=(0, 12))
-
-        state = {"latest": self._ytdlp_latest}
-
-        def refresh_status():
-            cur = ytdlp_version()
-            latest = state["latest"]
-            if latest and ver_tuple(latest) > ver_tuple(cur):
-                status.configure(text=f"Update available: {latest}", text_color=C_ACCENT)
-                btn.configure(text=f"Update to {latest}", command=do_update)
-            else:
-                status.configure(text="Up to date \u2713" if latest else "", text_color=C_MUTED)
-                btn.configure(text="Check for updates", command=do_check)
-
-        def do_check():
-            btn.configure(state="disabled", text="Checking\u2026")
-
-            def work():
-                latest = ytdlp_latest_tag()
-                def done():
-                    btn.configure(state="normal")
-                    if latest:
-                        state["latest"] = self._ytdlp_latest = latest
-                        cfg = load_config()
-                        cfg["yt_latest"], cfg["yt_check_time"] = latest, time.time()
-                        save_config(cfg)
-                    else:
-                        status.configure(text="Couldn't reach GitHub. Check your internet connection.",
-                                         text_color=C_ERR)
-                    refresh_status() if latest else btn.configure(text="Check for updates")
-                self.after(0, done)
-            threading.Thread(target=work, daemon=True).start()
-
-        def do_update():
-            latest = state["latest"]
-            btn.configure(state="disabled", text="Updating\u2026")
-            status.configure(text="Downloading the newest yt-dlp\u2026", text_color=C_MUTED)
-
-            def work():
-                ok, msg = download_ytdlp_update(latest)
                 def done():
                     if ok:
-                        status.configure(text=f"Updated to {latest}. Restart SEVBY HQ to use it.",
-                                         text_color=C_ACCENT)
-                        btn.configure(state="normal", text="Restart now", command=self.restart_app)
-                        self.banner.pack_forget()
+                        msg.configure(text=T("Installed. Restart SEVBY to use {v}.", v=rel["version"]),
+                                      text_color=C_ACCENT)
+                        btn.configure(state="normal", text=T("Restart now"), command=self.restart_app)
                     else:
-                        status.configure(text=msg, text_color=C_ERR)
-                        btn.configure(state="normal", text=f"Update to {latest}")
+                        msg.configure(text=T(err) + "  " + T("You can also download it from the website."),
+                                      text_color=C_ERR)
+                        btn.configure(state="normal", text=T("Open the website"), command=browser)
                 self.after(0, done)
             threading.Thread(target=work, daemon=True).start()
+        btn = pill_btn(dlg.foot, T("Update now") if can_self_update() and rel.get("sums") else T("Download update"),
+                       go, "primary")
+        btn.pack(side="right")
+        pill_btn(dlg.foot, T("Later"), dlg.destroy, "ghost").pack(side="right", padx=8)
 
-        refresh_status()
-
-        about = ctk.CTkFrame(body, fg_color=C_SURFACE, corner_radius=10)
-        about.pack(fill="x", padx=14, pady=8)
-        ctk.CTkLabel(about, text=f"About {APP_NAME} v{VERSION}", font=ctk.CTkFont(size=15, weight="bold"),
-                     anchor="w").pack(fill="x", padx=14, pady=(12, 4))
-        ctk.CTkLabel(
-            about, justify="left", anchor="w", wraplength=440, font=ctk.CTkFont(size=12),
-            text=("Turns a list of songs into tagged audio files on your own computer. It checks free "
-                  "Creative Commons sources for lossless files first, then Bandcamp, then YouTube.\n\n"
-                  "Built on yt-dlp, FFmpeg and customtkinter, which do the heavy lifting. Not affiliated "
-                  "with Bandcamp, YouTube, Spotify, Jamendo, the Internet Archive or Apple.\n\n"
-                  "Please support artists: if you like a song, buy it on Bandcamp.\n"
-                  "Only download music you have the right to download."),
-        ).pack(fill="x", padx=14)
-        row = ctk.CTkFrame(about, fg_color="transparent")
-        row.pack(fill="x", padx=14, pady=(8, 12))
-        ctk.CTkButton(row, text="Project page", width=110, fg_color=C_BG, hover_color="#2a2a30",
-                      text_color=C_TEXT,
-                      command=lambda: webbrowser.open("https://github.com/Obamna1234/sevby-hq")).pack(side="left")
-        ctk.CTkButton(row, text="Copy diagnostics", width=130, fg_color=C_BG, hover_color="#2a2a30",
-                      text_color=C_TEXT, command=lambda: self._copy_text(diagnostics_text())).pack(
-            side="left", padx=(8, 0))
-
-        adv_open = {"v": False}
-        adv = ctk.CTkFrame(body, fg_color=C_SURFACE, corner_radius=10)
-        adv.pack(fill="x", padx=14, pady=(8, 14))
-        adv_body = ctk.CTkFrame(adv, fg_color="transparent")
-        adv_btn = ctk.CTkButton(adv, text="\u25b8 Advanced", anchor="w", fg_color="transparent",
-                                hover_color="#2a2a30", text_color=C_TEXT, height=34)
-        adv_btn.pack(fill="x", padx=4, pady=2)
-
-        def toggle_adv():
-            adv_open["v"] = not adv_open["v"]
-            if adv_open["v"]:
-                adv_btn.configure(text="\u25be Advanced")
-                adv_body.pack(fill="x", padx=12, pady=(0, 10))
-            else:
-                adv_btn.configure(text="\u25b8 Advanced")
-                adv_body.pack_forget()
-        adv_btn.configure(command=toggle_adv)
-
-        engine = ctk.CTkTextbox(adv_body, height=130, fg_color=C_BG, font=ctk.CTkFont(family="Consolas", size=11))
-        engine.pack(fill="x")
-        engine.insert("1.0", diagnostics_text())
-        engine.configure(state="disabled")
-        net_out = ctk.CTkLabel(adv_body, text="", anchor="w", justify="left", text_color=C_MUTED,
-                               font=ctk.CTkFont(size=11), wraplength=440)
-        net_btn = ctk.CTkButton(adv_body, text="Network test", width=120, fg_color=C_BG, hover_color="#2a2a30",
-                                text_color=C_TEXT)
-        net_btn.pack(anchor="w", pady=(8, 0))
-        net_out.pack(fill="x")
-
-        def run_net():
-            net_btn.configure(state="disabled")
-            net_out.configure(text="Testing\u2026")
-
-            def work():
-                text = network_test_text()
-                self.after(0, lambda: (net_out.configure(text=text), net_btn.configure(state="normal")))
-            threading.Thread(target=work, daemon=True).start()
-        net_btn.configure(command=run_net)
-        use_ck = ctk.BooleanVar(value=bool(load_config().get("use_browser_cookies", False)))
-
-        def _set_cookies():
-            c = load_config()
-            c["use_browser_cookies"] = bool(use_ck.get())
-            save_config(c)
-        ctk.CTkSwitch(adv_body, text="When YouTube asks to sign in, retry with Chrome's sign-in (your Google account)",
-                      variable=use_ck, progress_color=C_ACCENT, command=_set_cookies).pack(anchor="w", pady=(10, 0))
-        blocked = ctk.BooleanVar(value=DEBUG["bc_blocked"])
-        ctk.CTkSwitch(adv_body, text="Pretend Bandcamp is blocked (to test the YouTube fallback)",
-                      variable=blocked, progress_color=C_ACCENT,
-                      command=lambda: DEBUG.__setitem__("bc_blocked", bool(blocked.get()))).pack(
-            anchor="w", pady=(10, 0))
-
-    def _copy_text(self, text: str):
-        try:
-            self.clipboard_clear()
-            self.clipboard_append(text)
-        except Exception:
-            pass
-
-    def restart_app(self):
-        try:
-            if getattr(sys, "frozen", False):
-                subprocess.Popen([sys.executable])
-            else:
-                subprocess.Popen([sys.executable] + sys.argv)
-        except Exception:
-            return
-        self._on_close()
-
-    # ---------------------------------------------------------------------------------------
-    # log: header bar, song list, details
-    def _apply_log_open(self):
-        self.log_head.configure(text=("\u25be " if self.log_open else "\u25b8 ") + self._log_header)
-        if self.log_open:
-            self.log_body.pack(fill="x", padx=4, pady=(0, 2))
-            self._show_view()
-        else:
-            self.log_body.pack_forget()
-
-    def _toggle_log(self):
-        self.log_open = not self.log_open
-        self._apply_log_open()
-        self._save_prefs()
-
-    def _set_log_header(self, text: str):
-        def _():
-            self._log_header = text
-            self.log_head.configure(text=("\u25be " if self.log_open else "\u25b8 ") + text)
-        self.after(0, _)
-
-    def _show_view(self):
-        self.songs_view.pack_forget()
-        self.details_box.pack_forget()
-        (self.details_box if self.show_details else self.songs_view).pack(fill="x", padx=8, pady=(0, 4),
-                                                                         before=self.log_body.winfo_children()[-1])
-        self.details_btn.configure(text="Song list" if self.show_details else "Details")
-
-    def _toggle_details(self):
-        self.show_details = not self.show_details
-        self._show_view()
-
-    def copy_log(self):
-        try:
-            songs = self.songs_view.get("1.0", "end").strip()
-            details = self.details_box.get("1.0", "end").strip()
-            self._copy_text(f"{self._log_header}\n\n{songs}\n\n--- Details ---\n{details}\n")
-        except Exception:
-            pass
-
-    @staticmethod
-    def _at_bottom(box) -> bool:
-        try:
-            return box.yview()[1] >= 0.995
-        except Exception:
-            return True
-
-    def log(self, msg: str):
-        """Technical log: file + the 'Details' view."""
-        try:
-            with open(LOG_PATH, "a", encoding="utf-8") as f:
-                f.write(msg + "\n")
-        except OSError:
-            pass
-
-        def _():
-            box = self.details_box
-            was = self._at_bottom(box)
-            box.configure(state="normal")
-            box.insert("end", msg + "\n")
-            try:
-                if int(box.index("end-1c").split(".")[0]) > 3000:
-                    box.delete("1.0", "1000.0")
-            except Exception:
-                pass
-            if was:
-                box.see("end")
-            box.configure(state="disabled")
-        self.after(0, _)
-
-    def _sv(self, fn):
-        """Edit the song list (state juggling + auto-scroll only if the reader was at the bottom)."""
-        box = self.songs_view
-        was = self._at_bottom(box)
-        box.configure(state="normal")
-        try:
-            fn(box._textbox)
-        finally:
-            if was:
-                box.see("end")
-            box.configure(state="disabled")
-
-    def sv_clear(self):
-        self._cur_start = None
-        self._sv(lambda t: t.delete("1.0", "end"))
-
-    def sv_heading(self, text: str):
-        self.after(0, lambda: self._sv(lambda t: t.insert("end", text + "\n", "head")))
-
-    def sv_summary(self, text: str):
-        self.after(0, lambda: self._sv(lambda t: t.insert("end", text + "\n", "sum")))
-
-    def sv_now(self, i: int, n: int, song: str):
-        def _():
-            self._cur_song = song
-            self._cur_step = "Starting\u2026"
-            self._render_now()
-            self.prog_song.configure(text=f"{i} / {n} \u00b7 {song}")
-            self.prog_pct.configure(text=f"{int(100 * (i - 1) / max(1, n))}%")
-            self.progress.set((i - 1) / max(1, n))
-            self.prog_step.configure(text="Starting\u2026")
-            self._set_log_header(f"Log \u00b7 {i} / {n}" + (f" (list {self._list_i}/{self._list_n})" if self._list_n > 1 else ""))
-        self.after(0, _)
-
-    def _render_now(self):
-        def f(t):
-            if self._cur_start:
-                t.delete(self._cur_start, "end-1c")
-            self._cur_start = t.index("end-1c")
-            t.insert("end", "NOW  ", "now")
-            t.insert("end", self._cur_song + "\n")
-            t.insert("end", "    " + self._cur_step + "\n", "note")
-        self._sv(f)
-
-    def sv_step(self, text: str):
-        def _():
-            self._cur_step = text
-            self.prog_step.configure(text=text)
-            if self._cur_start:
-                self._render_now()
-        self.after(0, _)
-
-    def sv_result(self, i: int, n: int, song: str, res: dict):
-        status = res.get("status")
-        mark, tag, ntag = {"ok": ("\u2713", "ok", "note"), "skip": ("\u2713", "skip", "note"),
-                           "dup": ("\u2713", "skip", "note"), "fail": ("\u2717", "fail", "noterr")}[status]
-
-        def f(t):
-            if self._cur_start:
-                t.delete(self._cur_start, "end-1c")
-            t.insert("end", mark + " ", tag)
-            t.insert("end", song + "\n", "skip" if status in ("skip", "dup") else None)
-            t.insert("end", "    " + (res.get("note") or "") + "\n", ntag)
-            try:
-                if int(t.index("end-1c").split(".")[0]) > 6000:
-                    t.delete("1.0", "2000.0")
-            except Exception:
-                pass
-            self._cur_start = None
-
-        def _():
-            self._sv(f)
-            self.progress.set(i / max(1, n))
-            self.prog_pct.configure(text=f"{int(100 * i / max(1, n))}%")
-        self.after(0, _)
-
-    # ---------------------------------------------------------------------------------------
-    def browse_folder(self):
-        path = filedialog.askdirectory()
-        if path:
-            self.folder_entry.delete(0, "end")
-            self.folder_entry.insert(0, path)
-            self._save_prefs()
-
-    def open_chosic(self):
-        """Open Chosic playlist exporter in the default browser."""
-        webbrowser.open("https://www.chosic.com/spotify-playlist-exporter/")
-        self.log(
-            "Opened the Chosic website in your browser (it only works with PUBLIC Spotify playlists).\n"
-            "1) Paste your public Spotify playlist link there\n"
-            "2) Download / copy the song list as text\n"
-            "3) Switch to \u201cSong list / .txt file\u201d in SEVBY and paste it, or click Import (.txt or .csv)"
-        )
-
-    def open_apple_dialog(self):
-        """Paste a shared Apple Music playlist link; the songs are read from the public page (no sign-in)."""
-        old = getattr(self, "_apple_dlg", None)
-        try:
-            if old is not None and old.winfo_exists():
-                old.deiconify()
-                old.lift()
-                old.focus_force()
-                return
-        except Exception:
-            pass
-        dlg = ctk.CTkToplevel(self)
-        self._apple_dlg = dlg
-        dlg.title("Apple Music playlist link")
-        self._apply_icon(dlg)
-        dlg.configure(fg_color=C_BG)
-        dlg.resizable(False, False)
-        dlg.transient(self)
-        w, h = 520, 330
-        self.update_idletasks()
-        x = self.winfo_rootx() + max(0, (self.winfo_width() - w) // 2)
-        y = self.winfo_rooty() + 80
-        dlg.geometry(f"{w}x{h}+{x}+{y}")
-        box = ctk.CTkFrame(dlg, fg_color=C_SURFACE, corner_radius=10)
-        box.pack(fill="both", expand=True, padx=14, pady=14)
-        ctk.CTkLabel(box, text="Apple Music playlist link", font=ctk.CTkFont(size=15, weight="bold"),
-                     anchor="w").pack(fill="x", padx=14, pady=(12, 2))
-        ctk.CTkLabel(box, justify="left", anchor="w", wraplength=470, text_color=C_MUTED,
-                     font=ctk.CTkFont(size=12),
-                     text="In Apple Music open the playlist, tap Share, then Copy Link, and paste it here. "
-                          "No sign-in needed. It only works for playlists anyone can open (not private ones). "
-                          "If it doesn't work, use File > Library > Export Playlist on a Mac, or a converter "
-                          "such as TuneMyMusic (see the README).").pack(fill="x", padx=14, pady=(0, 8))
-        entry = ctk.CTkEntry(box, placeholder_text="https://music.apple.com/.../playlist/...")
-        entry.pack(fill="x", padx=14, pady=4)
-        try:
-            clip = self.clipboard_get().strip()
-            if "music.apple.com" in clip:
-                entry.insert(0, clip)
-        except Exception:
-            pass
-        status = ctk.CTkLabel(box, text="", anchor="w", justify="left", wraplength=470, text_color=C_MUTED)
-        status.pack(fill="x", padx=14, pady=(4, 0))
-        go = ctk.CTkButton(box, text="Get songs", height=38, fg_color=C_ACCENT, hover_color=C_ACCENT_H,
-                           text_color=C_ON_ACCENT)
-        go.pack(fill="x", padx=14, pady=(8, 12))
-
-        def done(name, songs, err):
-            if err:
-                status.configure(text=err, text_color=C_ERR)
-                go.configure(state="normal", text="Get songs")
-                return
-            self.songs_box.configure(state="normal")
-            self.songs_box.delete("1.0", "end")
-            self.songs_box.insert("1.0", "\n".join(songs))
-            self._loaded_name = name or "Apple Music playlist"
-            self.mode.set("txt")
-            self._switch_mode()
-            self.log(f"Loaded {len(songs)} songs from Apple Music: {name}")
-            dlg.destroy()
-
-        def work(url):
-            try:
-                name, songs = fetch_apple_playlist(url)
-                err = None
-            except ValueError as e:
-                name, songs, err = "", [], str(e)
-            except Exception as e:
-                name, songs, err = "", [], f"Something went wrong: {e}"
-            self.after(0, lambda: done(name, songs, err))
-
-        def click():
-            url = entry.get().strip()
-            if not url:
-                status.configure(text="Paste the link first.", text_color=C_ERR)
-                return
-            go.configure(state="disabled", text="Getting songs\u2026")
-            status.configure(text="", text_color=C_MUTED)
-            threading.Thread(target=work, args=(url,), daemon=True).start()
-        go.configure(command=click)
-        entry.bind("<Return>", lambda _e: click())
-        dlg.after(200, entry.focus_set)
+    def show_about(self):
+        self.show_page("settings")
 
     def _apply_icon(self, win):
         """Replace CustomTkinter's default blue icon with ours (window + taskbar)."""
@@ -4224,70 +6112,6 @@ class SevbyApp(_SevbyBase):
         x = max(0, (sw - width) // 2)
         y = max(0, (sh - height) // 2)
         self.geometry(f"{width}x{height}+{x}+{y}")
-
-    FREE_NOTICE = (
-        "What this does\n"
-        "SEVBY HQ looks for each song on Jamendo and the Internet Archive first. If it finds a matching copy "
-        "that is labelled Creative Commons, it downloads that file (often FLAC) instead of using Bandcamp or "
-        "YouTube. Album, year and cover art come from Apple's iTunes search when available.\n\n"
-        "Please read before turning it on\n"
-        "\u2022 Both sites let anyone upload music and choose its licence label, and nobody checks it. A song "
-        "labelled \u201cCreative Commons\u201d may not really be free to download, and a file can be a mislabelled "
-        "copy of a commercial song.\n"
-        "\u2022 SEVBY HQ cannot verify this for you. It only matches the title, artist and length. The log shows "
-        "where every file came from, with a link, so you can check it yourself.\n"
-        "\u2022 You are responsible for keeping only music you have the right to download. If you are unsure, "
-        "leave this off.\n"
-        "\u2022 Jamendo needs your own free Client ID. By using it you agree to Jamendo's API terms (which include "
-        "crediting Jamendo and the artists).\n"
-        "\u2022 Most songs will not be found there at all. They fall back to Bandcamp or YouTube as usual."
-    )
-
-    def show_free_notice(self) -> bool:
-        """Modal explanation shown when the free sources are switched on. True = the user accepts."""
-        dlg = ctk.CTkToplevel(self)
-        dlg.title("Free sources: what you are turning on")
-        self._apply_icon(dlg)
-        dlg.resizable(False, False)
-        dlg.transient(self)
-        w, h = 500, 560
-        self.update_idletasks()
-        x = self.winfo_rootx() + max(0, (self.winfo_width() - w) // 2)
-        y = self.winfo_rooty() + max(0, (self.winfo_height() - h) // 2)
-        dlg.geometry(f"{w}x{h}+{x}+{y}")
-        result = {"ok": False}
-        frame = ctk.CTkFrame(dlg, fg_color="transparent")
-        frame.pack(fill="both", expand=True, padx=18, pady=14)
-        ctk.CTkLabel(frame, text="Jamendo + Internet Archive", font=ctk.CTkFont(size=16, weight="bold")).pack(
-            anchor="w", pady=(0, 8))
-        ctk.CTkLabel(frame, text=self.FREE_NOTICE, justify="left", anchor="w", wraplength=450,
-                     font=ctk.CTkFont(size=12)).pack(anchor="w", fill="x")
-        row = ctk.CTkFrame(frame, fg_color="transparent")
-        row.pack(pady=(16, 0))
-
-        def accept():
-            result["ok"] = True
-            dlg.destroy()
-
-        ctk.CTkButton(row, text="I understand, turn on", width=170, fg_color=C_ACCENT, hover_color=C_ACCENT_H,
-                      text_color=C_ON_ACCENT, command=accept).pack(side="left", padx=(0, 8))
-        ctk.CTkButton(row, text="Keep it off", width=110, fg_color=C_SURFACE, hover_color="#2a2a30",
-                      text_color=C_TEXT, command=dlg.destroy).pack(side="left")
-        self._grab(dlg)
-        dlg.focus_set()
-        self.wait_window(dlg)
-        return result["ok"]
-
-    def _on_free_toggle(self):
-        """Ticking the box shows the notice first; if it is not accepted the box is cleared again."""
-        if self.free_hq.get():
-            try:
-                accepted = self.show_free_notice()
-            except Exception:
-                accepted = False
-            if not accepted:
-                self.free_hq.set(False)
-        self._save_prefs()
 
     def show_client_id_help(self):
         """Centered help dialog over the main window."""
@@ -4374,103 +6198,183 @@ class SevbyApp(_SevbyBase):
                 except Exception:
                     pass
 
-    def load_txt(self):
-        # Windows needs separate patterns so .txt files actually appear
-        path = filedialog.askopenfilename(
-            title="Select song list",
-            filetypes=[
-                ("Song lists", "*.txt *.csv *.m3u *.m3u8"),
-                ("Text files", "*.txt"),
-                ("CSV files", "*.csv"),
-                ("Playlists", "*.m3u *.m3u8"),
-                ("All files", "*.*"),
-            ],
-        )
-        if not path:
+    def _copy_text(self, text: str):
+        try:
+            self.clipboard_clear()
+            self.clipboard_append(text)
+        except Exception:
+            pass
+
+    def restart_app(self):
+        try:
+            if getattr(sys, "frozen", False):
+                subprocess.Popen([sys.executable])
+            else:
+                subprocess.Popen([sys.executable] + sys.argv)
+        except Exception:
             return
-        self._load_song_file(path)
+        self._on_close()
+
+    # =====================================================================================
+    # prefs, keys, drag & drop
+    def _save_prefs(self):
+        try:
+            cfg = load_config()
+            cfg["source"] = self.source.get()
+            if self.folder and os.path.isdir(self.folder):
+                cfg["last_folder"] = self.folder
+            save_config(cfg)
+        except Exception:
+            pass
+
+    def _save_queue(self):
+        try:
+            cfg = load_config()
+            cfg["queue"] = [{k: v for k, v in j.items() if not k.startswith("_") and k not in ("quiet", "secret")}
+                            for j in self.queue]
+            save_config(cfg)
+        except Exception:
+            pass
+
+    def _on_close(self):
+        self.preview.stop()
+        self._save_prefs()
+        self.destroy()
+
+    def _set_inputs(self, enabled: bool):
+        for w in (self.card_paste, self.card_link, self.card_file):
+            w.set_enabled(enabled)
+        st = "normal" if enabled else "disabled"
+        for w in (self.clear_songs_btn, self.add_btn, self.edit_btn, getattr(self, "browse_btn", None)):
+            try:
+                w.configure(state=st)
+            except Exception:
+                pass
+
+    def _bind_keys(self):
+        def focus_is_text():
+            try:
+                w = self.focus_get()
+            except Exception:
+                return False
+            return isinstance(w, (tk.Entry, tk.Text))
+
+        def paste(_e=None):
+            if focus_is_text() or self.running:
+                return None
+            try:
+                clip = self.clipboard_get()
+            except Exception:
+                return "break"
+            if link_kind(clip.strip()):
+                self.open_link_dialog(clip.strip())
+            else:
+                n = self.add_lines(parse_song_lines(clip))
+                self.show_page("home")
+                self.toast_msg(T("{n} songs added", n=n) if n != 1 else T("1 song added"))
+            return "break"
+        self.bind_all("<Control-v>", paste, add="+")
+        self.bind_all("<Command-v>", paste, add="+")
+        self.bind_all("<Control-Return>", lambda _e: (None if self.running else self.start()), add="+")
+        self.bind_all("<Escape>", lambda _e: (self.stop() if self.running else None), add="+")
+        self.bind_all("<Control-f>", lambda _e: self.show_page("search"), add="+")
+
+    def browse_folder(self):
+        path = filedialog.askdirectory(initialdir=self.folder or None)
+        if path:
+            self.folder = path
+            self._tree_index.clear()
+            self._line_info.clear()
+            try:
+                self.folder_label.configure(text=path)
+            except Exception:
+                pass
+            self._save_prefs()
+            self._update_folder_summary()
+            self._refresh_list()
+
+    def open_chosic(self):
+        webbrowser.open("https://www.chosic.com/spotify-playlist-exporter/")
+        self.toast_msg(T("Chosic opened in your browser. Export the playlist, then use Import file here."), ms=8000)
+
+    def open_apple_dialog(self):
+        self.open_link_dialog()
+
+    def load_txt(self):
+        if self.running:
+            return
+        path = filedialog.askopenfilename(
+            title=T("Import file"),
+            filetypes=[(T("Song lists"), "*.txt *.csv *.tsv *.m3u *.m3u8"), (T("All files"), "*.*")])
+        if path:
+            self._load_song_file(path)
 
     def _load_song_file(self, path: str):
         try:
-            # tkdnd sometimes wraps paths in {braces}
             path = path.strip().strip("{}")
             songs = load_songs_from_file(path)
-            self.songs_box.delete("1.0", "end")
-            self.songs_box.insert("1.0", "\n".join(songs))
-            self._loaded_name = Path(path).stem
-            self.mode.set("txt")
-            self._switch_mode()
+            n = self.add_lines(songs, Path(path).stem)
+            self.show_page("home")
+            self.toast_msg(T("{n} songs added from {name}", n=n, name=Path(path).name))
             self.log(f"Loaded {len(songs)} songs from:\n  {path}")
         except Exception as e:
-            messagebox.showerror("Error", f"Could not read file:\n{e}")
+            messagebox.showerror(APP_NAME, T("Could not read the file:") + f"\n{e}")
 
     def _setup_drag_drop(self):
         if not _HAS_DND:
             return
 
-        def on_file_drop(event):
-            data = event.data.strip()
-            # May be one or more paths
+        def on_drop(event):
+            data = (event.data or "").strip()
             if data.startswith("{") and data.endswith("}"):
                 data = data[1:-1]
-            path = data.split("} {")[0].strip().strip("{}")
-            lower = path.lower()
-            if lower.endswith((".txt", ".csv", ".text")):
-                self._load_song_file(path)
-            elif "spotify.com" in lower or "spotify:" in lower:
-                self.mode.set("spotify")
-                self._switch_mode()
-                self.sp_url.delete(0, "end")
-                self.sp_url.insert(0, path)
-                self.log(f"Spotify link dropped:\n  {path}")
-            else:
-                self.log(f"Dropped item not recognized (need .txt or Spotify link):\n  {path}")
-
-        def on_text_drop(event):
-            text = (event.data or "").strip()
-            if "spotify.com" in text.lower() or text.lower().startswith("spotify:"):
-                self.mode.set("spotify")
-                self._switch_mode()
-                self.sp_url.delete(0, "end")
-                self.sp_url.insert(0, text.split()[0])
-                self.log("Spotify link dropped into SEVBY.")
-            elif text:
-                # Treat as pasted song lines
-                self.mode.set("txt")
-                self._switch_mode()
-                self.songs_box.delete("1.0", "end")
-                self.songs_box.insert("1.0", text)
-                n = len(parse_song_lines(text))
-                self.log(f"Dropped text with {n} song line(s).")
-
+            first = data.split("} {")[0].strip().strip("{}")
+            if link_kind(first):
+                self.open_link_dialog(first)
+            elif os.path.isfile(first) and first.lower().endswith((".txt", ".csv", ".tsv", ".m3u", ".m3u8", ".text")):
+                self._load_song_file(first)
+            elif data and not os.path.exists(first):
+                n = self.add_lines(parse_song_lines(data))
+                self.toast_msg(T("{n} songs added", n=n))
         try:
             self.drop_target_register(DND_FILES, DND_TEXT)
-            self.dnd_bind("<<Drop>>", on_file_drop)
-            # Also bind text drops where supported
-            self.dnd_bind("<<Drop:DND_Text>>", on_text_drop)
+            self.dnd_bind("<<Drop>>", on_drop)
         except Exception:
             pass
 
     def open_folder(self):
-        d = self.folder_entry.get().strip()
+        d = self.folder
         if not d or not os.path.isdir(d):
-            messagebox.showinfo("SEVBY", "Choose a save folder first.")
+            messagebox.showinfo(APP_NAME, T("Choose a save folder first (Settings)."))
             return
+        self._open_path(d)
+
+    def _open_path(self, p: str):
         try:
             if os.name == "nt":
-                os.startfile(d)  # type: ignore[attr-defined]
+                os.startfile(p)  # type: ignore[attr-defined]
             elif sys.platform == "darwin":
-                subprocess.Popen(["open", d])
+                subprocess.Popen(["open", "--", p])
             else:
-                subprocess.Popen(["xdg-open", d])
+                subprocess.Popen(["xdg-open", p])
         except Exception as e:
-            messagebox.showinfo("SEVBY", f"Could not open a file manager here ({e}).\n\nYour songs are in:\n{d}")
+            messagebox.showinfo(APP_NAME, f"{e}\n\n{p}")
+
+    def _reveal(self, p: str):
+        try:
+            if os.name == "nt":
+                subprocess.Popen(["explorer", "/select,", os.path.normpath(p)])
+            elif sys.platform == "darwin":
+                subprocess.Popen(["open", "-R", "--", p])
+            else:
+                subprocess.Popen(["xdg-open", os.path.dirname(p)])
+        except Exception:
+            pass
 
     def _beep(self):
         try:
             if os.name == "nt":
                 import winsound
-
                 winsound.MessageBeep(winsound.MB_ICONASTERISK)
             else:
                 self.bell()
@@ -4481,89 +6385,328 @@ class SevbyApp(_SevbyBase):
         webbrowser.open("https://developer.spotify.com/dashboard")
 
     def _need_client_id(self):
-        """No Client ID yet: send the user to Spotify and explain the next step."""
-        self.log(
-            "Spotify needs a Client ID (one-time setup; Spotify requires Premium to create one).\n"
-            "No Premium? Use Chosic to export a .txt and choose Song list mode instead.\n"
-            "Opening the Spotify Developer dashboard\u2026\n"
-            "Log in \u2192 Create app \u2192 Redirect URI  http://127.0.0.1:8888  \u2192 Settings \u2192 copy the Client ID.\n"
-            "Then come back and press Start \u2014 SEVBY will paste it from your clipboard."
-        )
-        self.open_spotify_dashboard()
-        self.client_id.focus_set()
-        self.show_client_id_help()
+        self.spotify_setup()
 
     def _checkpoint(self) -> bool:
-        """Hold while paused; return True if the user pressed Stop."""
         while PAUSE_EVENT.is_set() and not STOP_EVENT.is_set():
             time.sleep(0.2)
         return STOP_EVENT.is_set()
-
 
     def _info_box(self, title: str, msg: str):
         self.after(0, lambda: messagebox.showinfo(title, msg))
 
     def set_progress(self, fraction: float, label: str = ""):
-        """Kept for the engine: the bar is driven per song now, so only the step text matters."""
         if label:
             self.after(0, lambda: self.prog_step.configure(text=label))
 
-    # ---------------------------------------------------------------------------------------
+    # =====================================================================================
+    # log + what the Queue page shows while running
+    def _toggle_details(self):
+        self.show_details = not self.show_details
+        if self.show_details:
+            self.done_frame.pack_forget()
+            self.details_box.pack(fill="both", expand=True, after=self.done_head)
+            self.details_btn.configure(text=T("Song list"))
+        else:
+            self.details_box.pack_forget()
+            self.done_frame.pack(fill="both", expand=True, after=self.done_head)
+            self.details_btn.configure(text=T("Details"))
+
+    def _set_log_header(self, text: str):
+        self._log_header = text
+
+    def copy_log(self):
+        try:
+            details = self.details_box.get("1.0", "end").strip()
+            lines = [f"{'OK' if r['status'] == 'ok' else 'SKIP' if r['status'] in ('skip', 'dup') else 'FAIL'}  "
+                     f"{r['song']}  – {r.get('note') or ''}" for r in reversed(self._done_rows)]
+            self._copy_text(f"{self._log_header}\n\n" + "\n".join(lines) + f"\n\n--- Details ---\n{details}\n")
+            self.toast_msg(T("Copied"))
+        except Exception:
+            pass
+
+    @staticmethod
+    def _at_bottom(box) -> bool:
+        try:
+            return box.yview()[1] >= 0.995
+        except Exception:
+            return True
+
+    def log(self, msg: str):
+        try:
+            with open(LOG_PATH, "a", encoding="utf-8") as f:
+                f.write(msg + "\n")
+        except OSError:
+            pass
+
+        def _():
+            try:
+                box = self.details_box
+                was = self._at_bottom(box)
+                box.configure(state="normal")
+                box.insert("end", msg + "\n")
+                if int(box.index("end-1c").split(".")[0]) > 3000:
+                    box.delete("1.0", "1000.0")
+                if was:
+                    box.see("end")
+                box.configure(state="disabled")
+            except Exception:
+                pass
+        self.after(0, _)
+
+    def sv_clear(self):
+        self._done_rows = []
+        for w in self.done_frame.winfo_children():
+            w.destroy()
+        self._done_empty()
+        for k in self.cnt_labels:
+            self.cnt_labels[k].configure(text="0")
+
+    def sv_heading(self, text: str):
+        self._cur_list = text
+
+    def sv_summary(self, text: str):
+        self.after(0, lambda: self.prog_step.configure(text=text))
+
+    def _now_cover(self, song: str):
+        for w in self.now_cover_box.winfo_children():
+            w.destroy()
+        artist, title = _split_query(song)
+        info = SONG_META.get(song) or {}
+        url = info.get("cover_url") or (self._line_info.get(song) or {}).get("cover", "")
+        Cover(self.now_cover_box, 76, title or song, url, self.covers).pack()
+
+    def sv_now(self, i: int, n: int, song: str):
+        def _():
+            artist, title = _split_query(song)
+            self._cur_song = song
+            self.prog_song.configure(text=title or song)
+            self.now_kicker.configure(text=(T("Now") + (f" · {artist}" if artist else "")).upper())
+            self.prog_step.configure(text=T("Starting…"))
+            self.prog_pct.configure(text=f"{int(100 * (i - 1) / max(1, n))}%")
+            self.progress.set((i - 1) / max(1, n))
+            extra = f" · {T('list {i} of {n}', i=self._list_i, n=self._list_n)}" if self._list_n > 1 else ""
+            self.q_pill.configure(text=f"{i} / {n}{extra}")
+            if not self.q_pill.winfo_ismapped():
+                self.q_pill.pack(side="right")
+            self._now_cover(song)
+        self.after(0, _)
+
+    def sv_step(self, text: str):
+        self.after(0, lambda: self.prog_step.configure(text=T(text)))
+
+    def sv_result(self, i: int, n: int, song: str, res: dict):
+        res = dict(res)
+        res["song"] = song
+
+        def _():
+            if not self._done_rows:
+                for w in self.done_frame.winfo_children():
+                    w.destroy()
+            self._done_rows.append(res)
+            self._done_row(res, first=True)
+            if len(self._done_rows) > self.MAX_DONE:
+                kids = self.done_frame.winfo_children()
+                for w in kids[self.MAX_DONE * 2:]:
+                    w.destroy()
+            self.progress.set(i / max(1, n))
+            self.prog_pct.configure(text=f"{int(100 * i / max(1, n))}%")
+            for k in ("ok", "skip", "fail"):
+                self.cnt_labels[k].configure(text=str(self._counts[k]))
+            if res.get("status") == "ok":
+                self._add_history(song, res)
+        self.after(0, _)
+
+    def _done_row(self, res: dict, first: bool = False):
+        song = res["song"]
+        artist, title = _split_query(song)
+        row = ctk.CTkFrame(self.done_frame, fg_color="transparent", height=54)
+        kids = self.done_frame.winfo_children()
+        if first and len(kids) > 1:
+            row.pack(fill="x", padx=6, before=kids[0])
+            sep = ctk.CTkFrame(self.done_frame, fg_color=C_BORDER, height=1)
+            sep.pack(fill="x", padx=14, after=row)
+        else:
+            row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        info = SONG_META.get(song) or {}
+        it = _ITUNES_CACHE.get((_alnum(artist), _alnum(title))) or {}
+        Cover(row, 38, title or song, info.get("cover_url") or it.get("cover_url") or
+              (self._line_info.get(song) or {}).get("cover", ""), self.covers).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=title or song, anchor="w", text_color=C_TEXT,
+                     font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        note = res.get("note") or ""
+        ctk.CTkLabel(box, text=" · ".join(x for x in (artist, note if res.get("status") != "ok" else
+                                                           re.sub(r"^(Bandcamp|YouTube|SoundCloud)( · )?", "", note)) if x),
+                     anchor="w", text_color=C_MUTED if res.get("status") != "fail" else C_ERR,
+                     font=ctk.CTkFont(size=12)).pack(fill="x")
+        st = res.get("status")
+        if st == "ok":
+            badge(row, res.get("source") or "YouTube").pack(side="right", padx=8)
+        elif st in ("skip", "dup"):
+            chip(row, T("Already had") if st == "skip" else T("Listed twice"), "muted").pack(side="right", padx=8)
+        else:
+            folder = res.get("folder") or self._last_out_dir()
+            pill_btn(row, T("Search"), lambda: self.search_for(song), "link", height=28).pack(side="right", padx=(0, 8))
+            pill_btn(row, T("Paste a link"), lambda: self.fix_with_link(song, folder), "link", height=28).pack(side="right")
+
+    def _last_out_dir(self) -> str:
+        for s, folder, _job in reversed(self._new_failed or self.failed_items):
+            return folder
+        return self.folder
+
+    def _failed_row(self, parent, song: str, folder: str):
+        artist, title = _split_query(song)
+        row = ctk.CTkFrame(parent, fg_color="transparent", height=54)
+        row.pack(fill="x", padx=6)
+        row.pack_propagate(False)
+        Cover(row, 38, title or song).pack(side="left", padx=(8, 12))
+        box = ctk.CTkFrame(row, fg_color="transparent")
+        box.pack(side="left", fill="x", expand=True)
+        ctk.CTkLabel(box, text=title or song, anchor="w", text_color=C_TEXT,
+                     font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(box, text=artist, anchor="w", text_color=C_MUTED, font=ctk.CTkFont(size=12)).pack(fill="x")
+        pill_btn(row, T("Search"), lambda: self.search_for(song), "link", height=28).pack(side="right", padx=(0, 8))
+        pill_btn(row, T("Paste a link"), lambda: self.fix_with_link(song, folder), "link", height=28).pack(side="right")
+
+    def fix_with_link(self, song: str, folder: str):
+        """Download one failed song from a YouTube / Bandcamp / SoundCloud link the user picked."""
+        if self.running:
+            self.toast_msg(T("Wait until the download finishes, or press Stop."))
+            return
+        dlg = self._dialog(T("Paste a link for this song"), 560, 300)
+        ctk.CTkLabel(dlg.body, text=song, anchor="w", text_color=C_TEXT, font=ctk.CTkFont(size=14, weight="bold")).pack(fill="x")
+        ctk.CTkLabel(dlg.body, text=T("A YouTube, Bandcamp or SoundCloud link to exactly this song. It is saved "
+                                      "with the same name and tags as a normal download."), text_color=C_MUTED,
+                     anchor="w", justify="left", wraplength=510).pack(fill="x", pady=(4, 8))
+        entry = ctk.CTkEntry(dlg.body, height=40, corner_radius=12, placeholder_text="https://www.youtube.com/watch?v=…")
+        entry.pack(fill="x")
+        try:
+            clip = self.clipboard_get().strip()
+            if link_source(clip):
+                entry.insert(0, clip)
+        except Exception:
+            pass
+        status = ctk.CTkLabel(dlg.body, text="", anchor="w", text_color=C_MUTED, wraplength=510, justify="left")
+        status.pack(fill="x", pady=(6, 0))
+        go = pill_btn(dlg.foot, T("Download"), None, "primary", icon_kind="download")
+        go.pack(side="right")
+        pill_btn(dlg.foot, T("Cancel"), dlg.destroy, "ghost").pack(side="right", padx=8)
+
+        def click():
+            url = entry.get().strip()
+            if not link_source(url):
+                status.configure(text=T("Only https links to YouTube, Bandcamp or SoundCloud."), text_color=C_ERR)
+                return
+            go.configure(state="disabled", text=T("Downloading…"))
+            status.configure(text=T("Downloading…"), text_color=C_MUTED)
+            STOP_EVENT.clear()
+
+            def work():
+                try:
+                    res = download_from_link(url, song, folder or self.folder, self.log)
+                    if res.get("status") == "ok" and res.get("path"):
+                        cfg = load_config()
+                        extras = {"lyrics": bool(cfg.get("lyrics", False)), "even": bool(cfg.get("even_volume", False)),
+                                  "layout": cfg.get("layout") or "flat"}
+                        res["path"] = self._after_song(res["path"], song, res, folder or self.folder, extras, {})
+                except Exception as e:
+                    res = {"status": "fail", "note": str(e)}
+
+                def done():
+                    if res.get("status") in ("ok", "skip"):
+                        self.failed_items = [f for f in self.failed_items if f[0] != song]
+                        if res.get("status") == "ok":
+                            self._add_history(song, res)
+                        try:
+                            dlg.destroy()
+                        except Exception:
+                            pass
+                        self.toast_msg(T("Saved: {song}", song=song))
+                        self._refresh_saved()
+                    else:
+                        status.configure(text=res.get("note") or T("Download failed"), text_color=C_ERR)
+                        go.configure(state="normal", text=T("Download"))
+                self.after(0, done)
+            threading.Thread(target=work, daemon=True).start()
+        go.configure(command=click)
+        entry.bind("<Return>", lambda _e: click())
+        dlg.after(150, entry.focus_set)
+
+    def export_failed(self):
+        items = self.failed_items or self._new_failed
+        if not items:
+            self.toast_msg(T("No failed songs."))
+            return
+        path = filedialog.asksaveasfilename(title=T("Save failed list (.txt)"), defaultextension=".txt",
+                                            initialfile="SEVBY failed songs.txt", filetypes=[("Text", "*.txt")])
+        if not path:
+            return
+        try:
+            with open(path, "w", encoding="utf-8") as f:
+                f.write(failed_text(items))
+            self.toast_msg(T("Saved {n} songs to {name}", n=len(items), name=os.path.basename(path)))
+        except OSError as e:
+            messagebox.showerror(APP_NAME, str(e))
+
+    def sv_stopped(self, song: str):
+        self.after(0, lambda: self.prog_step.configure(text=T("Stopped before it finished (not saved)")))
+
+    def sv_pause_mark(self, on: bool):
+        self.after(0, lambda: self.prog_step.configure(
+            text=T("Paused · the finished songs are saved. Press Resume to carry on.") if on else T("Resuming…")))
+
+    def sv_drop_now(self):
+        pass
+
+    # =====================================================================================
     # running
     def _job_from_screen(self, out_dir: str) -> dict | None:
-        mode = self.mode.get()
-        job = {
-            "mode": mode, "out_dir": out_dir, "source": self.source.get(), "quality": self.quality.get(),
-            "free_hq": bool(self.free_hq.get()), "jamendo_id": self.jamendo_id.get().strip(),
-            "raw": self.songs_box.get("1.0", "end") if mode == "txt" else "",
-            "url": self.sp_url.get().strip(), "cid": self.client_id.get().strip(),
-            "secret": self.client_secret.get().strip(), "songs": None,
-        }
-        return job
+        base = sanitize_filename(self._loaded_name).strip(". ") if self._loaded_name else ""
+        return {"mode": "txt", "out_dir": out_dir, "source": self.source.get(), **self._job_extras(),
+                "raw": "\n".join(self.items), "url": "", "cid": "",
+                "secret": "", "songs": None, "name": base or T("Your list"), "count": len(self.items)}
+
 
     def start(self):
         if self.running:
             self.stop()
             return
+        self.preview.stop()
         rj = getattr(self, "_resume_jobs", None)
         if rj and not self.queue:
-            same = all(j["mode"] != "txt" or j.get("raw", "").strip() == self.songs_box.get("1.0", "end").strip()
-                       for j in rj) if self.mode.get() == "txt" else True
+            same = all(j["mode"] != "txt" or j.get("raw", "").strip() == "\n".join(self.items).strip() for j in rj)
             if same and all(os.path.isdir(j["out_dir"]) for j in rj):
-                self._begin([dict(j) for j in rj])  # finished songs are skipped, so this carries on
+                self._begin([dict(j) for j in rj])
                 return
         self._resume_jobs = None
-        # songs still in the box while a queue is waiting: they go to the end of the queue first
-        if self.queue and self.mode.get() == "txt" and parse_song_lines(self.songs_box.get("1.0", "end")):
+        if not self.folder or not os.path.isdir(self.folder):
+            if not self.folder:
+                messagebox.showinfo(APP_NAME, T("First choose where your music will be saved."))
+                self.browse_folder()
+                if not self.folder:
+                    return
+            else:
+                messagebox.showerror(APP_NAME, T("The save folder no longer exists. Choose it again in Settings."))
+                return
+        if self.queue and self.items:
             self.add_to_queue()
         if self.queue:
             bad = [j for j in self.queue if not os.path.isdir(j["out_dir"])]
             if bad:
-                messagebox.showerror("Error", "A save folder in the queue no longer exists. Clear the queue "
-                                              "or choose the folder again.")
+                messagebox.showerror(APP_NAME, T("A save folder in the queue no longer exists. Clear the queue or "
+                                                 "choose the folder again."))
                 return
             self._save_prefs()
             self._begin(list(self.queue))
             return
-        out_dir = self.folder_entry.get().strip()
-        if not out_dir or not os.path.isdir(out_dir):
-            messagebox.showerror("Error", "Please choose a valid save folder.")
+        if not self.items:
+            messagebox.showinfo(APP_NAME, T("Add some songs first: paste a list, add a playlist link, import a "
+                                            "file or search."))
             return
-        if self.mode.get() == "txt" and not parse_song_lines(self.songs_box.get("1.0", "end")):
-            messagebox.showinfo(APP_NAME, "Paste or load some songs first.")
-            return
-        if self.mode.get() == "spotify" and not self.client_id.get().strip():
-            try:
-                clip = self.clipboard_get().strip()
-            except Exception:
-                clip = ""
-            if re.fullmatch(r"[0-9a-fA-F]{32}", clip):
-                self.client_id.insert(0, clip)
-                self.log("Pasted your Client ID from the clipboard.")
-            else:
-                self._need_client_id()
-                return
-        job = self._job_from_screen(out_dir)
+        job = self._job_from_screen(self.folder)
         self._save_prefs()
         self._begin([job])
 
@@ -4580,72 +6723,51 @@ class SevbyApp(_SevbyBase):
         self._list_n = len(jobs)
         self._list_i = 1
         self._counts = {"ok": 0, "skip": 0, "fail": 0}
-        self._new_failed: list[tuple[str, str, dict]] = []
+        self._new_failed = []
         STOP_EVENT.clear()
         PAUSE_EVENT.clear()
         self.retry_btn.pack_forget()
+        self.export_btn.pack_forget()
         self.sv_clear()
         self.details_box.configure(state="normal")
         self.details_box.delete("1.0", "end")
         self.details_box.configure(state="disabled")
         self._set_inputs(False)
-        self.start_btn.configure(text="Stop", fg_color=C_ERR_BG, hover_color="#a33a3a", text_color="white")
-        self.pause_btn.configure(state="normal", text="Pause")
-        self.prog_frame.pack(fill="x", padx=22, pady=(4, 6), before=self.log_card)
-        if self._list_n > 1:
-            self.list_heading.pack(fill="x", padx=12, pady=(10, 0), before=self.prog_frame.winfo_children()[1])
-        self.prog_song.configure(text="Starting\u2026")
+        self.pause_btn.configure(state="normal", text=T("Pause"), image=icon("pause", 14, C_TEXT))
+        self.stop_btn.configure(state="normal", text=T("Stop"))
+        if not self.now_card.winfo_ismapped():
+            self.now_card.pack(fill="x", pady=(16, 0), before=self.cnt_row)
+        self.q_title.configure(text=T("Downloading"))
+        self.prog_song.configure(text=T("Starting…"))
         self.prog_step.configure(text="")
         self.progress.set(0)
         self.prog_pct.configure(text="0%")
-        self._set_log_header("Log \u00b7 starting")
         self._set_status("Working")
         self._refresh_queue_ui()
+        self.show_page("queue")
         threading.Thread(target=self._worker, args=(jobs,), daemon=True).start()
 
-    # -- Queue ---------------------------------------------------------------------------------
     def add_to_queue(self):
-        """Snapshot what is on screen as one queue item, then clear the inputs for the next one."""
+        """Keep what is in 'Your list' as one queued list (with its own folder) and start a new list."""
         if self.running:
             return
-        out_dir = self.folder_entry.get().strip()
-        if not out_dir or not os.path.isdir(out_dir):
-            messagebox.showerror("Error", "Choose a save folder first \u2014 each queue item is saved "
-                                          "in its own folder inside it.")
+        if not self.folder or not os.path.isdir(self.folder):
+            messagebox.showerror(APP_NAME, T("Choose a save folder first (Settings)."))
             return
-        mode = self.mode.get()
-        job = self._job_from_screen(out_dir)
-        job.update(raw="", url="", cid="", secret="")
-        if mode == "txt":
-            raw = self.songs_box.get("1.0", "end")
-            songs = parse_song_lines(raw)
-            if not songs:
-                messagebox.showinfo(APP_NAME, "Paste or load some songs first.")
-                return
-            base = sanitize_filename(self._loaded_name).strip(". ") or f"Song list {len(self.queue) + 1}"
-            name, k = base, 2
-            while any(j.get("subfolder") == name for j in self.queue):
-                name, k = f"{base} ({k})", k + 1
-            job.update(raw=raw, name=name, count=len(songs), subfolder=name)
-            self.songs_box.delete("1.0", "end")
-            self._loaded_name = ""
-        else:
-            url = self.sp_url.get().strip()
-            cid = self.client_id.get().strip()
-            m = re.search(r"playlist[/:]([a-zA-Z0-9]+)", url)
-            if not m:
-                messagebox.showinfo(APP_NAME, "Paste a Spotify playlist link first.")
-                return
-            if not cid:
-                messagebox.showinfo(APP_NAME, "Enter your Spotify Client ID first.")
-                return
-            job.update(url=url, cid=cid, secret=self.client_secret.get().strip(),
-                       name=f"Spotify playlist \u2026{m.group(1)[:6]}", count=0, subfolder=True)
-            self.sp_url.delete(0, "end")
+        if not self.items:
+            messagebox.showinfo(APP_NAME, T("Your list is empty"))
+            return
+        job = self._job_from_screen(self.folder)
+        base = sanitize_filename(self._loaded_name).strip(". ") or f"{T('Song list')} {len(self.queue) + 1}"
+        name, k = base, 2
+        while any(j.get("subfolder") == name for j in self.queue):
+            name, k = f"{base} ({k})", k + 1
+        job.update(name=name, subfolder=name)
         self.queue.append(job)
+        self._set_items([], "")
         self._refresh_queue_ui()
         self._save_queue()
-        self._save_prefs()
+        self.toast_msg(T("Added to the queue: {name}", name=name), T("View"), lambda: self.show_page("queue"))
 
     def clear_queue(self):
         if self.running:
@@ -4661,46 +6783,15 @@ class SevbyApp(_SevbyBase):
         self._refresh_queue_ui()
         self._save_queue()
 
-    def _refresh_queue_ui(self):
-        n = len(self.queue)
-        for w in self.queue_rows.winfo_children():
-            w.destroy()
-        if n:
-            self.queue_title.configure(text=f"Queue ({n})")
-            for i, j in enumerate(self.queue, 1):
-                row = ctk.CTkFrame(self.queue_rows, fg_color="transparent")
-                row.pack(fill="x", pady=(0, 4))
-                cnt = f" \u00b7 {j['count']} song" + ("" if j["count"] == 1 else "s") if j.get("count") else ""
-                left = ctk.CTkFrame(row, fg_color="transparent")
-                left.pack(side="left", fill="x", expand=True)
-                ctk.CTkLabel(left, text=f"{i}. {j.get('name', 'List')}{cnt}", anchor="w").pack(fill="x")
-                sub = j.get("subfolder")
-                dest = os.path.join(j.get("out_dir", ""), sub) if isinstance(sub, str) and sub else j.get("out_dir", "")
-                if sub is True:
-                    dest = os.path.join(j.get("out_dir", ""), "(playlist name)")
-                ctk.CTkLabel(left, text="Saves to: " + dest.replace("\\", "/"), anchor="w", text_color=C_MUTED,
-                             font=ctk.CTkFont(size=11), wraplength=560, justify="left").pack(fill="x")
-                if not j.get("_running"):
-                    ctk.CTkButton(row, text="\u2715", width=26, height=22, fg_color="transparent",
-                                  hover_color="#2a2a30", text_color=C_MUTED,
-                                  command=lambda jj=j: self._queue_remove(jj)).pack(side="right")
-            if not self.queue_card.winfo_ismapped():
-                self.queue_card.pack(fill="x", padx=22, pady=(12, 0), before=self.folder_label)
-        else:
-            self.queue_card.pack_forget()
-        self.clear_btn.configure(state="disabled" if self.running else "normal")
-        if not self.running:
-            self.start_btn.configure(text=f"Start Download ({n} list{'' if n == 1 else 's'})" if n else
-                                     ("Resume" if getattr(self, "_resume_jobs", None) else "Start Download"))
-
-    # -- Retry ---------------------------------------------------------------------------------
     def _show_retry(self):
         n = len(self.failed_items)
         if n:
-            self.retry_btn.configure(text=f"Retry failed ({n})")
-            self.retry_btn.pack(side="left", padx=(8, 0))
+            self.retry_btn.configure(text=T("Retry failed ({n})", n=n))
+            self.retry_btn.pack(side="left")
+            self.export_btn.pack(side="left", padx=8)
         else:
             self.retry_btn.pack_forget()
+            self.export_btn.pack_forget()
 
     def retry_failed(self):
         if not self.failed_items or self.running:
@@ -4721,73 +6812,58 @@ class SevbyApp(_SevbyBase):
         self._begin(jobs)
 
     def _done_dialog(self, summary: str):
+        if not load_config().get("notify", True):
+            return
         self._beep()
-        if messagebox.askyesno(APP_NAME, summary + "\n\nOpen the folder?"):
+        try:
+            self.deiconify()
+            self.lift()
+        except Exception:
+            pass
+        if messagebox.askyesno(APP_NAME, summary + "\n\n" + T("Open the folder?")):
             self.open_folder()
 
     def stop(self):
-        """Abort the current download and end the run."""
         STOP_EVENT.set()
         PAUSE_EVENT.clear()
-        self.start_btn.configure(state="disabled", text="Stopping\u2026")
-        self.pause_btn.configure(state="disabled")
-        self.log("Stopping\u2026 (cancelling the current download)")
+        self.preview.stop()
+        try:
+            self.start_btn.configure(state="disabled", text=T("Stopping…"))
+            self.stop_btn.configure(state="disabled")
+            self.pause_btn.configure(state="disabled")
+        except Exception:
+            pass
+        self.log("Stopping… (cancelling the current download)")
 
     def toggle_pause(self):
-        """Pause before the next song / resume."""
         if PAUSE_EVENT.is_set():
             PAUSE_EVENT.clear()
-            self.pause_btn.configure(text="Pause")
+            self.pause_btn.configure(text=T("Pause"), image=icon("pause", 14, C_TEXT))
             self._set_status("Working")
             self.log("Resumed.")
         else:
             PAUSE_EVENT.set()
-            self.pause_btn.configure(text="Resume")
+            self.pause_btn.configure(text=T("Resume"), image=icon("play", 14, C_TEXT))
             self._set_status("Paused")
-            self.prog_step.configure(text="Paused \u00b7 tap Resume to carry on")
-            self._set_log_header("Log \u00b7 paused")
-            self.log("Pausing after the current song finishes\u2026")
-
-    def sv_stopped(self, song: str):
-        """The run was stopped while this song was in progress: say clearly that it was not saved."""
-        def f(t):
-            if self._cur_start:
-                t.delete(self._cur_start, "end-1c")
-            t.insert("end", "\u25a0 ", "skip")
-            t.insert("end", song + "\n", "skip")
-            t.insert("end", "    stopped before it finished (not saved)\n", "note")
-            self._cur_start = None
-        self.after(0, lambda: self._sv(f))
-
-    def sv_pause_mark(self, on: bool):
-        """A visible line while paused, so it's clear everything above is already finished and saved."""
-        def f(t):
-            if on:
-                self._pause_start = t.index("end-1c")
-                t.insert("end", "PAUSED \u00b7 the songs above are finished and saved. Press Resume to carry on.\n", "sum")
-            elif getattr(self, "_pause_start", None):
-                t.delete(self._pause_start, "end-1c")
-                self._pause_start = None
-        self.after(0, lambda: self._sv(f))
-
-    def sv_drop_now(self):
-        """Remove the unfinished 'current song' entry (used when the run is stopped mid-song)."""
-        def f(t):
-            if self._cur_start:
-                t.delete(self._cur_start, "end-1c")
-            self._cur_start = None
-        self.after(0, lambda: self._sv(f))
+            self.prog_step.configure(text=T("Pausing after this song…"))
+            self.log("Pausing after the current song finishes…")
 
     def _job_error(self, job: dict, msg: str):
         self.log(msg)
         first = msg.strip().splitlines()[0] if msg.strip() else "Couldn't start"
-        self.sv_summary("\u2717 " + first)
+        self.after(0, lambda: self.toast_msg("✗ " + first, ms=9000))
 
     def _run_job(self, job: dict):
         out_dir = job["out_dir"]
         source = job["source"]
+        cfg0 = load_config()
         opts = {"use_bc": source != "YouTube only", "use_yt": source != "Bandcamp only",
+                "use_sc": source != "Bandcamp only" and bool(job.get("soundcloud", cfg0.get("soundcloud", True))),
                 "free": bool(job.get("free_hq", False))}
+        extras = {"lyrics": bool(cfg0.get("lyrics", False)), "even": bool(cfg0.get("even_volume", False)),
+                  "layout": cfg0.get("layout") if cfg0.get("layout") in ("flat", "artist_album") else "flat",
+                  "m3u": bool(cfg0.get("m3u", True))}
+        list_paths: list[str] = []
         QUALITY["best"] = str(job.get("quality", "")).startswith("Best")
         QUALITY["free"] = opts["free"]
         QUALITY["jamendo_id"] = job.get("jamendo_id", "") or ""
@@ -4803,13 +6879,27 @@ class SevbyApp(_SevbyBase):
                     self._job_error(job, "No songs found. Paste a list or load a .txt file.")
                     return
                 self.log(f"Using {len(songs)} songs from list/file.")
+            elif job["mode"] == "apple":
+                self.log("Reading the Apple Music playlist\u2026")
+                try:
+                    nm, songs = fetch_apple_playlist(job["url"])
+                except Exception as e:
+                    self._job_error(job, f"Apple Music: {e}")
+                    return
+                if not songs:
+                    self._job_error(job, "No songs found on that Apple Music page.")
+                    return
+                job["count"] = len(songs)
+                self.log(f"Found {len(songs)} songs on Apple Music: {nm}")
             else:
-                url, cid, secret = job["url"], job["cid"], job.get("secret") or secret_get("client_secret")
-                if not url or "spotify" not in url.lower():
+                url = job["url"]
+                cid = job.get("cid") or self._client_id()
+                secret = job.get("secret") or secret_get("client_secret")
+                if not link_kind(url) == "spotify":
                     self._job_error(job, "Enter a valid Spotify playlist URL.")
                     return
                 if not cid:
-                    self._job_error(job, "Client ID required for Spotify links. Use Song list mode if you have none.")
+                    self._job_error(job, "Spotify links need a Client ID (Settings > Spotify playlists), or use Chosic.")
                     return
                 cfg = load_config()
                 cfg["client_id"] = cid
@@ -4821,7 +6911,7 @@ class SevbyApp(_SevbyBase):
                 if not token:
                     self._job_error(job, "Spotify login failed. Check the Client ID and that the Redirect URI in "
                                          "your Spotify app is exactly http://127.0.0.1:8888 - or export with Chosic "
-                                         "and use Song list mode.")
+                                         "and import the file.")
                     return
                 if job.get("subfolder") is True:  # queued playlist: folder named after it
                     try:
@@ -4847,6 +6937,8 @@ class SevbyApp(_SevbyBase):
                 os.makedirs(out_dir, exist_ok=True)
             self.log(f"Saving into: {out_dir}")
 
+            self.log("YouTube audio: " + ("Best available (original M4A kept, no re-encoding)."
+                                           if QUALITY["best"] else "Standard (converted to MP3)."))
             if not have_ytdlp():
                 self.log("yt-dlp is not installed, so only free sources can be used.")
             else:
@@ -4854,8 +6946,7 @@ class SevbyApp(_SevbyBase):
                 if age is not None and age > 90:
                     self.log(f"Heads-up: this copy of yt-dlp is {age} days old. If YouTube downloads fail, "
                              "open About & updates and update it.")
-            self.log("YouTube audio: " + ("Best available (original M4A kept, no re-encoding)."
-                                           if QUALITY["best"] else "Standard (converted to MP3)."))
+
 
             n = len(songs)
             name = job.get("name") or os.path.basename(out_dir) or "Songs"
@@ -4900,6 +6991,11 @@ class SevbyApp(_SevbyBase):
                     c["fail"] += 1
                     self._new_failed.append((song, out_dir, job))
                 self._counts[{"ok": "ok", "skip": "skip", "dup": "skip"}.get(st, "fail")] += 1
+                res["folder"] = out_dir
+                if st == "ok" and res.get("path") and not STOP_EVENT.is_set():
+                    res["path"] = self._after_song(res["path"], song, res, out_dir, extras, state)
+                if st in ("ok", "skip") and res.get("path") and res["path"] not in list_paths:
+                    list_paths.append(res["path"])
                 self.sv_result(i, n, song, res)
                 if res.get("note"):
                     self.log(f"  => {res['note']}")
@@ -4914,12 +7010,35 @@ class SevbyApp(_SevbyBase):
             self.log(f"Folder: {out_dir}")
             if QUALITY["best"] and not stopped:
                 write_hq_links(out_dir, self.log)
+            if extras["m3u"] and list_paths and not stopped:
+                m3u = write_m3u(out_dir, name, list_paths)
+                if m3u:
+                    self.log(f"Playlist file: {os.path.basename(m3u)}")
             if not stopped:
                 job["_summary"] = summary
                 self.sv_summary("Done \u00b7 " + summary.replace(" \u00b7 ", " \u00b7 "))
         except Exception as e:
             self.log(f"Unexpected error: {e}")
 
+
+    def _after_song(self, path: str, song: str, res: dict, out_dir: str, extras: dict, state: dict) -> str:
+        """Optional extras on a freshly downloaded song: lyrics, even volume, Artist / Album folders.
+        Each one is best-effort: if it fails, the song stays exactly as downloaded."""
+        try:
+            if extras.get("even") and path.lower().endswith(".mp3"):
+                self.sv_step("Evening out the volume\u2026")
+                normalize_loudness(path, self.log)
+            if extras.get("lyrics"):
+                self.sv_step("Looking for lyrics\u2026")
+                add_lyrics(path, song, self.log)
+            if extras.get("layout") == "artist_album":
+                new = move_into_layout(out_dir, path)
+                if new != path:
+                    state.setdefault("tree", {}).setdefault(out_dir, {})[os.path.basename(new).lower()] = new
+                    path = new
+        except Exception as e:
+            self.log(f"  (extra step skipped: {e})")
+        return path
 
     def _worker(self, jobs: list):
         """Run one job, or a whole queue - strictly one after the other."""
@@ -4954,40 +7073,46 @@ class SevbyApp(_SevbyBase):
         self.running = False
         self.run_mode = None
         c = self._counts
-        summary = f"{c['ok']} downloaded"
+        parts = [T("{n} downloaded", n=c["ok"])]
         if c["skip"]:
-            summary += f" \u00b7 {c['skip']} already there"
+            parts.append(T("{n} already there", n=c["skip"]))
         if c["fail"]:
-            summary += f" \u00b7 {c['fail']} failed"
+            parts.append(T("{n} failed", n=c["fail"]))
+        summary = " \u00b7 ".join(parts)
+        self._log_header = summary
         if stopped:
-            self._set_log_header(f"Log \u00b7 Stopped \u00b7 {summary}")
-            self.prog_step.configure(text="Stopped")
+            self.prog_step.configure(text=T("Stopped") + " \u00b7 " + summary)
             self._set_status("Stopped")
-            self.sv_summary("Stopped \u00b7 " + summary)
-            # a stopped run keeps the previous failed list
             if not self.queue:
                 self._resume_jobs = [{k: v for k, v in j.items() if not k.startswith("_")}
                                      for j in getattr(self, "_last_jobs", [])]
         else:
-            self._set_log_header(f"Log \u00b7 Done \u00b7 {summary}")
-            self.prog_step.configure(text="Done")
+            self.prog_song.configure(text=T("Done"))
+            self.now_kicker.configure(text=T("Finished").upper())
+            for w in self.now_cover_box.winfo_children():
+                w.destroy()
+            ctk.CTkLabel(self.now_cover_box, text="", image=icon("check", 34, C_ON_ACCENT), width=76, height=76,
+                         corner_radius=14, fg_color=C_ACCENT).pack()
+            self.prog_step.configure(text=summary)
             self.progress.set(1.0)
             self.prog_pct.configure(text="100%")
             self._set_status("Ready")
             self.failed_items = list(self._new_failed)
+        self.q_title.configure(text=T("Queue"))
+        self.q_pill.pack_forget()
+        self.pause_btn.configure(state="disabled", text=T("Pause"))
+        self.stop_btn.configure(state="disabled")
         self._show_retry()
-        self.start_btn.configure(state="normal", fg_color=C_ACCENT, hover_color=C_ACCENT_H, text_color=C_ON_ACCENT)
-        self.pause_btn.configure(state="disabled", text="Pause")
         self._set_inputs(True)
         self._refresh_queue_ui()
-        if stopped:
-            self.start_btn.configure(text="Resume" if not self.queue else
-                                     f"Resume ({len(self.queue)} list{'' if len(self.queue) == 1 else 's'})")
-        self.list_heading.pack_forget()
+        self._refresh_list()
+        if getattr(self, "_lang_pending", False):
+            self._lang_pending = False
+            self.after(200, self._build)
         if not stopped and (c["ok"] or c["skip"] or c["fail"]):
-            body = "Finished.\n" + summary.replace(" \u00b7 ", "\n")
+            body = T("Finished.") + "\n" + summary.replace(" \u00b7 ", "\n")
             if len(lines) > 1:
-                body = "Queue finished.\n\n" + "\n".join(lines)
+                body = T("Queue finished.") + "\n\n" + "\n".join(lines)
             self._done_dialog(body)
 
 
