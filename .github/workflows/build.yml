@@ -85,11 +85,23 @@ jobs:
 
       - name: Get Deno (YouTube's JavaScript engine for yt-dlp), checksum-checked
         shell: bash
+        env:
+          # Logged-in API calls: the anonymous GitHub API limit is shared by all macOS runners and often exhausted.
+          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python - <<'PY'
-          import hashlib, io, json, os, re, stat, sys, urllib.request, zipfile
+          import hashlib, io, json, os, re, stat, sys, time, urllib.request, zipfile
           def get(u):
-              return urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "SEVBY-CI"}), timeout=120).read()
+              headers = {"User-Agent": "SEVBY-CI"}
+              if u.startswith("https://api.github.com/") and os.environ.get("GH_API_TOKEN"):
+                  headers["Authorization"] = "Bearer " + os.environ["GH_API_TOKEN"]   # API only, never other hosts
+              for attempt in range(4):
+                  try:
+                      return urllib.request.urlopen(urllib.request.Request(u, headers=headers), timeout=120).read()
+                  except Exception as e:
+                      if attempt == 3:
+                          raise
+                      print(f"retrying {u} after: {e}"); time.sleep(30 * (attempt + 1))
           target = {"win32": "x86_64-pc-windows-msvc", "darwin": "x86_64-apple-darwin"}.get(sys.platform, "x86_64-unknown-linux-gnu")
           rel = json.loads(get("https://api.github.com/repos/denoland/deno/releases/latest"))
           name = f"deno-{target}.zip"
