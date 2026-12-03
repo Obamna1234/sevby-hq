@@ -122,6 +122,21 @@ jobs:
       - name: Build
         run: python build.py
 
+      - name: Check the built app (every bundled part loads, ffmpeg runs)
+        shell: bash
+        env:
+          SEVBY_SELFTEST_OUT: selftest.txt
+        run: |
+          code=0
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            powershell -Command "\$p = Start-Process dist\\SEVBY.exe -ArgumentList '--selftest' -Wait -PassThru; exit \$p.ExitCode" || code=$?
+          else
+            ./dist/SEVBY-HQ --selftest || code=$?
+          fi
+          cat selftest.txt || true
+          exit $code
+
+
       - uses: actions/upload-artifact@v4
         with:
           name: SEVBY-HQ-${{ runner.os }}

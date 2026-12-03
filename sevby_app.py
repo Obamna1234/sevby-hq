@@ -7116,6 +7116,32 @@ class SevbyApp(_SevbyBase):
             self._done_dialog(body)
 
 
+def _selftest() -> int:
+    """Packaging check used by the build workflow: every bundled part loads and ffmpeg runs (no window)."""
+    lines, ok = [], True
+    for name in ("miniaudio", "mutagen.id3", "PIL.Image", "yt_dlp", "keyring", "sevby_lang"):
+        try:
+            __import__(name)
+            lines.append(f"ok   {name}")
+        except Exception as e:
+            ok = False
+            lines.append(f"FAIL {name}: {e}")
+    r = _run_ff(["-version"])
+    good = r is not None and r.returncode == 0
+    ok = ok and good
+    lines.append(("ok   " if good else "FAIL ") + "ffmpeg")
+    out = os.environ.get("SEVBY_SELFTEST_OUT")
+    text = "\n".join(lines) + "\n"
+    if out:
+        with open(out, "w", encoding="utf-8") as f:
+            f.write(text)
+    else:
+        print(text)
+    return 0 if ok else 1
+
+
 if __name__ == "__main__":
+    if "--selftest" in sys.argv:
+        sys.exit(_selftest())
     app = SevbyApp()
     app.mainloop()
