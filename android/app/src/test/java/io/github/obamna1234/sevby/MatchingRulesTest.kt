@@ -292,6 +292,26 @@ class MatchingRulesTest {
         assertNull(Itunes.choose(lustre, "Lustre Blossom Live 2019"))
     }
 
+    @Test fun songTitleIsNotSplitIntoArtist() {
+        val hc = listOf(
+            AlbumInfo("Hotel California", "Eagles", "Hotel California", "1976", 1, 9, 390, ""),
+            AlbumInfo("California", "Hotel", "Somewhere", "2019", 1, 1, 200, ""),
+        )
+        assertNull(Itunes.choose(hc, "Hotel California"))
+        assertEquals("Hotel California", official("Hotel California", hc))
+    }
+
+    @Test fun longPunctuationIsFast() {
+        val t0 = System.currentTimeMillis()
+        Matching.titleMatch("Blossom" + ",".repeat(32000) + " Part 1", "Blossom" + ",".repeat(32000))
+        assertTrue(System.currentTimeMillis() - t0 < 500)
+    }
+
+    @Test fun fileNamesHaveNoLeadingDotsOrInvisibleMarks() {
+        assertEquals("And You Will Know Us - Song", SongList.safeFileName("...And You Will Know Us - Song"))
+        assertEquals("Song3pm.exe", SongList.safeFileName("Song\u202e3pm.exe"))
+    }
+
     @Test fun nothingOnItunesTitleCasesLowercaseOnly() {
         assertEquals("Kataklysm - Other Song", Matching.officialName("kataklysm - other song", null))
         assertEquals("kataklysm - Other song", Matching.officialName("kataklysm - Other song", null))

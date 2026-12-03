@@ -172,7 +172,7 @@ object Matching {
     private val PART1 = Regex("""[\s,:\-–—(\[]*\b(?:part|pt)\.?\s*(?:1|one|i)\s*[)\]]?\s*$""", RegexOption.IGNORE_CASE)
 
     fun part1Base(t: String): String {
-        val c = cleanTitle(t)
+        val c = cleanTitle(t.take(300))
         val b = c.replace(PART1, "").trim()
         return if (b.isNotEmpty() && b != c) b else ""
     }
@@ -186,7 +186,8 @@ object Matching {
         if (k.isNotEmpty() && titleKey(appleTitle) == k) return 2
         val base = titleKey(part1Base(appleTitle))
         if (base.isEmpty()) return 0
-        val typedBase = cleanTitle(typed).replace(PART1, "").trim().ifEmpty { typed }
+        val short = typed.take(300)
+        val typedBase = cleanTitle(short).replace(PART1, "").trim().ifEmpty { short }
         return if (base == titleKey(typedBase)) 1 else 0
     }
 

@@ -32,6 +32,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import unicodedata
 import uuid
 import threading
 import time
@@ -1077,6 +1078,8 @@ _WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
 def sanitize_filename(name: str) -> str:
     name = re.sub(r'[<>:"/\\|?*]', "", name)
     name = re.sub(r"[\x00-\x1f\x7f]", " ", name)          # control characters (Windows refuses them)
+    name = "".join(ch for ch in name if unicodedata.category(ch) != "Cf")  # invisible marks (e.g. right-to-left)
+    name = name.lstrip(". ")                                 # a leading dot hides the file on Linux / macOS
     name = re.sub(r"\s+", " ", name).strip()[:180]
     # Most systems allow 255 *bytes* per name; leave room for ".sevby-tmp.flac" / ".webm.part".
     while len(name.encode("utf-8", "surrogatepass")) > 200:
@@ -1908,8 +1911,11 @@ _NET_ERR_RE = re.compile(
 
 
 def _alnum(s: str) -> str:
-    """Letters and digits only, lower-case (so 'M.A.D.E.S' == 'mades')."""
-    return re.sub(r"[\W_]+", "", (s or "").lower())
+    """Letters and digits only, lower-case, no accents, '&' = 'and' (so 'M.A.D.E.S' == 'mades', 'Beyoncé' ==
+    'beyonce'). Same as Matching.norm on Android."""
+    s = unicodedata.normalize("NFKD", (s or "").replace("&", " and "))
+    s = "".join(ch for ch in s if not unicodedata.combining(ch))
+    return re.sub(r"[\W_]+", "", s.lower())
 
 
 def clean_title(t: str) -> str:
@@ -1949,7 +1955,7 @@ _PART1_RE = re.compile(r"[\s,:\-\u2013\u2014(\[]*\b(?:part|pt)\.?\s*(?:1|one|i)\
 
 
 def _part1_base(t: str) -> str:
-    c = clean_title(t)
+    c = clean_title((t or "")[:300])
     b = _PART1_RE.sub("", c).strip()
     return b if b and b != c else ""
 
@@ -1960,7 +1966,8 @@ def _title_match(apple_title: str, typed_title: str) -> int:
     if _title_eq(apple_title, typed_title):
         return 2
     base = _part1_base(apple_title)
-    if base and _title_eq(base, _PART1_RE.sub("", clean_title(typed_title)).strip() or typed_title):
+    typed = (typed_title or "")[:300]
+    if base and _title_eq(base, _PART1_RE.sub("", clean_title(typed)).strip() or typed):
         return 1
     return 0
 
@@ -2114,6 +2121,12 @@ def itunes_choose(results: list[dict], artist: str, title: str, line: str) -> di
     want_ver = version_set(title)
     wants_live = "live" in want_ver
     best, best_score = None, -999.0
+    if not typed_artists:
+        # 'Hotel California' is a song title, not artist 'Hotel' + 'California': if any result's title alone
+        # is the whole line, don't guess an artist.
+        whole = _title_key(line or title)
+        if any(_title_key(r.get("trackName", "")) == whole for r in results):
+            return None
     for i, r in enumerate(results):
         ra = _alnum(r.get("artistName", ""))
         if not ra:

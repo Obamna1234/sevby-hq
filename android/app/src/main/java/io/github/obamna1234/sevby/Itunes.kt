@@ -86,6 +86,8 @@ object Itunes {
             .map { Matching.norm(it) }.filter { it.isNotEmpty() }
         val wantVariants = VARIANTS.filter { Matching.words(Matching.cleanTitle(title)).contains(it) }.toSet()
 
+        // "Hotel California" is a song title, not artist "Hotel" + "California": don't guess an artist then.
+        if (typedArtists.isEmpty() && results.any { Matching.titleKey(it.title) == Matching.titleKey(song) }) return null
         data class Hit(val r: AlbumInfo, val level: Int, val artists: List<String>)
         return results.mapNotNull { r ->
             val gotArtist = Matching.norm(r.artist)
