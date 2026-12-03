@@ -35,7 +35,29 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk
 
+      # The ffmpeg download sites sometimes answer "429 Too Many Requests" (seen on macOS runners):
+      # try up to three times, a minute apart, before failing the build.
       - name: Get ffmpeg
+        id: ffmpeg1
+        continue-on-error: true
+        uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait before retrying ffmpeg
+        if: steps.ffmpeg1.outcome == 'failure'
+        run: sleep 60
+      - name: Get ffmpeg (retry 1)
+        id: ffmpeg2
+        if: steps.ffmpeg1.outcome == 'failure'
+        continue-on-error: true
+        uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Wait before the last ffmpeg try
+        if: steps.ffmpeg2.outcome == 'failure'
+        run: sleep 120
+      - name: Get ffmpeg (retry 2)
+        if: steps.ffmpeg2.outcome == 'failure'
         uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
