@@ -107,14 +107,18 @@ object AppInstaller {
         val pi = context.packageManager.packageInstaller
         val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL)
         if (Build.VERSION.SDK_INT >= 31) params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
-        val id = pi.createSession(params)
+        val id = try { pi.createSession(params) } catch (e: Exception) { apk.delete(); throw e }
+        try { commit(context, pi, id, apk) } catch (e: Exception) { runCatching { pi.abandonSession(id) }; throw e }
+        finally { apk.delete() }   // Android has its own copy (or the install failed): never leave it behind
+    }
+
+    private fun commit(context: Context, pi: PackageInstaller, id: Int, apk: File) {
         pi.openSession(id).use { s ->
             s.openWrite("sevby.apk", 0, apk.length()).use { out -> apk.inputStream().use { it.copyTo(out) }; s.fsync(out) }
             val flags = PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0)
             val intent = Intent(context, InstallResult::class.java)
             s.commit(PendingIntent.getBroadcast(context, 7, intent, flags).intentSender)
         }
-        apk.delete()   // Android has its own copy now
     }
 }
 

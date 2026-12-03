@@ -66,7 +66,7 @@ object AppUpdateData {
 
     /** Only this repo's release downloads over https are ever offered as an update. */
     fun isGitHubDownload(url: String): Boolean =
-        url.startsWith(RELEASE_DL) && ".." !in url && url.none { it.isWhitespace() }
+        url.startsWith(RELEASE_DL) && ".." !in url && url.none { it.isWhitespace() || it == '%' || it == '\\' }
 
     /**
      * True if version [a] is newer than [b]. Numbers compare as numbers ("0.10.0" > "0.9.2"), and a

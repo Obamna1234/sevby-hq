@@ -173,7 +173,8 @@ jobs:
           echo "Updating release $tag"
           # Keep SHA256SUMS.txt right: new lines for the rebuilt zips, the APK lines as they were.
           # If the release has a sums file, it must download - otherwise the APK lines would be lost.
-          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx 'SHA256SUMS.txt'; then
+          assets=$(gh release view "$tag" --json assets --jq '.assets[].name')   # fails the step if GitHub can't answer
+          if grep -qx 'SHA256SUMS.txt' <<< "$assets"; then
             gh release download "$tag" -p SHA256SUMS.txt -O old-sums.txt
           else
             : > old-sums.txt

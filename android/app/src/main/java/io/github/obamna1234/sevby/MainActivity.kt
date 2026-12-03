@@ -124,7 +124,8 @@ class MainActivity : AppCompatActivity() {
             settings.refreshApp()
         }
         if (!prefs.languageChosen) b.root.post { chooseLanguage(firstRun = true) }
-        handleShare(intent)
+        // Only a fresh share: not after Android restores the app, nor when it's reopened from Recents.
+        if (savedInstanceState == null && (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) handleShare(intent)
     }
 
     override fun onNewIntent(intent: Intent) {

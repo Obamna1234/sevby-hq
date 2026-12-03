@@ -6740,6 +6740,9 @@ class SevbyApp(_SevbyBase):
         self._begin([job])
 
     def _begin(self, jobs: list):
+        if getattr(self, "_link_busy", False):     # a pasted-link download is running: never run both at once
+            self.toast_msg(T("Wait until the download finishes, or press Stop."))
+            return
         try:
             LOG_PATH.write_text("", encoding="utf-8")
         except OSError:
@@ -6823,7 +6826,7 @@ class SevbyApp(_SevbyBase):
             self.export_btn.pack_forget()
 
     def retry_failed(self):
-        if not self.failed_items or self.running:
+        if not self.failed_items or self.running or getattr(self, "_link_busy", False):
             return
         groups: dict[str, list[str]] = {}
         base: dict[str, dict] = {}

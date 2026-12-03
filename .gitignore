@@ -6,3 +6,5 @@ dist/
 ffmpeg.exe
 ffmpeg
 .sevby_*
+*.orig
+*.rej

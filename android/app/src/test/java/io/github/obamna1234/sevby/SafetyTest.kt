@@ -47,6 +47,7 @@ class SafetyTest {
         assertTrue(AppUpdateData.isGitHubDownload(AppUpdateData.RELEASE_DL + "v0.10.3-beta/a.apk"))
         assertFalse(AppUpdateData.isGitHubDownload("https://github.com/someone-else/sevby/releases/download/v9/a.apk"))
         assertFalse(AppUpdateData.isGitHubDownload(AppUpdateData.RELEASE_DL + "../../../x/releases/download/a.apk"))
+        assertFalse(AppUpdateData.isGitHubDownload(AppUpdateData.RELEASE_DL + "%2e%2e/x/a.apk"))
         assertFalse(AppUpdateData.isGitHubDownload("javascript:alert(1)"))
     }
 }

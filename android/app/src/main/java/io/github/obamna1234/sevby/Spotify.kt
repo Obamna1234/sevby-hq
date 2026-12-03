@@ -69,7 +69,7 @@ object Spotify {
 
     /** Open the browser and wait (up to 3 minutes) for Spotify to send the user back with a code. */
     private suspend fun login(context: Context, clientId: String): String? =
-        runCatching { loginInner(context, clientId) }.getOrNull()
+        try { loginInner(context, clientId) } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { null }
 
     private suspend fun loginInner(context: Context, clientId: String): String? = withContext(Dispatchers.IO) {
         val verifier = b64(ByteArray(64).also { SecureRandom().nextBytes(it) })
@@ -92,6 +92,7 @@ object Spotify {
             if (!opened) return@withContext null
             val deadline = System.currentTimeMillis() + 180_000
             while (System.currentTimeMillis() < deadline) {
+                srv.soTimeout = (deadline - System.currentTimeMillis()).coerceIn(1L, 180_000L).toInt()
                 val sock = try { srv.accept() } catch (e: SocketTimeoutException) { return@withContext null }
                 // A browser may open an idle or broken connection (pre-connect, favicon): skip it, keep waiting.
                 val got = runCatching { sock.use { s ->
@@ -108,7 +109,8 @@ object Spotify {
                     s.getOutputStream().write(("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n" +
                         "Content-Length: ${bytes.size}\r\nConnection: close\r\n\r\n").toByteArray() + bytes)
                     if (params.containsKey("code") || params.containsKey("error")) {
-                        if (params["state"] != state || params["code"].isNullOrEmpty()) return@withContext null
+                        if (params["state"] != state) return@use   // not our login (another page): keep waiting
+                        if (params["code"].isNullOrEmpty()) return@withContext null
                         val tok = runCatching {
                             post(mapOf("grant_type" to "authorization_code", "code" to params["code"]!!, "redirect_uri" to REDIRECT,
                                 "client_id" to clientId, "code_verifier" to verifier))
