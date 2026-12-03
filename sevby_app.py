@@ -374,6 +374,8 @@ def _norm_fuzzy(data: dict) -> list[dict]:
             "band_name": r.get("band_name") or "",
             "album_name": r.get("album_name") or "",
             "url": r.get("url") or "",
+            "id": r.get("id"),
+            "band_id": r.get("band_id"),
         }
         for r in (data.get("results") or [])
     ]
@@ -394,6 +396,8 @@ def _norm_bcsearch(data) -> list[dict]:
                 "band_name": r.get("band_name") or "",
                 "album_name": r.get("album_name") or "",
                 "url": url,
+                "id": r.get("id"),
+                "band_id": r.get("band_id"),
             }
         )
     return out
