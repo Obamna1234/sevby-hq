@@ -36,8 +36,8 @@ object SoundCloudSet {
         val title = e.optString("title").trim()
         val uploader = e.optString("uploader").trim()
         val s = when {
-            artist.isNotEmpty() && track.isNotEmpty() -> "$artist - $track"
             " - " in title -> title                       // most uploads are already named "Artist - Title"
+            artist.isNotEmpty() && track.isNotEmpty() -> if (" - " in track) track else "$artist - $track"
             title.isNotEmpty() -> if (uploader.isNotEmpty()) "$uploader - $title" else title
             else -> return ""
         }

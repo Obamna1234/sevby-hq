@@ -1,7 +1,8 @@
 # Pinned to the versions the last working builds used; yt-dlp stays unpinned on purpose
 # (it must be the newest to keep YouTube / SoundCloud working).
 customtkinter==6.0.0
-yt-dlp[default]   # [default] adds yt-dlp-ejs (YouTube's JavaScript challenges)
+yt-dlp[default,curl-cffi]   # [default] adds yt-dlp-ejs (YouTube's JavaScript challenges); curl-cffi lets it
+                            # look like a real browser, which Bandcamp now requires (its "Client Challenge" page)
 tkinterdnd2==0.7.0
 keyring==25.7.0   # keeps Spotify logins in the system's password store
 mutagen==1.47.0   # lyrics in the files

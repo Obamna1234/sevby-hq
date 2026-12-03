@@ -1019,10 +1019,10 @@ def soundcloud_line(e: dict) -> str:
     track = str(e.get("track") or "").strip()
     title = str(e.get("title") or "").strip()
     uploader = str(e.get("uploader") or "").strip()
-    if artist and track:
-        line = f"{artist} - {track}"
-    elif " - " in title:
+    if " - " in title:
         line = title                      # most uploads are already named "Artist - Title"
+    elif artist and track:
+        line = track if " - " in track else f"{artist} - {track}"
     elif title:
         line = f"{uploader} - {title}" if uploader else title
     else:
@@ -7221,6 +7221,14 @@ def _selftest() -> int:
         except Exception as e:
             ok = False
             lines.append(f"FAIL {name}: {e}")
+    try:   # Bandcamp needs yt-dlp's browser impersonation (curl_cffi)
+        with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
+            imp = bool(ydl._get_available_impersonate_targets())
+        lines.append(("ok   " if imp else "FAIL ") + "browser impersonation (curl_cffi)")
+        ok = ok and imp
+    except Exception as e:
+        ok = False
+        lines.append(f"FAIL browser impersonation: {e}")
     r = _run_ff(["-version"])
     good = r is not None and r.returncode == 0
     ok = ok and good

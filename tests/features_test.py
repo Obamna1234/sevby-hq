@@ -25,6 +25,7 @@ check("link_kind soundcloud lookalike host", sa.link_kind("https://soundcloud.co
 check("soundcloud_line artist/track fields", sa.soundcloud_line({"artist": "Lustre", "track": "Blossom", "title": "x"}) == "Lustre - Blossom")
 check("soundcloud_line titled upload", sa.soundcloud_line({"title": "Lustre - Blossom", "uploader": "label"}) == "Lustre - Blossom")
 check("soundcloud_line uploader + title", sa.soundcloud_line({"title": "Blossom", "uploader": "Lustre"}) == "Lustre - Blossom")
+check("soundcloud_line no doubled artist", sa.soundcloud_line({"artist": "Knightbots", "track": "Knightbots - The Hound", "title": "Knightbots - The Hound"}) == "Knightbots - The Hound")
 check("soundcloud_line empty", sa.soundcloud_line({}) == "")
 try:
     sa.fetch_soundcloud_playlist("https://soundcloud.com/lustre/blossom")

@@ -17,12 +17,13 @@ class SoundCloudSetTest {
             {"playlist_title": "Night Drive", "artist": "Lustre", "track": "Blossom", "title": "x"}
             {"title": "Perturbator - Future Club", "uploader": "label"}
             {"title": "Locke", "uploader": "PYLOT"}
+            {"artist": "Knightbots", "track": "Knightbots - The Hound", "title": "Knightbots - The Hound"}
             {"title": "Perturbator - Future Club", "uploader": "someone"}
             WARNING: something
             {"title": ""}
         """.trimIndent()
         val (name, songs) = SoundCloudSet.lines(out)
         assertEquals("Night Drive", name)
-        assertEquals(listOf("Lustre - Blossom", "Perturbator - Future Club", "PYLOT - Locke"), songs)
+        assertEquals(listOf("Lustre - Blossom", "Perturbator - Future Club", "PYLOT - Locke", "Knightbots - The Hound"), songs)
     }
 }
