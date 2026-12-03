@@ -136,7 +136,7 @@ object SongList {
     fun safeFileName(name: String): String =
         name.replace(Regex("""[<>:"/\\|?*]"""), "")
             .replace(Regex("""\p{Cntrl}"""), " ")       // Android would turn these into "_"
-            .replace(Regex("""\p{Cf}"""), "")          // invisible marks (e.g. right-to-left override)
+            .replace(Regex("""[\u200E\u200F\u202A-\u202E\u2066-\u2069]"""), "")  // hidden text-direction marks
             .trimStart('.', ' ')                        // a leading dot hides the file
             .replace(Regex("""\s+"""), " ")
             .trim()

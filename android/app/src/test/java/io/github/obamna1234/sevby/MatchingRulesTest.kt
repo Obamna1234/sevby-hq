@@ -310,6 +310,7 @@ class MatchingRulesTest {
     @Test fun fileNamesHaveNoLeadingDotsOrInvisibleMarks() {
         assertEquals("And You Will Know Us - Song", SongList.safeFileName("...And You Will Know Us - Song"))
         assertEquals("Song3pm.exe", SongList.safeFileName("Song\u202e3pm.exe"))
+        assertEquals("Fam \uD83D\uDC68\u200D\uD83D\uDC69", SongList.safeFileName("Fam \uD83D\uDC68\u200D\uD83D\uDC69"))
     }
 
     @Test fun nothingOnItunesTitleCasesLowercaseOnly() {

@@ -1078,7 +1078,7 @@ _WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)),
 def sanitize_filename(name: str) -> str:
     name = re.sub(r'[<>:"/\\|?*]', "", name)
     name = re.sub(r"[\x00-\x1f\x7f]", " ", name)          # control characters (Windows refuses them)
-    name = "".join(ch for ch in name if unicodedata.category(ch) != "Cf")  # invisible marks (e.g. right-to-left)
+    name = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", name)  # hidden text-direction marks
     name = name.lstrip(". ")                                 # a leading dot hides the file on Linux / macOS
     name = re.sub(r"\s+", " ", name).strip()[:180]
     # Most systems allow 255 *bytes* per name; leave room for ".sevby-tmp.flac" / ".webm.part".
@@ -1913,7 +1913,7 @@ _NET_ERR_RE = re.compile(
 def _alnum(s: str) -> str:
     """Letters and digits only, lower-case, no accents, '&' = 'and' (so 'M.A.D.E.S' == 'mades', 'Beyoncé' ==
     'beyonce'). Same as Matching.norm on Android."""
-    s = unicodedata.normalize("NFKD", (s or "").replace("&", " and "))
+    s = unicodedata.normalize("NFD", (s or "").replace("&", " and "))
     s = "".join(ch for ch in s if not unicodedata.combining(ch))
     return re.sub(r"[\W_]+", "", s.lower())
 
