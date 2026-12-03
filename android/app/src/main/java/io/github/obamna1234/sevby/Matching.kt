@@ -168,6 +168,44 @@ object Matching {
      */
     fun titleKey(s: String): String = norm(cleanTitle(s).replace(LEADING_ARTICLE, ""))
 
+    /** "Blossom, Part 1" / "Blossom (Pt. 1)" / "Blossom - Part One": a bare "Blossom" means the first part. */
+    private val PART1 = Regex("""[\s,:\-–—(\[]*\b(?:part|pt)\.?\s*(?:1|one|i)\s*[)\]]?\s*$""", RegexOption.IGNORE_CASE)
+
+    fun part1Base(t: String): String {
+        val c = cleanTitle(t)
+        val b = c.replace(PART1, "").trim()
+        return if (b.isNotEmpty() && b != c) b else ""
+    }
+
+    /**
+     * 2 = the same title (capitals, punctuation, a leading The aside); 1 = Apple's title is "Part 1" of what
+     * was typed ("Blossom" → "Blossom, Part 1"); 0 = a different title. Same rule as the desktop app.
+     */
+    fun titleMatch(appleTitle: String, typed: String): Int {
+        val k = titleKey(typed)
+        if (k.isNotEmpty() && titleKey(appleTitle) == k) return 2
+        val base = titleKey(part1Base(appleTitle))
+        if (base.isEmpty()) return 0
+        val typedBase = cleanTitle(typed).replace(PART1, "").trim().ifEmpty { typed }
+        return if (base == titleKey(typedBase)) 1 else 0
+    }
+
+    /**
+     * For a line typed without " - " ("Lustre Blossom" or "Blossom Lustre"): 2 / 1 / 0 as in [titleMatch],
+     * but only when the line is exactly the artist and the title, in either order, and nothing else.
+     */
+    fun lineMatch(line: String, appleArtist: String, appleTitle: String): Int {
+        val want = norm(cleanTitle(line))
+        if (want.isEmpty() || appleArtist.isBlank() || appleTitle.isBlank()) return 0
+        val artists = setOf(norm(appleArtist), norm(appleArtist.replace(LEADING_ARTICLE, ""))) - ""
+        val full = cleanTitle(appleTitle)
+        for ((level, t) in listOf(2 to full, 2 to full.replace(LEADING_ARTICLE, ""), 1 to part1Base(appleTitle))) {
+            val k = norm(t)
+            if (k.isNotEmpty() && artists.any { want == it + k || want == k + it }) return level
+        }
+        return 0
+    }
+
     /**
      * Apple's spelling of a title for the tags, but only when it is the same title written differently
      * (capitals, punctuation, a leading "The"); otherwise the title as typed. Never a different title.
@@ -190,12 +228,18 @@ object Matching {
      */
     fun officialName(typed: String, apple: AlbumInfo?): String {
         val (artist, title) = SongList.split(typed)
-        if (apple == null || artist.isEmpty()) return SongList.titleCaseIfLower(typed)
+        if (apple == null) return SongList.titleCaseIfLower(typed)
+        if (artist.isEmpty()) {
+            // "Lustre Blossom" → "Lustre - Blossom, Part 1", only when the line is exactly artist + title
+            return if (lineMatch(typed, apple.artist, apple.title) > 0) "${apple.artist} - ${apple.titleCanon}"
+            else SongList.titleCaseIfLower(typed)
+        }
         fun key(s: String) = norm(s.replace(LEADING_ARTICLE, ""))
         if (apple.artist.isBlank() || key(artist) != key(apple.artist)) return typed
-        val appleTitle = when (key(title)) {
-            key(apple.titleCanon) -> apple.titleCanon
-            key(apple.title) -> apple.title
+        val appleTitle = when {
+            key(title) == key(apple.titleCanon) -> apple.titleCanon
+            key(title) == key(apple.title) -> apple.title
+            titleMatch(apple.title, title) == 1 -> apple.titleCanon   // "Blossom" → "Blossom, Part 1"
             else -> return typed
         }
         return "${apple.artist} - $appleTitle"

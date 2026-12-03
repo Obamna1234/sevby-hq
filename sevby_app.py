@@ -1944,6 +1944,42 @@ def _title_eq(a: str, b: str) -> bool:
     return bool(_title_key(a)) and _title_key(a) == _title_key(b)
 
 
+# "Blossom, Part 1" / "Blossom (Pt. 1)" / "Blossom - Part One": a bare "Blossom" means the first part.
+_PART1_RE = re.compile(r"[\s,:\-\u2013\u2014(\[]*\b(?:part|pt)\.?\s*(?:1|one|i)\s*[)\]]?\s*$", re.I)
+
+
+def _part1_base(t: str) -> str:
+    c = clean_title(t)
+    b = _PART1_RE.sub("", c).strip()
+    return b if b and b != c else ""
+
+
+def _title_match(apple_title: str, typed_title: str) -> int:
+    """2 = same title (capitals / punctuation / a leading 'The' aside), 1 = Apple's title is 'Part 1' of what
+    was typed ('Blossom' -> 'Blossom, Part 1'), 0 = a different title."""
+    if _title_eq(apple_title, typed_title):
+        return 2
+    base = _part1_base(apple_title)
+    if base and _title_eq(base, _PART1_RE.sub("", clean_title(typed_title)).strip() or typed_title):
+        return 1
+    return 0
+
+
+def _line_match(line: str, apple_artist: str, apple_title: str) -> int:
+    """For a line typed without ' - ' ('Lustre Blossom', 'Blossom Lustre'): 2 / 1 / 0 as in _title_match, but
+    only when the line is exactly the artist and the title, in either order, and nothing else."""
+    want = _alnum(clean_title(line))
+    if not want or not apple_artist or not apple_title:
+        return 0
+    artists = {_alnum(apple_artist), _alnum(_LEAD_ARTICLE_RE.sub("", apple_artist))} - {""}
+    full = clean_title(apple_title)
+    for level, t in ((2, full), (2, _LEAD_ARTICLE_RE.sub("", full)), (1, _part1_base(apple_title))):
+        k = _alnum(t)
+        if k and any(want in (a + k, k + a) for a in artists):
+            return level
+    return 0
+
+
 def _strip_artist_prefix(name: str, artists: list[str]) -> str:
     m = re.match(r"^(.*?)\s+[-\u2013\u2014]\s+(.+)$", name or "")
     if m and any(a and (a in _alnum(m.group(1)) or _alnum(m.group(1)) in a) for a in artists if _alnum(m.group(1))):
@@ -2074,22 +2110,30 @@ def _device_country() -> str:
 
 
 def itunes_choose(results: list[dict], artist: str, title: str, line: str) -> dict | None:
-    want_artists = artists_of(artist)
+    typed_artists = artists_of(artist)
     want_ver = version_set(title)
     wants_live = "live" in want_ver
     best, best_score = None, -999.0
     for i, r in enumerate(results):
-        if not _title_eq(r.get("trackName", ""), title):
-            continue
         ra = _alnum(r.get("artistName", ""))
-        if not ra or not any(a in ra or ra in a for a in want_artists):
+        if not ra:
+            continue
+        if typed_artists:
+            if not any(a in ra or ra in a for a in typed_artists):
+                continue
+            level = _title_match(r.get("trackName", ""), title)
+            want_artists = typed_artists
+        else:  # no ' - ' in the line: it must be exactly artist + title, in either order
+            level = _line_match(line or title, r.get("artistName", ""), r.get("trackName", ""))
+            want_artists = artists_of(r.get("artistName", ""))
+        if not level:
             continue
         if version_set(r.get("trackName", "")) != want_ver:
             continue
         album = r.get("collectionName") or ""
         if re.search(r"\blive\b|unplugged|in concert", album, re.I) and not wants_live:
             continue
-        score = 0.0
+        score = 0.0 if level == 2 else -20.0  # an exact title always beats 'Part 1'
         cart = (r.get("collectionArtistName") or "")
         if cart and (cart.lower().startswith("various") or not any(
                 a in _alnum(cart) or _alnum(cart) in a for a in want_artists)):
@@ -2102,7 +2146,6 @@ def itunes_choose(results: list[dict], artist: str, title: str, line: str) -> di
             score += 2
         score -= 0.0001 * i
         rd = (r.get("releaseDate") or "")[:10]
-        key = (score, "".join(reversed(rd)) if False else 0)
         # ties go to the earliest release
         if score > best_score or (abs(score - best_score) < 0.001 and rd and best and rd < (best.get("releaseDate") or "9")[:10]):
             best, best_score = r, score
@@ -2115,7 +2158,7 @@ def apply_canon(meta: dict, it: dict | None) -> None:
     if not it:
         return
     t, a = it.get("title_canon"), it.get("artist_canon")
-    if t and meta.get("title") and _title_eq(t, meta["title"]):
+    if t and meta.get("title") and _title_match(t, meta["title"]):
         meta["title"] = t
     if a and meta.get("artist") and _alnum(a) == _alnum(meta["artist"]):
         meta["artist"] = a
@@ -2127,11 +2170,15 @@ def canonical_line(song: str) -> str:
     if song in SONG_META or STOP_EVENT.is_set():
         return song
     artist, title = _split_query(song)
-    if not artist or not title:
+    if not title:
         return song
     try:
         it = itunes_lookup(artist, title, song)
     except Exception:
+        return song
+    if not artist:  # 'Lustre Blossom' -> 'Lustre - Blossom, Part 1' (only an exact artist + title match)
+        if it and it.get("artist_canon") and it.get("title_canon"):
+            return f"{it['artist_canon']} - {it['title_canon']}"
         return song
     meta = {"artist": artist, "title": title}
     apply_canon(meta, it)
@@ -3216,7 +3263,17 @@ class SevbyApp(_SevbyBase):
         self.hint = ctk.CTkLabel(self.songs_box, text="Paste your songs here, one per line:  Artist - Title",
                                  text_color=C_MUTED, font=ctk.CTkFont(size=12))
         self.hint.place(x=10, y=7)
+        self._hint_shown = True
         self.hint.bind("<Button-1>", lambda _e: self.songs_box.focus_set())
+        # The hint is a label on top of the box, so it goes away the moment the box is clicked (otherwise the
+        # caret sits in front of it and typed text runs underneath it). Changes are picked up straight away.
+        for _ev in ("<FocusIn>", "<FocusOut>", "<KeyRelease>", "<<Paste>>", "<<Cut>>", "<ButtonRelease-1>"):
+            self.songs_box.bind(_ev, lambda _e: self._box_changed(), add="+")
+        try:  # clearer selection colour than Windows' default bright blue
+            self.songs_box._textbox.configure(selectbackground="#5a4a1f", selectforeground="#ffffff",
+                                              inactiveselectbackground="#3e3520", undo=True, maxundo=200)
+        except Exception:
+            pass
         btn_row = ctk.CTkFrame(self.txt_frame, fg_color="transparent")
         btn_row.pack(fill="x", padx=12, pady=(0, 6))
         for _c, _w in enumerate((10, 11, 11, 0)):
@@ -3443,19 +3500,42 @@ class SevbyApp(_SevbyBase):
 
     # ---------------------------------------------------------------------------------------
     # small UI helpers
-    def _poll_box(self):
-        """Keep the song count and the hint text in step with what's in the box."""
+    def _box_changed(self):
+        """Typing, pasting, focus: refresh soon, once (many keys in a row = one refresh)."""
+        if getattr(self, "_box_job", None):
+            try:
+                self.after_cancel(self._box_job)
+            except Exception:
+                pass
+        self._box_job = self.after(120, self._refresh_box)
+
+    def _refresh_box(self):
+        """Keep the song count and the hint in step with the box. Only does work when something changed."""
+        self._box_job = None
         try:
             text = self.songs_box.get("1.0", "end")
-            n = len(parse_song_lines(text))
-            self.count_label.configure(text=f"{n} song" + ("" if n == 1 else "s") + "")
-            if text.strip():
-                self.hint.place_forget()
-            else:
-                self.hint.place(x=10, y=7)
+            if text != getattr(self, "_box_text", None):
+                self._box_text = text
+                n = len(parse_song_lines(text))
+                self.count_label.configure(text=f"{n} song" + ("" if n == 1 else "s"))
+            try:
+                focused = self.focus_get() is self.songs_box._textbox
+            except Exception:  # Tk can't name some focus owners (e.g. an open file dialog)
+                focused = False
+            show = not text.strip() and not focused
+            if show != getattr(self, "_hint_shown", None):
+                self._hint_shown = show
+                if show:
+                    self.hint.place(x=10, y=7)
+                else:
+                    self.hint.place_forget()
         except Exception:
             pass
-        self.after(400, self._poll_box)
+
+    def _poll_box(self):
+        """Backup for changes made by the app itself (Import, Spotify, drag and drop): cheap when nothing changed."""
+        self._refresh_box()
+        self.after(700, self._poll_box)
 
     def clear_songs(self):
         self.songs_box.delete("1.0", "end")

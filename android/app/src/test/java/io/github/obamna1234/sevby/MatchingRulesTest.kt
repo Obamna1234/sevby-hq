@@ -267,6 +267,31 @@ class MatchingRulesTest {
         assertEquals("Katatonia - The Black Sheep", Matching.officialName("Katatonia - The Black Sheep", blackSheep))
     }
 
+    private val lustre = listOf(
+        AlbumInfo("Blossom, Part 2", "Lustre", "Blossom", "2013", 2, 4, 600, ""),
+        AlbumInfo("Blossom, Part 1", "Lustre", "Blossom", "2013", 1, 4, 600, ""),
+        AlbumInfo("Blossom", "Other Band", "Blossom", "2020", 1, 1, 200, ""),
+    )
+
+    @Test fun bareTitleMeansPartOne() {
+        assertEquals("Lustre - Blossom, Part 1", official("Lustre - Blossom", lustre))
+        assertEquals("Lustre - Blossom, Part 1", official("lustre - blossom pt 1", lustre))
+        assertEquals("Lustre - Blossom, Part 2", official("Lustre - Blossom Part 2", lustre))
+        // An exact title always wins over "Part 1".
+        val exact = lustre + AlbumInfo("Blossom", "Lustre", "Single", "2014", 1, 1, 300, "")
+        assertEquals("Lustre - Blossom", official("Lustre - Blossom", exact))
+        assertEquals("Lustre - Bloom", official("Lustre - Bloom", lustre))
+    }
+
+    @Test fun lineWithoutDash() {
+        assertEquals("Lustre - Blossom, Part 1", official("Lustre Blossom", lustre))
+        assertEquals("Lustre - Blossom, Part 1", official("blossom lustre", lustre))
+        assertEquals("Other Band - Blossom", official("Other Band Blossom", lustre))
+        // Anything extra in the line: too risky, keep it as typed.
+        assertEquals("Lustre Blossom Live 2019", official("Lustre Blossom Live 2019", lustre))
+        assertNull(Itunes.choose(lustre, "Lustre Blossom Live 2019"))
+    }
+
     @Test fun nothingOnItunesTitleCasesLowercaseOnly() {
         assertEquals("Kataklysm - Other Song", Matching.officialName("kataklysm - other song", null))
         assertEquals("kataklysm - Other song", Matching.officialName("kataklysm - Other song", null))

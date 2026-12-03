@@ -81,26 +81,33 @@ object Itunes {
     /** Pick the result that really is this song (artist and title must both match). */
     fun choose(results: List<AlbumInfo>, song: String): AlbumInfo? {
         val (artist, title) = SongList.split(song)
-        val wantTitle = Matching.titleKey(title)
-        if (wantTitle.isEmpty()) return null
-        val wantArtists = artist.split(Regex("""\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*""", RegexOption.IGNORE_CASE))
+        if (Matching.titleKey(title).isEmpty()) return null
+        val typedArtists = artist.split(Regex("""\s*(?:,|&|\bfeat\.?|\bft\.?|\bx\b|\band\b)\s*""", RegexOption.IGNORE_CASE))
             .map { Matching.norm(it) }.filter { it.isNotEmpty() }
-        if (wantArtists.isEmpty()) return null   // no artist in the line: too risky to guess the album
         val wantVariants = VARIANTS.filter { Matching.words(Matching.cleanTitle(title)).contains(it) }.toSet()
 
-        return results.filter { r ->
-            val gotTitle = Matching.titleKey(r.title)
+        data class Hit(val r: AlbumInfo, val level: Int, val artists: List<String>)
+        return results.mapNotNull { r ->
             val gotArtist = Matching.norm(r.artist)
-            val titleOk = gotTitle == wantTitle
-            val artistOk = gotArtist.isNotEmpty() && wantArtists.any { it in gotArtist || gotArtist in it }
+            if (gotArtist.isEmpty()) return@mapNotNull null
+            val (level, artists) = if (typedArtists.isNotEmpty()) {
+                if (typedArtists.none { it in gotArtist || gotArtist in it }) return@mapNotNull null
+                Matching.titleMatch(r.title, title) to typedArtists
+            } else {
+                // No " - " in the line: it must be exactly artist + title, in either order.
+                Matching.lineMatch(song, r.artist, r.title) to listOf(gotArtist)
+            }
+            if (level == 0) return@mapNotNull null
             val gotVariants = VARIANTS.filter { Matching.words(Matching.cleanTitle(r.title)).contains(it) }.toSet()
             // A live recording is a different recording: never use it unless asked for.
             val liveOk = "live" in wantVariants || !LIVE_ALBUM.containsMatchIn(r.album)
-            titleOk && artistOk && gotVariants == wantVariants && liveOk
+            if (gotVariants == wantVariants && liveOk) Hit(r, level, artists) else null
         }.sortedWith(
-            // Best first: the artist's own release, then album over single, then the earliest.
-            compareByDescending<AlbumInfo> { releaseScore(it, wantArtists, "live" in wantVariants) }.thenBy { it.releaseDate.ifEmpty { "9999" } }
-        ).firstOrNull()?.let { it.copy(album = tidyAlbum(it.album)) }
+            // Best first: the exact title over "Part 1", the artist's own release, album over single, the earliest.
+            compareByDescending<Hit> { it.level }
+                .thenByDescending { releaseScore(it.r, it.artists, "live" in wantVariants) }
+                .thenBy { it.r.releaseDate.ifEmpty { "9999" } }
+        ).firstOrNull()?.let { it.r.copy(album = tidyAlbum(it.r.album)) }
     }
 
     private val COMPILATION = Regex("""(?i)\b(hits|best of|collection|compilation|vol\.?|volume|anthology|sampler)\b""")
