@@ -57,10 +57,25 @@ jobs:
         if: steps.ffmpeg2.outcome == 'failure'
         run: sleep 120
       - name: Get ffmpeg (retry 2)
-        if: steps.ffmpeg2.outcome == 'failure'
+        if: steps.ffmpeg2.outcome == 'failure' && runner.os != 'macOS'
         uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
+      # macOS: evermeet.cx (setup-ffmpeg's source) can refuse GitHub's Mac runners for long stretches.
+      # Fall back to the same evermeet build (ffmpeg 6.0, system frameworks only) mirrored on GitHub,
+      # checked against a pinned SHA-256 so a changed file is never bundled.
+      - name: Get ffmpeg (macOS backup copy, checksum-pinned)
+        if: steps.ffmpeg2.outcome == 'failure' && runner.os == 'macOS'
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/ffmpeg-bin"; mkdir -p "$dir"
+          curl -sSfL --retry 3 -o "$dir/ffmpeg.gz" \
+            https://github.com/eugeneware/ffmpeg-static/releases/download/b6.0/ffmpeg-darwin-x64.gz
+          echo "a12354fce7eb62361473bbe10d53a1893695babd35869ec8e92e5dfea8d0440b  $dir/ffmpeg.gz" | shasum -a 256 -c -
+          gunzip "$dir/ffmpeg.gz"
+          chmod +x "$dir/ffmpeg"
+          "$dir/ffmpeg" -version | head -1
+          echo "$dir" >> "$GITHUB_PATH"
 
       - name: Install (always the newest yt-dlp)
         run: |
