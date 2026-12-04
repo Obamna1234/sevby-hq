@@ -166,6 +166,7 @@ jobs:
   release:
     needs: build
     if: github.ref == 'refs/heads/main'
+    environment: release   # signing keys live in the protected environment (main and version tags only)
     runs-on: ubuntu-latest
     permissions:
       contents: write
