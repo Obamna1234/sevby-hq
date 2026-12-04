@@ -174,7 +174,9 @@ def main():
         except Exception as e:
             code = getattr(e, "code", None)
             # Spotify answers 4xx to a bare request: it is up as long as it isn't a 5xx or a timeout.
-            record(name, bool(code and code < 500 and ok_text is None), hard, note=str(e)[:120])
+            # GitHub limits how often its own shared machines may ask: that still means the service answered.
+            limited = code in (403, 429) and "rate limit" in str(e).lower()
+            record(name, bool(code and code < 500 and (ok_text is None or limited)), hard, note=str(e)[:120])
 
     try:
         nm, songs = sa.fetch_apple_playlist("https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb")
