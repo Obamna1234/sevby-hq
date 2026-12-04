@@ -205,10 +205,16 @@ jobs:
         id: decide
         env:
           HAS_KEY: ${{ secrets.SEVBYHQ_KEYSTORE_BASE64 != '' && 'yes' || '' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           V=$(grep -m1 '^VERSION = ' sevby_app.py | sed 's/.*"\(.*\)".*/\1/')
           echo "version=$V" >> "$GITHUB_OUTPUT"
-          if git ls-remote --tags origin "refs/tags/v$V" | grep -q . \
+          # A release (or draft) for this version already exists: nothing to do. (A draft has no tag until it's
+          # published, so without this every push to main would rebuild and re-test it for nothing.)
+          if gh release view "v$V" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "v$V already has a release (or draft) - nothing to do"
+          elif git ls-remote --tags origin "refs/tags/v$V" | grep -q . \
              && { [ -z "$HAS_KEY" ] || git ls-remote --tags origin "refs/tags/android-v$V" | grep -q .; }; then
             echo "go=false" >> "$GITHUB_OUTPUT"
             echo "v$V already released - nothing to do"
