@@ -1,0 +1,14 @@
+[06:48:46] screen 1080x2400
+[06:48:52] 1. share: empty, emoji/RTL/control characters, a 3000-line list, a link, a hostile link
+[06:49:17] 2. rotate the screen many times on every tab
+[06:49:53] 3. background / foreground, process killed by Android and restored, opened from Recents
+[06:50:22] 4. back-button spam, double taps on everything in the middle of the screen
+[06:50:59] 5. dark mode / font size changes while open
+[06:51:09] 6. random input (monkey): 4000 events, taps/swipes/keys, inside SEVBY only
+Events injected: 4000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=2 pointers=0 trackballs=0 flips=10 rotations=0
+## Network stats: elapsed time=107544ms (0ms mobile, 0ms wifi, 107544ms not connected)
+// Monkey finished
+[06:53:05] 7. results
+[06:53:05] PASS

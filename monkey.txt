@@ -1,0 +1,1059 @@
+  bash arg: -p
+  bash arg: io.github.obamna1234.sevbyhq
+  bash arg: -s
+  bash arg: 4242
+  bash arg: --throttle
+  bash arg: 60
+  bash arg: --pct-syskeys
+  bash arg: 2
+  bash arg: --pct-appswitch
+  bash arg: 2
+  bash arg: --pct-anyevent
+  bash arg: 0
+  bash arg: --ignore-security-exceptions
+  bash arg: --monitor-native-crashes
+  bash arg: -v
+  bash arg: 4000
+args: [-p, io.github.obamna1234.sevbyhq, -s, 4242, --throttle, 60, --pct-syskeys, 2, --pct-appswitch, 2, --pct-anyevent, 0, --ignore-security-exceptions, --monitor-native-crashes, -v, 4000]
+ arg: "-p"
+ arg: "io.github.obamna1234.sevbyhq"
+ arg: "-s"
+ arg: "4242"
+ arg: "--throttle"
+ arg: "60"
+ arg: "--pct-syskeys"
+ arg: "2"
+ arg: "--pct-appswitch"
+ arg: "2"
+ arg: "--pct-anyevent"
+ arg: "0"
+ arg: "--ignore-security-exceptions"
+ arg: "--monitor-native-crashes"
+ arg: "-v"
+ arg: "4000"
+data="io.github.obamna1234.sevbyhq"
+data="4242"
+arg="--throttle" mCurArgData="null" mNextArg=5 argwas="--throttle" nextarg="60"
+data="60"
+arg="--pct-syskeys" mCurArgData="null" mNextArg=7 argwas="--pct-syskeys" nextarg="2"
+data="2"
+arg="--pct-appswitch" mCurArgData="null" mNextArg=9 argwas="--pct-appswitch" nextarg="2"
+data="2"
+arg="--pct-anyevent" mCurArgData="null" mNextArg=11 argwas="--pct-anyevent" nextarg="0"
+data="0"
+arg="--ignore-security-exceptions" mCurArgData="null" mNextArg=13 argwas="--ignore-security-exceptions" nextarg="--monitor-native-crashes"
+arg="--monitor-native-crashes" mCurArgData="null" mNextArg=14 argwas="--monitor-native-crashes" nextarg="-v"
+:Monkey: seed=4242 count=4000
+:AllowPackage: io.github.obamna1234.sevbyhq
+:IncludeCategory: android.intent.category.LAUNCHER
+:IncludeCategory: android.intent.category.MONKEY
+// Event percentages:
+//   0: 17.349398%
+//   1: 11.566265%
+//   2: 2.313253%
+//   3: 17.349398%
+//   4: -0.0%
+//   5: -0.0%
+//   6: 28.91566%
+//   7: 17.349398%
+//   8: 2.0%
+//   9: 2.0%
+//   10: 1.1566265%
+//   11: -0.0%
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(732.0,2170.0)
+:Sending Touch (ACTION_UP): 0:(734.5586,2160.4512)
+:Sending Touch (ACTION_DOWN): 0:(664.0,2185.0)
+:Sending Touch (ACTION_UP): 0:(656.80566,2187.5977)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(550.0,1303.0)
+:Sending Touch (ACTION_UP): 0:(583.62695,1328.8486)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(1027.0,2169.0)
+:Sending Touch (ACTION_UP): 0:(977.6719,2202.9639)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(646.0,1953.0)
+:Sending Touch (ACTION_UP): 0:(648.7363,1936.9316)
+:Sending Touch (ACTION_DOWN): 0:(951.0,1686.0)
+:Sending Touch (ACTION_UP): 0:(945.9668,1687.6123)
+:Sending Touch (ACTION_DOWN): 0:(555.0,1912.0)
+:Sending Touch (ACTION_UP): 0:(553.55664,1906.7812)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+    //[calendar_time:2026-12-04 06:51:15.759  system_uptime:330682]
+    // Sending event #100
+:Sending Touch (ACTION_DOWN): 0:(918.0,2132.0)
+:Sending Touch (ACTION_UP): 0:(924.86914,2130.4336)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(183.0,1787.0)
+:Sending Touch (ACTION_UP): 0:(183.54102,1832.6367)
+:Sending Touch (ACTION_DOWN): 0:(267.0,302.0)
+:Sending Touch (ACTION_UP): 0:(267.21973,309.05078)
+:Sending Touch (ACTION_DOWN): 0:(1020.0,550.0)
+:Sending Touch (ACTION_UP): 0:(922.2451,490.59668)
+:Sending Touch (ACTION_DOWN): 0:(257.0,1180.0)
+:Sending Touch (ACTION_UP): 0:(262.53223,1179.9199)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(365.0,1809.0)
+:Sending Touch (ACTION_UP): 0:(442.20996,1815.2734)
+:Sending Touch (ACTION_DOWN): 0:(664.0,1884.0)
+:Sending Touch (ACTION_UP): 0:(651.0635,1873.2246)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(217.0,684.0)
+:Sending Touch (ACTION_UP): 0:(229.09473,685.0762)
+    //[calendar_time:2026-12-04 06:51:17.333  system_uptime:332228]
+    // Sending event #200
+    // Rejecting start of Intent { act=android.intent.action.OPEN_DOCUMENT_TREE cmp=com.google.android.documentsui/com.android.documentsui.picker.PickActivity } in package com.google.android.documentsui
+:Sending Touch (ACTION_DOWN): 0:(985.0,1982.0)
+:Sending Touch (ACTION_UP): 0:(934.16504,1920.6025)
+:Sending Touch (ACTION_DOWN): 0:(673.0,1714.0)
+:Sending Touch (ACTION_UP): 0:(673.6504,1716.2217)
+:Sending Touch (ACTION_DOWN): 0:(855.0,2048.0)
+:Sending Touch (ACTION_UP): 0:(766.1836,2158.5)
+:Sending Touch (ACTION_DOWN): 0:(198.0,1416.0)
+:Sending Touch (ACTION_UP): 0:(152.41406,1424.581)
+:Sending Touch (ACTION_DOWN): 0:(723.0,664.0)
+:Sending Touch (ACTION_UP): 0:(758.1221,671.8877)
+:Sending Touch (ACTION_DOWN): 0:(154.0,360.0)
+:Sending Touch (ACTION_UP): 0:(167.30957,359.19434)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(62.0,1700.0)
+:Sending Touch (ACTION_UP): 0:(59.871094,1698.4092)
+:Sending Touch (ACTION_DOWN): 0:(883.0,322.0)
+:Sending Touch (ACTION_UP): 0:(875.459,329.88477)
+:Sending Touch (ACTION_DOWN): 0:(555.0,520.0)
+    //[calendar_time:2026-12-04 06:51:19.247  system_uptime:334143]
+    // Sending event #300
+:Sending Touch (ACTION_UP): 0:(508.55273,476.3584)
+:Sending Touch (ACTION_DOWN): 0:(290.0,2196.0)
+:Sending Touch (ACTION_UP): 0:(279.35938,2209.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(1004.0,152.0)
+:Sending Touch (ACTION_UP): 0:(1004.05664,156.91016)
+:Sending Touch (ACTION_DOWN): 0:(601.0,1533.0)
+:Sending Touch (ACTION_UP): 0:(541.81445,1538.8223)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-1.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(525.0,1835.0)
+:Sending Touch (ACTION_UP): 0:(528.125,1849.2998)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(417.0,397.0)
+:Sending Touch (ACTION_UP): 0:(408.67578,399.68457)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(584.0,1352.0)
+:Sending Touch (ACTION_UP): 0:(557.6924,1352.8369)
+    //[calendar_time:2026-12-04 06:51:21.598  system_uptime:336493]
+    // Sending event #400
+    //[calendar_time:2026-12-04 06:51:21.658  system_uptime:336554]
+    // Sending event #400
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(773.0,1388.0)
+:Sending Touch (ACTION_UP): 0:(769.80273,1398.7148)
+:Sending Touch (ACTION_DOWN): 0:(456.0,1636.0)
+:Sending Touch (ACTION_UP): 0:(523.5322,1587.1875)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(472.0,1482.0)
+:Sending Touch (ACTION_UP): 0:(485.56055,1482.3906)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(1008.0,156.0)
+:Sending Touch (ACTION_UP): 0:(1012.53906,163.3877)
+:Sending Touch (ACTION_DOWN): 0:(555.0,1574.0)
+:Sending Touch (ACTION_UP): 0:(553.5869,1566.9902)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(712.0,964.0)
+:Sending Touch (ACTION_UP): 0:(713.9453,947.5381)
+:Sending Touch (ACTION_DOWN): 0:(561.0,144.0)
+:Sending Touch (ACTION_UP): 0:(552.52344,148.2461)
+:Sending Touch (ACTION_DOWN): 0:(767.0,58.0)
+    //[calendar_time:2026-12-04 06:51:24.213  system_uptime:339108]
+    // Sending event #500
+:Sending Touch (ACTION_UP): 0:(797.76855,99.75879)
+:Sending Touch (ACTION_DOWN): 0:(341.0,2057.0)
+:Sending Touch (ACTION_UP): 0:(360.78125,2057.3643)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(314.0,776.0)
+:Sending Touch (ACTION_UP): 0:(277.28516,801.9873)
+:Sending Touch (ACTION_DOWN): 0:(403.0,263.0)
+:Sending Touch (ACTION_UP): 0:(377.8916,328.16406)
+    // Rejecting start of Intent { act=android.intent.action.SHOW_ALARMS cmp=com.google.android.deskclock/com.android.deskclock.HandleApiCalls } in package com.google.android.deskclock
+:Sending Touch (ACTION_DOWN): 0:(359.0,390.0)
+:Sending Touch (ACTION_UP): 0:(285.92188,374.95312)
+:Sending Touch (ACTION_DOWN): 0:(170.0,1789.0)
+:Sending Touch (ACTION_UP): 0:(164.95703,1787.7139)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-4.0)
+    //[calendar_time:2026-12-04 06:51:27.107  system_uptime:342002]
+    // Sending event #600
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(287.0,232.0)
+:Sending Touch (ACTION_UP): 0:(301.40332,235.75781)
+:Sending Touch (ACTION_DOWN): 0:(1013.0,2010.0)
+:Sending Touch (ACTION_UP): 0:(986.74316,2114.7334)
+    // Rejecting start of Intent { act=android.intent.action.SHOW_ALARMS cmp=com.google.android.deskclock/com.android.deskclock.HandleApiCalls } in package com.google.android.deskclock
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(591.0,1550.0)
+:Sending Touch (ACTION_UP): 0:(552.8789,1588.375)
+:Sending Touch (ACTION_DOWN): 0:(709.0,1939.0)
+:Sending Touch (ACTION_UP): 0:(716.46094,1938.5293)
+:Sending Touch (ACTION_DOWN): 0:(695.0,1250.0)
+:Sending Touch (ACTION_UP): 0:(700.99316,1252.1602)
+:Sending Touch (ACTION_DOWN): 0:(236.0,514.0)
+:Sending Touch (ACTION_UP): 0:(230.67285,515.8447)
+:Sending Touch (ACTION_DOWN): 0:(603.0,85.0)
+:Sending Touch (ACTION_UP): 0:(609.0137,76.50586)
+:Sending Touch (ACTION_DOWN): 0:(967.0,1139.0)
+:Sending Touch (ACTION_UP): 0:(956.8633,1134.7578)
+    //[calendar_time:2026-12-04 06:51:29.182  system_uptime:344077]
+    // Sending event #700
+:Sending Touch (ACTION_DOWN): 0:(480.0,1634.0)
+:Sending Touch (ACTION_UP): 0:(480.08594,1633.2676)
+:Sending Touch (ACTION_DOWN): 0:(286.0,2148.0)
+:Sending Touch (ACTION_UP): 0:(291.99902,2094.0596)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(136.0,1106.0)
+:Sending Touch (ACTION_UP): 0:(127.13965,1103.9404)
+:Sending Touch (ACTION_DOWN): 0:(436.0,959.0)
+:Sending Touch (ACTION_UP): 0:(441.12695,952.83594)
+:Sending Touch (ACTION_DOWN): 0:(890.0,176.0)
+:Sending Touch (ACTION_UP): 0:(902.1113,179.13184)
+:Sending Touch (ACTION_DOWN): 0:(684.0,145.0)
+:Sending Touch (ACTION_UP): 0:(672.2969,150.2207)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(492.0,899.0)
+:Sending Touch (ACTION_UP): 0:(397.06738,965.91504)
+:Sending Touch (ACTION_DOWN): 0:(37.0,1018.0)
+:Sending Touch (ACTION_UP): 0:(49.63086,1022.27246)
+:Sending Touch (ACTION_DOWN): 0:(476.0,633.0)
+:Sending Touch (ACTION_UP): 0:(489.87402,634.8672)
+:Sending Touch (ACTION_DOWN): 0:(876.0,72.0)
+:Sending Touch (ACTION_UP): 0:(874.9453,75.66797)
+:Sending Touch (ACTION_DOWN): 0:(279.0,379.0)
+:Sending Touch (ACTION_UP): 0:(283.23926,372.4453)
+:Sending Touch (ACTION_DOWN): 0:(806.0,1924.0)
+    //[calendar_time:2026-12-04 06:51:31.852  system_uptime:346748]
+    // Sending event #800
+:Sending Touch (ACTION_UP): 0:(803.70215,1933.498)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(446.0,1069.0)
+:Sending Touch (ACTION_UP): 0:(449.55664,1019.8994)
+:Sending Touch (ACTION_DOWN): 0:(293.0,738.0)
+:Sending Touch (ACTION_UP): 0:(292.79102,755.76953)
+:Sending Touch (ACTION_DOWN): 0:(603.0,979.0)
+:Sending Touch (ACTION_UP): 0:(583.81934,922.41113)
+:Sending Touch (ACTION_DOWN): 0:(363.0,1173.0)
+:Sending Touch (ACTION_UP): 0:(352.32617,1233.9609)
+:Sending Touch (ACTION_DOWN): 0:(825.0,1196.0)
+:Sending Touch (ACTION_UP): 0:(723.5752,1067.4023)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(129.0,558.0)
+:Sending Touch (ACTION_UP): 0:(127.19531,555.03516)
+:Sending Touch (ACTION_DOWN): 0:(833.0,1818.0)
+:Sending Touch (ACTION_UP): 0:(835.0176,1818.833)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(233.0,655.0)
+:Sending Touch (ACTION_UP): 0:(232.66016,641.43945)
+:Sending Touch (ACTION_DOWN): 0:(779.0,1638.0)
+:Sending Touch (ACTION_UP): 0:(816.63477,1595.6992)
+    //[calendar_time:2026-12-04 06:51:34.539  system_uptime:349434]
+    // Sending event #900
+    //[calendar_time:2026-12-04 06:51:34.616  system_uptime:349512]
+    // Sending event #900
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(288.0,299.0)
+:Sending Touch (ACTION_UP): 0:(287.24707,299.8496)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(939.0,1828.0)
+:Sending Touch (ACTION_UP): 0:(940.79785,1824.8799)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(383.0,967.0)
+:Sending Touch (ACTION_UP): 0:(444.31445,871.21875)
+:Sending Touch (ACTION_DOWN): 0:(517.0,941.0)
+:Sending Touch (ACTION_UP): 0:(529.8916,941.17773)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(657.0,103.0)
+:Sending Touch (ACTION_UP): 0:(669.20215,107.05957)
+:Sending Touch (ACTION_DOWN): 0:(1033.0,29.0)
+:Sending Touch (ACTION_UP): 0:(1067.5176,10.0625)
+:Sending Touch (ACTION_DOWN): 0:(445.0,625.0)
+:Sending Touch (ACTION_UP): 0:(354.30762,663.6045)
+:Sending Touch (ACTION_DOWN): 0:(78.0,487.0)
+:Sending Touch (ACTION_UP): 0:(82.740234,485.50488)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,0.0)
+    //[calendar_time:2026-12-04 06:51:36.445  system_uptime:351341]
+    // Sending event #1000
+:Sending Touch (ACTION_DOWN): 0:(835.0,927.0)
+:Sending Touch (ACTION_UP): 0:(837.3545,929.14844)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(87.0,1126.0)
+:Sending Touch (ACTION_UP): 0:(76.98535,1097.6768)
+:Sending Touch (ACTION_DOWN): 0:(300.0,818.0)
+:Sending Touch (ACTION_UP): 0:(320.9834,808.3447)
+:Sending Touch (ACTION_DOWN): 0:(598.0,2145.0)
+:Sending Touch (ACTION_UP): 0:(605.5879,2124.2422)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(875.0,939.0)
+:Sending Touch (ACTION_UP): 0:(887.72656,938.18164)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(668.0,1565.0)
+:Sending Touch (ACTION_UP): 0:(672.65137,1587.0928)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(45.0,185.0)
+:Sending Touch (ACTION_UP): 0:(54.575195,188.15625)
+:Sending Touch (ACTION_DOWN): 0:(863.0,779.0)
+    //[calendar_time:2026-12-04 06:51:38.767  system_uptime:353662]
+    // Sending event #1100
+:Sending Touch (ACTION_UP): 0:(817.3623,754.9844)
+:Sending Touch (ACTION_DOWN): 0:(391.0,2116.0)
+:Sending Touch (ACTION_UP): 0:(388.58984,2132.4004)
+:Sending Touch (ACTION_DOWN): 0:(448.0,996.0)
+:Sending Touch (ACTION_UP): 0:(457.5703,967.4551)
+:Sending Touch (ACTION_DOWN): 0:(969.0,1660.0)
+:Sending Touch (ACTION_UP): 0:(1009.54297,1645.8848)
+:Sending Touch (ACTION_DOWN): 0:(23.0,1384.0)
+:Sending Touch (ACTION_UP): 0:(31.62207,1387.251)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(342.0,2109.0)
+:Sending Touch (ACTION_UP): 0:(357.875,2117.1846)
+:Sending Touch (ACTION_DOWN): 0:(314.0,1022.0)
+:Sending Touch (ACTION_UP): 0:(293.64258,1024.8115)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(35.0,1646.0)
+:Sending Touch (ACTION_UP): 0:(23.489258,1642.8994)
+:Sending Touch (ACTION_DOWN): 0:(91.0,596.0)
+:Sending Touch (ACTION_UP): 0:(74.34082,597.7295)
+:Sending Touch (ACTION_DOWN): 0:(773.0,1428.0)
+    //[calendar_time:2026-12-04 06:51:40.639  system_uptime:355535]
+    // Sending event #1200
+:Sending Touch (ACTION_UP): 0:(807.5635,1390.6895)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(706.0,1386.0)
+:Sending Touch (ACTION_UP): 0:(701.0547,1406.5869)
+:Sending Touch (ACTION_DOWN): 0:(683.0,581.0)
+:Sending Touch (ACTION_UP): 0:(645.3252,572.85547)
+:Sending Touch (ACTION_DOWN): 0:(1039.0,373.0)
+:Sending Touch (ACTION_UP): 0:(1048.9268,382.58203)
+:Sending Touch (ACTION_DOWN): 0:(412.0,1313.0)
+:Sending Touch (ACTION_UP): 0:(408.87402,1319.2334)
+:Sending Touch (ACTION_DOWN): 0:(321.0,1252.0)
+:Sending Touch (ACTION_UP): 0:(367.04004,1318.3379)
+:Sending Touch (ACTION_DOWN): 0:(165.0,1658.0)
+:Sending Touch (ACTION_UP): 0:(174.6914,1651.2822)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(807.0,962.0)
+:Sending Touch (ACTION_UP): 0:(874.1299,911.4209)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(1002.0,973.0)
+    //[calendar_time:2026-12-04 06:51:43.768  system_uptime:358664]
+    // Sending event #1300
+:Sending Touch (ACTION_UP): 0:(1080.0,835.4121)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(893.0,929.0)
+:Sending Touch (ACTION_UP): 0:(886.7822,915.3906)
+:Sending Touch (ACTION_DOWN): 0:(558.0,240.0)
+:Sending Touch (ACTION_UP): 0:(576.5576,244.73438)
+:Sending Touch (ACTION_DOWN): 0:(607.0,921.0)
+:Sending Touch (ACTION_UP): 0:(605.3633,932.04395)
+:Sending Touch (ACTION_DOWN): 0:(953.0,582.0)
+:Sending Touch (ACTION_UP): 0:(896.43164,634.7832)
+:Sending Touch (ACTION_DOWN): 0:(253.0,2205.0)
+:Sending Touch (ACTION_UP): 0:(276.74902,2197.3184)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(486.0,1321.0)
+:Sending Touch (ACTION_UP): 0:(479.52344,1395.585)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(306.0,182.0)
+:Sending Touch (ACTION_UP): 0:(303.6963,181.91309)
+:Sending Touch (ACTION_DOWN): 0:(804.0,167.0)
+:Sending Touch (ACTION_UP): 0:(798.2412,152.19824)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(906.0,359.0)
+:Sending Touch (ACTION_UP): 0:(899.6699,362.51465)
+:Sending Touch (ACTION_DOWN): 0:(353.0,147.0)
+:Sending Touch (ACTION_UP): 0:(348.13574,158.15332)
+:Sending Touch (ACTION_DOWN): 0:(845.0,1111.0)
+:Sending Touch (ACTION_UP): 0:(811.7363,1145.6094)
+    //[calendar_time:2026-12-04 06:51:46.959  system_uptime:361854]
+    // Sending event #1400
+    //[calendar_time:2026-12-04 06:51:47.019  system_uptime:361915]
+    // Sending event #1400
+:Sending Touch (ACTION_DOWN): 0:(371.0,894.0)
+:Sending Touch (ACTION_UP): 0:(370.6455,971.2178)
+:Sending Touch (ACTION_DOWN): 0:(143.0,1544.0)
+:Sending Touch (ACTION_UP): 0:(143.45215,1546.9502)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.dialer/.extensions.GoogleDialtactsActivity } in package com.google.android.dialer
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(62.0,324.0)
+:Sending Touch (ACTION_UP): 0:(54.90039,311.74316)
+:Sending Touch (ACTION_DOWN): 0:(830.0,1744.0)
+:Sending Touch (ACTION_UP): 0:(829.33203,1742.6797)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.youtube/.app.honeycomb.Shell$HomeActivity } in package com.google.android.youtube
+:Sending Touch (ACTION_DOWN): 0:(135.0,744.0)
+:Sending Touch (ACTION_UP): 0:(135.04102,745.209)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(558.0,1675.0)
+:Sending Touch (ACTION_UP): 0:(587.54297,1646.0234)
+:Sending Touch (ACTION_DOWN): 0:(45.0,1541.0)
+:Sending Touch (ACTION_UP): 0:(47.464844,1542.2969)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(546.0,1730.0)
+:Sending Touch (ACTION_UP): 0:(513.10254,1630.3564)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.contacts/com.android.contacts.activities.PeopleActivity } in package com.google.android.contacts
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.contacts/com.android.contacts.activities.PeopleActivity } in package com.google.android.contacts
+:Sending Touch (ACTION_DOWN): 0:(590.0,14.0)
+    //[calendar_time:2026-12-04 06:51:50.145  system_uptime:365040]
+    // Sending event #1500
+:Sending Touch (ACTION_UP): 0:(614.4668,41.195312)
+:Sending Touch (ACTION_DOWN): 0:(498.0,1822.0)
+:Sending Touch (ACTION_UP): 0:(491.16406,1820.6641)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(648.0,1875.0)
+:Sending Touch (ACTION_UP): 0:(585.69336,1946.0977)
+:Sending Touch (ACTION_DOWN): 0:(935.0,1644.0)
+:Sending Touch (ACTION_UP): 0:(926.60547,1631.5342)
+:Sending Touch (ACTION_DOWN): 0:(1079.0,25.0)
+:Sending Touch (ACTION_UP): 0:(1071.1475,41.007812)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(932.0,895.0)
+:Sending Touch (ACTION_UP): 0:(927.16113,890.11914)
+:Sending Touch (ACTION_DOWN): 0:(459.0,1206.0)
+:Sending Touch (ACTION_UP): 0:(462.8047,1215.0215)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(862.0,725.0)
+:Sending Touch (ACTION_UP): 0:(881.0762,715.167)
+:Sending Touch (ACTION_DOWN): 0:(138.0,1668.0)
+:Sending Touch (ACTION_UP): 0:(128.0498,1682.7734)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(2.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(654.0,1257.0)
+:Sending Touch (ACTION_UP): 0:(655.9824,1256.2666)
+    //[calendar_time:2026-12-04 06:51:53.401  system_uptime:368297]
+    // Sending event #1600
+    // Rejecting start of Intent { act=android.settings.HARD_KEYBOARD_SETTINGS cmp=com.android.settings/.Settings$PhysicalKeyboardActivity } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(195.0,182.0)
+:Sending Touch (ACTION_UP): 0:(187.6416,189.8086)
+:Sending Touch (ACTION_DOWN): 0:(454.0,590.0)
+:Sending Touch (ACTION_UP): 0:(437.19727,579.12695)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(123.0,1890.0)
+:Sending Touch (ACTION_UP): 0:(123.94238,1894.1504)
+:Sending Touch (ACTION_DOWN): 0:(986.0,1737.0)
+:Sending Touch (ACTION_UP): 0:(990.43066,1744.4756)
+:Sending Touch (ACTION_DOWN): 0:(628.0,1031.0)
+:Sending Touch (ACTION_UP): 0:(576.4502,1020.5508)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(608.0,39.0)
+:Sending Touch (ACTION_UP): 0:(608.2529,26.762695)
+:Sending Touch (ACTION_DOWN): 0:(210.0,1182.0)
+:Sending Touch (ACTION_UP): 0:(222.02051,1171.2617)
+:Sending Touch (ACTION_DOWN): 0:(865.0,1437.0)
+:Sending Touch (ACTION_UP): 0:(869.6699,1434.1182)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Touch (ACTION_DOWN): 0:(8.0,1427.0)
+:Sending Touch (ACTION_UP): 0:(5.3945312,1411.9805)
+:Sending Touch (ACTION_DOWN): 0:(819.0,9.0)
+:Sending Touch (ACTION_UP): 0:(790.9336,51.11914)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(625.0,1040.0)
+:Sending Touch (ACTION_UP): 0:(621.8096,1030.4805)
+    //[calendar_time:2026-12-04 06:51:56.801  system_uptime:371696]
+    // Sending event #1700
+    //[calendar_time:2026-12-04 06:51:56.861  system_uptime:371757]
+    // Sending event #1700
+:Sending Touch (ACTION_DOWN): 0:(89.0,1795.0)
+:Sending Touch (ACTION_UP): 0:(84.10156,1798.5918)
+:Sending Touch (ACTION_DOWN): 0:(759.0,1692.0)
+:Sending Touch (ACTION_UP): 0:(753.2012,1705.0918)
+:Sending Touch (ACTION_DOWN): 0:(1069.0,1416.0)
+:Sending Touch (ACTION_UP): 0:(996.40137,1408.3525)
+:Sending Touch (ACTION_DOWN): 0:(1046.0,351.0)
+:Sending Touch (ACTION_UP): 0:(1036.6729,339.4541)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(975.0,292.0)
+:Sending Touch (ACTION_UP): 0:(976.40234,290.43066)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(372.0,2027.0)
+:Sending Touch (ACTION_UP): 0:(361.56738,2013.792)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-3.0)
+    //[calendar_time:2026-12-04 06:51:59.664  system_uptime:374559]
+    // Sending event #1800
+:Sending Touch (ACTION_DOWN): 0:(1061.0,618.0)
+:Sending Touch (ACTION_UP): 0:(1028.3994,604.8613)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(1029.0,1640.0)
+:Sending Touch (ACTION_UP): 0:(1038.7012,1634.3076)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(880.0,1850.0)
+:Sending Touch (ACTION_UP): 0:(874.041,1850.9688)
+:Sending Touch (ACTION_DOWN): 0:(862.0,2086.0)
+:Sending Touch (ACTION_UP): 0:(858.5635,2118.9336)
+:Sending Touch (ACTION_DOWN): 0:(817.0,708.0)
+:Sending Touch (ACTION_UP): 0:(818.88086,710.25977)
+    // Rejecting start of Intent { act=android.intent.action.SET_WALLPAPER pkg=com.google.android.apps.wallpaper cmp=com.google.android.apps.wallpaper/com.android.customization.picker.CustomizationPickerActivity } in package com.google.android.apps.wallpaper
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(460.0,1681.0)
+:Sending Touch (ACTION_UP): 0:(373.31445,1655.7188)
+:Sending Touch (ACTION_DOWN): 0:(893.0,322.0)
+:Sending Touch (ACTION_UP): 0:(875.2744,322.50098)
+    // Rejecting start of Intent { act=android.intent.action.VIEW dat=content://com.android.calendar/... cmp=com.google.android.calendar/com.android.calendar.AllInOneActivity } in package com.google.android.calendar
+:Sending Touch (ACTION_DOWN): 0:(22.0,904.0)
+    //[calendar_time:2026-12-04 06:52:03.883  system_uptime:378779]
+    // Sending event #1900
+:Sending Touch (ACTION_UP): 0:(32.598633,754.8135)
+:Sending Touch (ACTION_DOWN): 0:(868.0,851.0)
+:Sending Touch (ACTION_UP): 0:(898.51465,835.96387)
+:Sending Touch (ACTION_DOWN): 0:(689.0,944.0)
+:Sending Touch (ACTION_UP): 0:(739.8496,1047.8271)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.apps.photos/.home.HomeActivity } in package com.google.android.apps.photos
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(598.0,389.0)
+:Sending Touch (ACTION_UP): 0:(626.8037,375.90918)
+:Sending Touch (ACTION_DOWN): 0:(461.0,917.0)
+:Sending Touch (ACTION_UP): 0:(466.70215,913.5127)
+:Sending Touch (ACTION_DOWN): 0:(617.0,944.0)
+:Sending Touch (ACTION_UP): 0:(606.99316,937.2588)
+:Sending Touch (ACTION_DOWN): 0:(62.0,1963.0)
+:Sending Touch (ACTION_UP): 0:(66.28027,1956.4883)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-04 06:52:07.063  system_uptime:381959]
+    // Sending event #2000
+:Sending Touch (ACTION_DOWN): 0:(279.0,98.0)
+:Sending Touch (ACTION_UP): 0:(278.78223,98.90234)
+:Sending Touch (ACTION_DOWN): 0:(706.0,1840.0)
+:Sending Touch (ACTION_UP): 0:(705.21387,1823.6621)
+:Sending Touch (ACTION_DOWN): 0:(504.0,833.0)
+:Sending Touch (ACTION_UP): 0:(489.8584,822.3594)
+:Sending Touch (ACTION_DOWN): 0:(361.0,647.0)
+:Sending Touch (ACTION_UP): 0:(358.30762,641.6953)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(182.0,206.0)
+:Sending Touch (ACTION_UP): 0:(184.63379,204.36133)
+:Sending Touch (ACTION_DOWN): 0:(126.0,891.0)
+:Sending Touch (ACTION_UP): 0:(157.50586,903.71484)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(689.0,448.0)
+:Sending Touch (ACTION_UP): 0:(651.6465,545.66504)
+:Sending Touch (ACTION_DOWN): 0:(53.0,1005.0)
+:Sending Touch (ACTION_UP): 0:(52.9834,1001.57227)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(469.0,979.0)
+:Sending Touch (ACTION_UP): 0:(469.09766,987.14355)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-1.0)
+    //[calendar_time:2026-12-04 06:52:10.099  system_uptime:384994]
+    // Sending event #2100
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(568.0,1345.0)
+:Sending Touch (ACTION_UP): 0:(568.4033,1334.8506)
+:Sending Touch (ACTION_DOWN): 0:(631.0,1916.0)
+:Sending Touch (ACTION_UP): 0:(595.99316,1930.1084)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(434.0,563.0)
+:Sending Touch (ACTION_UP): 0:(443.55176,562.6133)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(927.0,53.0)
+:Sending Touch (ACTION_UP): 0:(968.45605,0.0)
+:Sending Touch (ACTION_DOWN): 0:(479.0,1546.0)
+:Sending Touch (ACTION_UP): 0:(550.1328,1453.4385)
+:Sending Touch (ACTION_DOWN): 0:(913.0,56.0)
+    //[calendar_time:2026-12-04 06:52:11.484  system_uptime:386380]
+    // Sending event #2200
+:Sending Touch (ACTION_UP): 0:(858.5674,1.7089844)
+:Sending Touch (ACTION_DOWN): 0:(785.0,1750.0)
+:Sending Touch (ACTION_UP): 0:(724.001,1800.7891)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(995.0,514.0)
+:Sending Touch (ACTION_UP): 0:(975.6914,514.208)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(43.0,196.0)
+:Sending Touch (ACTION_UP): 0:(44.91797,195.48438)
+:Sending Touch (ACTION_DOWN): 0:(702.0,1390.0)
+:Sending Touch (ACTION_UP): 0:(701.6533,1394.6367)
+:Sending Touch (ACTION_DOWN): 0:(907.0,853.0)
+:Sending Touch (ACTION_UP): 0:(904.7793,868.4209)
+:Sending Touch (ACTION_DOWN): 0:(38.0,290.0)
+:Sending Touch (ACTION_UP): 0:(49.14453,289.83496)
+:Sending Touch (ACTION_DOWN): 0:(292.0,1975.0)
+:Sending Touch (ACTION_UP): 0:(305.19434,1936.6172)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(165.0,422.0)
+:Sending Touch (ACTION_UP): 0:(167.48535,409.8037)
+:Sending Touch (ACTION_DOWN): 0:(125.0,496.0)
+:Sending Touch (ACTION_UP): 0:(130.05762,510.42383)
+:Sending Touch (ACTION_DOWN): 0:(137.0,1543.0)
+:Sending Touch (ACTION_UP): 0:(130.45996,1541.834)
+:Sending Touch (ACTION_DOWN): 0:(681.0,1487.0)
+:Sending Touch (ACTION_UP): 0:(675.4404,1499.2178)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(981.0,874.0)
+    //[calendar_time:2026-12-04 06:52:14.699  system_uptime:389594]
+    // Sending event #2300
+:Sending Touch (ACTION_UP): 0:(852.9365,904.9717)
+:Sending Touch (ACTION_DOWN): 0:(504.0,394.0)
+:Sending Touch (ACTION_UP): 0:(512.7324,412.42578)
+:Sending Touch (ACTION_DOWN): 0:(893.0,1812.0)
+:Sending Touch (ACTION_UP): 0:(907.0674,1809.0518)
+:Sending Touch (ACTION_DOWN): 0:(309.0,2112.0)
+:Sending Touch (ACTION_UP): 0:(310.20996,2115.2734)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(318.0,314.0)
+:Sending Touch (ACTION_UP): 0:(289.88672,378.17578)
+:Sending Touch (ACTION_DOWN): 0:(400.0,822.0)
+:Sending Touch (ACTION_UP): 0:(391.20215,804.3965)
+:Sending Touch (ACTION_DOWN): 0:(373.0,1223.0)
+:Sending Touch (ACTION_UP): 0:(354.9834,1228.5225)
+:Sending Touch (ACTION_DOWN): 0:(228.0,1348.0)
+:Sending Touch (ACTION_UP): 0:(227.50488,1333.6084)
+:Sending Touch (ACTION_DOWN): 0:(926.0,742.0)
+:Sending Touch (ACTION_UP): 0:(922.35547,739.66406)
+:Sending Touch (ACTION_DOWN): 0:(261.0,832.0)
+:Sending Touch (ACTION_UP): 0:(266.2168,852.08594)
+:Sending Touch (ACTION_DOWN): 0:(771.0,70.0)
+:Sending Touch (ACTION_UP): 0:(776.7588,66.45801)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,3.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,1.0)
+    //[calendar_time:2026-12-04 06:52:18.195  system_uptime:393090]
+    // Sending event #2400
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(1033.0,1039.0)
+:Sending Touch (ACTION_UP): 0:(1019.2217,1046.415)
+:Sending Touch (ACTION_DOWN): 0:(799.0,1755.0)
+:Sending Touch (ACTION_UP): 0:(776.375,1746.4619)
+:Sending Touch (ACTION_DOWN): 0:(360.0,780.0)
+:Sending Touch (ACTION_UP): 0:(362.34082,780.38184)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(709.0,1624.0)
+:Sending Touch (ACTION_UP): 0:(716.46875,1623.6104)
+:Sending Touch (ACTION_DOWN): 0:(248.0,1434.0)
+:Sending Touch (ACTION_UP): 0:(255.16113,1448.125)
+:Sending Touch (ACTION_DOWN): 0:(272.0,1051.0)
+:Sending Touch (ACTION_UP): 0:(293.48926,1035.8916)
+:Sending Touch (ACTION_DOWN): 0:(659.0,518.0)
+:Sending Touch (ACTION_UP): 0:(653.8125,518.209)
+    // Rejecting start of Intent { act=android.intent.action.SHOW_ALARMS cmp=com.google.android.deskclock/com.android.deskclock.HandleApiCalls } in package com.google.android.deskclock
+:Sending Touch (ACTION_DOWN): 0:(880.0,485.0)
+:Sending Touch (ACTION_UP): 0:(888.30176,486.18652)
+:Sending Touch (ACTION_DOWN): 0:(995.0,1903.0)
+:Sending Touch (ACTION_UP): 0:(998.24805,1907.4336)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(893.0,1579.0)
+:Sending Touch (ACTION_UP): 0:(891.52246,1590.1191)
+:Sending Touch (ACTION_DOWN): 0:(425.0,943.0)
+:Sending Touch (ACTION_UP): 0:(453.37305,999.2295)
+:Sending Touch (ACTION_DOWN): 0:(91.0,1074.0)
+:Sending Touch (ACTION_UP): 0:(76.72363,1085.3359)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,4.0)
+    //[calendar_time:2026-12-04 06:52:22.489  system_uptime:397384]
+    // Sending event #2500
+    //[calendar_time:2026-12-04 06:52:22.551  system_uptime:397446]
+    // Sending event #2500
+:Sending Touch (ACTION_DOWN): 0:(627.0,2095.0)
+:Sending Touch (ACTION_UP): 0:(631.00195,2091.0479)
+:Sending Touch (ACTION_DOWN): 0:(316.0,1046.0)
+:Sending Touch (ACTION_UP): 0:(321.82812,1091.7197)
+:Sending Touch (ACTION_DOWN): 0:(842.0,525.0)
+:Sending Touch (ACTION_UP): 0:(845.5625,526.77344)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(423.0,1170.0)
+:Sending Touch (ACTION_UP): 0:(435.8838,1161.6094)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-4.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(369.0,1862.0)
+:Sending Touch (ACTION_UP): 0:(365.25098,1851.4219)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+    //[calendar_time:2026-12-04 06:52:24.760  system_uptime:399656]
+    // Sending event #2600
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(530.0,471.0)
+:Sending Touch (ACTION_UP): 0:(588.5752,520.459)
+:Sending Touch (ACTION_DOWN): 0:(194.0,1973.0)
+:Sending Touch (ACTION_UP): 0:(191.61035,1956.8213)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(127.0,1690.0)
+:Sending Touch (ACTION_UP): 0:(136.04102,1686.835)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(1.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(473.0,2076.0)
+:Sending Touch (ACTION_UP): 0:(548.3076,2146.3447)
+:Sending Touch (ACTION_DOWN): 0:(867.0,601.0)
+:Sending Touch (ACTION_UP): 0:(866.1455,587.66504)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,0.0)
+    //[calendar_time:2026-12-04 06:52:26.526  system_uptime:401421]
+    // Sending event #2700
+:Sending Touch (ACTION_DOWN): 0:(756.0,999.0)
+:Sending Touch (ACTION_UP): 0:(751.7842,980.7705)
+:Sending Touch (ACTION_DOWN): 0:(827.0,1325.0)
+:Sending Touch (ACTION_UP): 0:(829.47266,1324.1504)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(5.0,249.0)
+:Sending Touch (ACTION_UP): 0:(5.1640625,248.23535)
+:Sending Touch (ACTION_DOWN): 0:(484.0,1306.0)
+:Sending Touch (ACTION_UP): 0:(485.59277,1302.043)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(512.0,256.0)
+:Sending Touch (ACTION_UP): 0:(578.3262,206.23438)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(1070.0,452.0)
+:Sending Touch (ACTION_UP): 0:(1071.6709,464.22363)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(381.0,2094.0)
+:Sending Touch (ACTION_UP): 0:(377.6455,2099.0244)
+:Sending Touch (ACTION_DOWN): 0:(787.0,455.0)
+:Sending Touch (ACTION_UP): 0:(779.6865,457.74805)
+:Sending Touch (ACTION_DOWN): 0:(944.0,42.0)
+:Sending Touch (ACTION_UP): 0:(944.99023,48.873047)
+    //[calendar_time:2026-12-04 06:52:30.190  system_uptime:405086]
+    // Sending event #2800
+:Sending Touch (ACTION_DOWN): 0:(491.0,2097.0)
+:Sending Touch (ACTION_UP): 0:(493.2793,2099.9502)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(830.0,191.0)
+:Sending Touch (ACTION_UP): 0:(790.61035,210.45215)
+:Sending Touch (ACTION_DOWN): 0:(784.0,1498.0)
+:Sending Touch (ACTION_UP): 0:(784.8662,1516.5605)
+:Sending Touch (ACTION_DOWN): 0:(332.0,1030.0)
+:Sending Touch (ACTION_UP): 0:(307.17578,1054.8975)
+:Sending Touch (ACTION_DOWN): 0:(518.0,38.0)
+:Sending Touch (ACTION_UP): 0:(531.0957,44.270508)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(704.0,1660.0)
+:Sending Touch (ACTION_UP): 0:(690.7051,1670.2188)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+:Sending Touch (ACTION_DOWN): 0:(790.0,2031.0)
+:Sending Touch (ACTION_UP): 0:(832.2754,2070.962)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+    //[calendar_time:2026-12-04 06:52:32.470  system_uptime:407365]
+    // Sending event #2900
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(1062.0,1221.0)
+:Sending Touch (ACTION_UP): 0:(1060.1309,1206.1152)
+:Sending Touch (ACTION_DOWN): 0:(36.0,1648.0)
+:Sending Touch (ACTION_UP): 0:(37.296875,1658.6514)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(144.0,306.0)
+:Sending Touch (ACTION_UP): 0:(279.39062,427.917)
+:Sending Touch (ACTION_DOWN): 0:(446.0,521.0)
+:Sending Touch (ACTION_UP): 0:(567.0791,544.00684)
+:Sending Touch (ACTION_DOWN): 0:(924.0,346.0)
+:Sending Touch (ACTION_UP): 0:(982.40625,453.82227)
+:Sending Touch (ACTION_DOWN): 0:(1059.0,165.0)
+:Sending Touch (ACTION_UP): 0:(997.08203,218.80371)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(291.0,790.0)
+:Sending Touch (ACTION_UP): 0:(322.27344,745.26074)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(472.0,415.0)
+    //[calendar_time:2026-12-04 06:52:35.811  system_uptime:410706]
+    // Sending event #3000
+:Sending Touch (ACTION_UP): 0:(533.02246,363.17773)
+:Sending Touch (ACTION_DOWN): 0:(716.0,2010.0)
+:Sending Touch (ACTION_UP): 0:(714.3086,2011.416)
+:Sending Touch (ACTION_DOWN): 0:(579.0,1585.0)
+:Sending Touch (ACTION_UP): 0:(549.3086,1578.1777)
+:Sending Touch (ACTION_DOWN): 0:(621.0,534.0)
+:Sending Touch (ACTION_UP): 0:(617.5908,541.4326)
+:Sending Touch (ACTION_DOWN): 0:(182.0,1630.0)
+:Sending Touch (ACTION_UP): 0:(118.34766,1556.5986)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(545.0,669.0)
+:Sending Touch (ACTION_UP): 0:(627.6709,637.72754)
+:Sending Touch (ACTION_DOWN): 0:(829.0,1480.0)
+:Sending Touch (ACTION_UP): 0:(835.80664,1477.1338)
+:Sending Touch (ACTION_DOWN): 0:(860.0,737.0)
+:Sending Touch (ACTION_UP): 0:(861.13184,727.3447)
+:Sending Touch (ACTION_DOWN): 0:(1041.0,1728.0)
+:Sending Touch (ACTION_UP): 0:(1043.6523,1725.4062)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(955.0,1184.0)
+    //[calendar_time:2026-12-04 06:52:38.511  system_uptime:413406]
+    // Sending event #3100
+:Sending Touch (ACTION_UP): 0:(936.0459,1187.9844)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(729.0,39.0)
+:Sending Touch (ACTION_UP): 0:(833.34375,33.132812)
+:Sending Touch (ACTION_DOWN): 0:(684.0,2189.0)
+:Sending Touch (ACTION_UP): 0:(699.28613,2162.2617)
+:Sending Touch (ACTION_DOWN): 0:(541.0,1514.0)
+:Sending Touch (ACTION_UP): 0:(483.12598,1477.6084)
+    // Rejecting start of Intent { act=android.settings.NOTIFICATION_SETTINGS cmp=com.android.settings/.Settings$ConfigureNotificationSettingsActivity } in package com.android.settings
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,1.0)
+:Sending Touch (ACTION_DOWN): 0:(652.0,231.0)
+:Sending Touch (ACTION_UP): 0:(657.0537,243.03418)
+:Sending Touch (ACTION_DOWN): 0:(880.0,1557.0)
+:Sending Touch (ACTION_UP): 0:(901.375,1558.2539)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(73.0,1622.0)
+:Sending Touch (ACTION_UP): 0:(75.80078,1611.1133)
+:Sending Touch (ACTION_DOWN): 0:(743.0,205.0)
+:Sending Touch (ACTION_UP): 0:(745.4658,210.8711)
+:Sending Touch (ACTION_DOWN): 0:(996.0,495.0)
+:Sending Touch (ACTION_UP): 0:(1005.2158,492.9209)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Touch (ACTION_DOWN): 0:(945.0,1073.0)
+:Sending Touch (ACTION_UP): 0:(940.5928,1106.0742)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+    //[calendar_time:2026-12-04 06:52:42.290  system_uptime:417186]
+    // Sending event #3200
+:Sending Touch (ACTION_DOWN): 0:(680.0,1198.0)
+:Sending Touch (ACTION_UP): 0:(677.2539,1199.6475)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Touch (ACTION_DOWN): 0:(625.0,1147.0)
+:Sending Touch (ACTION_UP): 0:(617.83203,1159.2852)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(1.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(498.0,2008.0)
+:Sending Touch (ACTION_UP): 0:(481.53125,2013.3994)
+:Sending Touch (ACTION_DOWN): 0:(790.0,1916.0)
+:Sending Touch (ACTION_UP): 0:(796.82715,1919.7188)
+:Sending Touch (ACTION_DOWN): 0:(495.0,2207.0)
+:Sending Touch (ACTION_UP): 0:(511.99707,2200.5342)
+:Sending Trackball (ACTION_MOVE): 0:(-4.0,-2.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-2.0)
+    //[calendar_time:2026-12-04 06:52:43.958  system_uptime:418854]
+    // Sending event #3300
+:Sending Touch (ACTION_DOWN): 0:(1050.0,2084.0)
+:Sending Touch (ACTION_UP): 0:(1031.6797,2106.3867)
+:Sending Touch (ACTION_DOWN): 0:(184.0,493.0)
+:Sending Touch (ACTION_UP): 0:(108.07715,356.2539)
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(344.0,2139.0)
+:Sending Touch (ACTION_UP): 0:(360.03613,2097.5488)
+:Sending Touch (ACTION_DOWN): 0:(446.0,1732.0)
+:Sending Touch (ACTION_UP): 0:(446.80762,1730.5078)
+:Sending Touch (ACTION_DOWN): 0:(813.0,1824.0)
+:Sending Touch (ACTION_UP): 0:(818.49414,1809.7266)
+:Sending Touch (ACTION_DOWN): 0:(1.0,1643.0)
+:Sending Touch (ACTION_UP): 0:(1.5566406,1643.1309)
+:Sending Touch (ACTION_DOWN): 0:(205.0,1617.0)
+:Sending Touch (ACTION_UP): 0:(191.30469,1635.2686)
+:Sending Touch (ACTION_DOWN): 0:(446.0,196.0)
+:Sending Touch (ACTION_UP): 0:(434.2881,192.56348)
+:Sending Touch (ACTION_DOWN): 0:(347.0,168.0)
+:Sending Touch (ACTION_UP): 0:(262.27246,291.0254)
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.HOME] cmp=com.google.android.apps.nexuslauncher/.NexusLauncherActivity } in package com.google.android.apps.nexuslauncher
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+    // Rejecting start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=com.google.android.gm/.ConversationListActivityGmail } in package com.google.android.gm
+:Sending Touch (ACTION_DOWN): 0:(964.0,1661.0)
+:Sending Touch (ACTION_UP): 0:(958.83203,1791.4395)
+:Sending Touch (ACTION_DOWN): 0:(776.0,772.0)
+:Sending Touch (ACTION_UP): 0:(775.45996,765.2871)
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,-5.0)
+    //[calendar_time:2026-12-04 06:52:48.440  system_uptime:423336]
+    // Sending event #3400
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,3.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-1.0)
+:Sending Touch (ACTION_DOWN): 0:(862.0,468.0)
+:Sending Touch (ACTION_UP): 0:(877.54785,487.49902)
+:Sending Touch (ACTION_DOWN): 0:(829.0,637.0)
+:Sending Touch (ACTION_UP): 0:(841.6699,636.124)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(85.0,1370.0)
+:Sending Touch (ACTION_UP): 0:(88.66797,1382.458)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(537.0,2173.0)
+:Sending Touch (ACTION_UP): 0:(497.00098,2209.0)
+:Sending Touch (ACTION_DOWN): 0:(151.0,1565.0)
+    //[calendar_time:2026-12-04 06:52:49.827  system_uptime:424722]
+    // Sending event #3500
+:Sending Touch (ACTION_UP): 0:(86.23633,1650.4365)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,-2.0)
+:Sending Touch (ACTION_DOWN): 0:(588.0,1375.0)
+:Sending Touch (ACTION_UP): 0:(595.69824,1490.7686)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(773.0,2016.0)
+:Sending Touch (ACTION_UP): 0:(776.37305,2028.4775)
+:Sending Touch (ACTION_DOWN): 0:(12.0,846.0)
+:Sending Touch (ACTION_UP): 0:(13.708008,865.4004)
+:Sending Touch (ACTION_DOWN): 0:(802.0,958.0)
+:Sending Touch (ACTION_UP): 0:(802.3506,952.43945)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(673.0,192.0)
+:Sending Touch (ACTION_UP): 0:(670.2041,212.49316)
+:Sending Touch (ACTION_DOWN): 0:(110.0,429.0)
+:Sending Touch (ACTION_UP): 0:(100.0459,429.7412)
+:Sending Trackball (ACTION_MOVE): 0:(3.0,2.0)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+    //[calendar_time:2026-12-04 06:52:52.278  system_uptime:427174]
+    // Sending event #3600
+:Sending Touch (ACTION_DOWN): 0:(771.0,829.0)
+:Sending Touch (ACTION_UP): 0:(774.5547,820.76465)
+:Sending Touch (ACTION_DOWN): 0:(949.0,2205.0)
+:Sending Touch (ACTION_UP): 0:(899.00977,2209.0)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Touch (ACTION_DOWN): 0:(88.0,1740.0)
+:Sending Touch (ACTION_UP): 0:(113.706055,1732.165)
+:Sending Touch (ACTION_DOWN): 0:(1055.0,762.0)
+:Sending Touch (ACTION_UP): 0:(1042.749,766.2744)
+:Sending Touch (ACTION_DOWN): 0:(885.0,424.0)
+:Sending Touch (ACTION_UP): 0:(880.3662,433.09277)
+:Sending Trackball (ACTION_MOVE): 0:(4.0,4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-1.0)
+:Sending Trackball (ACTION_MOVE): 0:(-1.0,2.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,3.0)
+:Sending Touch (ACTION_DOWN): 0:(210.0,1777.0)
+:Sending Touch (ACTION_UP): 0:(200.0039,1770.8926)
+    //[calendar_time:2026-12-04 06:52:54.551  system_uptime:429447]
+    // Sending event #3700
+    //[calendar_time:2026-12-04 06:52:54.612  system_uptime:429507]
+    // Sending event #3700
+:Sending Flip keyboardOpen=false
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Touch (ACTION_DOWN): 0:(1074.0,2188.0)
+:Sending Touch (ACTION_UP): 0:(1080.0,2209.0)
+:Sending Touch (ACTION_DOWN): 0:(425.0,732.0)
+:Sending Touch (ACTION_UP): 0:(436.98535,735.7793)
+:Sending Flip keyboardOpen=true
+Got IOException performing flipjava.io.FileNotFoundException: /dev/input/event0: open failed: EACCES (Permission denied)
+    // Injection Failed
+:Sending Trackball (ACTION_MOVE): 0:(0.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(6.0,1181.0)
+:Sending Touch (ACTION_UP): 0:(0.0,1210.1494)
+:Sending Touch (ACTION_DOWN): 0:(171.0,2041.0)
+:Sending Touch (ACTION_UP): 0:(170.38672,2041.4043)
+:Sending Touch (ACTION_DOWN): 0:(133.0,375.0)
+:Sending Touch (ACTION_UP): 0:(137.47949,371.28027)
+:Sending Touch (ACTION_DOWN): 0:(979.0,179.0)
+:Sending Touch (ACTION_UP): 0:(978.9092,180.37207)
+:Sending Touch (ACTION_DOWN): 0:(70.0,729.0)
+:Sending Touch (ACTION_UP): 0:(0.0,691.9346)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,2.0)
+    //[calendar_time:2026-12-04 06:52:57.574  system_uptime:432469]
+    // Sending event #3800
+:Sending Trackball (ACTION_UP): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(2.0,-4.0)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(153.0,271.0)
+:Sending Touch (ACTION_UP): 0:(213.11328,327.14746)
+    // Rejecting start of Intent { act=android.intent.action.SHOW_ALARMS cmp=com.google.android.deskclock/com.android.deskclock.HandleApiCalls } in package com.google.android.deskclock
+:Sending Trackball (ACTION_MOVE): 0:(0.0,-3.0)
+:Sending Touch (ACTION_DOWN): 0:(989.0,209.0)
+:Sending Touch (ACTION_UP): 0:(953.1074,230.75098)
+:Sending Trackball (ACTION_MOVE): 0:(-5.0,4.0)
+:Sending Touch (ACTION_DOWN): 0:(533.0,1244.0)
+:Sending Touch (ACTION_UP): 0:(533.8916,1245.4863)
+:Sending Touch (ACTION_DOWN): 0:(833.0,1101.0)
+:Sending Touch (ACTION_UP): 0:(875.02734,1097.8994)
+:Switch: #Intent;action=android.intent.action.MAIN;category=android.intent.category.LAUNCHER;launchFlags=0x10200000;component=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity;end
+    // Allowing start of Intent { act=android.intent.action.MAIN cat=[android.intent.category.LAUNCHER] cmp=io.github.obamna1234.sevbyhq/io.github.obamna1234.sevby.MainActivity } in package io.github.obamna1234.sevbyhq
+:Sending Trackball (ACTION_MOVE): 0:(-3.0,1.0)
+    //[calendar_time:2026-12-04 06:52:59.356  system_uptime:434252]
+    // Sending event #3900
+:Sending Touch (ACTION_DOWN): 0:(796.0,2118.0)
+:Sending Touch (ACTION_UP): 0:(825.90234,2118.5605)
+:Sending Touch (ACTION_DOWN): 0:(842.0,1743.0)
+:Sending Touch (ACTION_UP): 0:(829.60645,1745.2236)
+:Sending Touch (ACTION_DOWN): 0:(192.0,1543.0)
+:Sending Touch (ACTION_UP): 0:(185.87598,1537.2217)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,-5.0)
+:Sending Touch (ACTION_DOWN): 0:(890.0,1005.0)
+:Sending Touch (ACTION_UP): 0:(946.1875,1016.5303)
+:Sending Touch (ACTION_DOWN): 0:(355.0,1522.0)
+:Sending Touch (ACTION_UP): 0:(344.14746,1514.4238)
+:Sending Touch (ACTION_DOWN): 0:(735.0,893.0)
+:Sending Touch (ACTION_UP): 0:(744.57715,895.0293)
+:Sending Touch (ACTION_DOWN): 0:(74.0,855.0)
+:Sending Touch (ACTION_UP): 0:(172.9248,892.417)
+:Sending Trackball (ACTION_MOVE): 0:(0.0,0.0)
+:Sending Trackball (ACTION_MOVE): 0:(-2.0,0.0)
+:Sending Touch (ACTION_DOWN): 0:(406.0,1337.0)
+Events injected: 4000
+:Sending rotation degree=0, persist=false
+:Dropped: keys=2 pointers=0 trackballs=0 flips=10 rotations=0
+## Network stats: elapsed time=107544ms (0ms mobile, 0ms wifi, 107544ms not connected)
+// Monkey finished
