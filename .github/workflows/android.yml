@@ -35,7 +35,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
       - name: Version
         run: |
           # Test build of the NEXT version: VERSION 0.10.2-beta in sevby_app.py -> 0.10.3-dev.<run>.
