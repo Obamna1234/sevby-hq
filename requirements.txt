@@ -5,6 +5,7 @@ yt-dlp[default,curl-cffi]   # [default] adds yt-dlp-ejs (YouTube's JavaScript ch
                             # look like a real browser, which Bandcamp now requires (its "Client Challenge" page)
 tkinterdnd2==0.7.0
 keyring==25.7.0   # keeps Spotify logins in the system's password store
+curl_cffi==0.17.0   # the version yt-dlp itself pins for browser impersonation
 mutagen==1.47.0   # lyrics in the files
 miniaudio==1.61   # plays the 30-second previews
 pillow==11.1.0    # album covers in the window

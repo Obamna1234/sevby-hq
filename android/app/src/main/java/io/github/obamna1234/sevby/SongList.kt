@@ -143,6 +143,10 @@ object SongList {
             .take(180)
             .let(::fitBytes)
             .trimEnd('.', ' ')
+            .let { if (it.substringBefore('.').uppercase() in WIN_RESERVED) "_$it" else it }  // CON, NUL, COM1… on Windows
+
+    private val WIN_RESERVED = setOf("CON", "PRN", "AUX", "NUL") +
+        (listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "¹", "²", "³").flatMap { listOf("COM$it", "LPT$it") })
 
     /** File names may be at most 255 bytes; keep [s] under [MAX_NAME_BYTES] so ".mp3" and "(1)" still fit. */
     private fun fitBytes(s: String): String {

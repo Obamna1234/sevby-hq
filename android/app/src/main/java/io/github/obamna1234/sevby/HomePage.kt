@@ -219,9 +219,10 @@ class HomePage(private val a: MainActivity) {
                         status.setTextColor(a.color(R.color.muted))
                         status.text = a.getString(R.string.reading_playlist)
                         a.lifecycleScope.launch {
-                            val r = SoundCloud.readSet(if (link.startsWith("http://", true)) "https://" + link.substring(7) else link)
+                            val https = if (link.startsWith("http://", true)) "https://" + link.substring(7) else link
+                            val r = SoundCloud.readSet(https)
                             if (r == null) { err(a.getString(R.string.soundcloud_read_failed)); go.isEnabled = true; input.isEnabled = true }
-                            else { dlg.dismiss(); useLinkList(link, "soundcloud", r.first, r.second) }
+                            else { dlg.dismiss(); useLinkList(https, "soundcloud", r.first, r.second) }
                         }
                     }
                     else -> {

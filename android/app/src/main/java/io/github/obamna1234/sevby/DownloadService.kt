@@ -141,7 +141,9 @@ class DownloadService : Service() {
                 // A saved SoundCloud playlist (Sync): read its songs now.
                 if (item.soundcloudUrl != null) {
                     Runner.step("Reading the SoundCloud playlist…")
-                    val r = SoundCloud.readSet(item.soundcloudUrl!!)
+                    val r = SoundCloud.readSet(item.soundcloudUrl!!) { Runner.readingId = it }
+                    Runner.readingId = null
+                    if (Runner.stopRequested) { stopped = true; break }
                     if (r == null) {
                         Runner.log("SoundCloud: couldn't read \"${item.name}\"")
                         Runner.song(SongLine("${item.name}: couldn't read the SoundCloud playlist", Mark.FAILED))

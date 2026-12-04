@@ -97,8 +97,12 @@ object Runner {
         return true
     }
 
+    /** yt-dlp run that reads a playlist before the list starts (Stop ends it too). */
+    @Volatile var readingId: String? = null
+
     fun stop() {
         stopRequested = true
+        readingId?.let { Engine.stop(it) }
         downloader?.stop()
         _state.update { it.copy(paused = false) }
     }

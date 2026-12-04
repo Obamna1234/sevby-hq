@@ -30,6 +30,8 @@ shot() { sleep 2; adb exec-out screencap -p > "$out/$1.png"; echo "shot $1"; }
 
 adb shell am start -n "$pkg/io.github.obamna1234.sevby.MainActivity" >/dev/null
 sleep 8
+# The emulator's own launcher sometimes shows "isn't responding" at boot: answer Wait so it doesn't cover SEVBY.
+for i in 1 2 3; do tap_id android:id/aerr_wait; done
 shot 0_language
 tap_id android:id/button1
 # A song list shared to SEVBY, like sharing from another app

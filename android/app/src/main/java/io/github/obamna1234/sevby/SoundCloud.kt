@@ -13,10 +13,11 @@ object SoundCloud {
     const val MAX_TRACKS = 500
 
     /** Read a public SoundCloud playlist link: its name and 'Artist - Title' lines (no audio is downloaded). */
-    suspend fun readSet(url: String): Pair<String, List<String>>? {
+    suspend fun readSet(url: String, onStart: ((String) -> Unit)? = null): Pair<String, List<String>>? {
         if (!Links.SC_SET.matches(url)) return null
-        val r = Engine.run(listOf("-j", "--no-warnings", "--skip-download", "--ignore-errors",
-            "--playlist-end", MAX_TRACKS.toString(), "--", url))
+        // Only the five fields we use, one small JSON line per track (not the full track details).
+        val r = Engine.run(listOf("-O", "%(.{artist,track,title,uploader,playlist_title})j", "--no-warnings",
+            "--skip-download", "--ignore-errors", "--playlist-end", MAX_TRACKS.toString(), "--", url), onStart = onStart)
         val (name, songs) = SoundCloudSet.lines(r.out)
         return if (songs.isEmpty()) null else name.ifEmpty { "SoundCloud playlist" }.take(120) to songs
     }

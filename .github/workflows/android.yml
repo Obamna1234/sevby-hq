@@ -70,3 +70,51 @@ jobs:
           name: SEVBY-HQ-android-${{ env.SEVBYHQ_VERSION_NAME }}
           path: out/*.apk
           if-no-files-found: error
+
+  screens:
+    needs: apk
+    if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # only to push the pictures to the ci-screens branch
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false   # the push step passes its own token; scripts never see it
+      - uses: actions/download-artifact@v4
+        with:
+          path: apks
+      - name: Enable KVM for the emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Find the APK
+        run: echo "APK=$(ls apks/*/*-x86_64.apk | head -1)" >> "$GITHUB_ENV"
+      - name: Screenshots on an Android 14 emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          profile: pixel_6
+          script: bash android/screens.sh io.github.obamna1234.sevbyhq ${{ env.APK }} screens && bash android/stress.sh io.github.obamna1234.sevbyhq screens
+      - name: Put the pictures on the ci-screens branch
+        run: |
+          cd screens
+          git init -q -b ci-screens
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Screenshots of ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Stress test result (crashes / freezes)
+        run: |
+          cat screens/stress-log.txt || true
+          cat screens/crash-excerpt.txt 2>/dev/null || true
+          grep -q '^PASS' screens/stress-result.txt
+

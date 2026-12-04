@@ -252,6 +252,8 @@ def fix_bc_url(url: str) -> str:
     # beginning with "-", which yt-dlp would read as an option) is rejected outright.
     if not url.lower().startswith(("https://", "http://")):
         return ""
+    if url.lower().startswith("http://"):
+        url = "https://" + url[7:]            # Bandcamp serves every page over https
     return url
 
 
@@ -924,6 +926,7 @@ def fix_case(line: str) -> str:
 
 
 def parse_song_lines(text: str) -> list[str]:
+    text = fix_surrogates(text or "")
     structured = _structured_to_lines(text)
     if structured is not None:
         return structured
@@ -1042,7 +1045,7 @@ def fetch_soundcloud_playlist(url: str) -> tuple[str, list[str]]:
     url = (url or "").strip().split()[0] if (url or "").strip() else ""
     if url.lower().startswith("http://"):
         url = "https://" + url[7:]
-    if not SC_SET_RE.match(url):
+    if not SC_SET_RE.fullmatch(url):
         raise ValueError("That doesn't look like a SoundCloud playlist link (soundcloud.com/<artist>/sets/<name>).")
     if yt_dlp is None:
         raise ValueError("The downloader engine (yt-dlp) is missing.")
@@ -1136,10 +1139,24 @@ def ytdlp_age_days() -> int | None:
         return None
 
 
-_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in [*range(1, 10), "¹", "²", "³"]),
+                 *(f"LPT{i}" for i in [*range(1, 10), "¹", "²", "³"])}
+
+
+def fix_surrogates(text: str) -> str:
+    """Tk can hand over an emoji as two halves ("surrogates"): join them, and drop a half left on its own,
+    which Tk can't draw and no file system accepts."""
+    if not text or not re.search(r"[\ud800-\udfff]", text):
+        return text or ""
+    try:
+        text = text.encode("utf-16", "surrogatepass").decode("utf-16", "replace")
+    except Exception:
+        pass
+    return re.sub(r"[\ud800-\udfff\ufffd]", "", text)
 
 
 def sanitize_filename(name: str) -> str:
+    name = fix_surrogates(name)
     name = re.sub(r'[<>:"/\\|?*]', "", name)
     name = re.sub(r"[\x00-\x1f\x7f]", " ", name)          # control characters (Windows refuses them)
     name = re.sub(r"[\u200e\u200f\u202a-\u202e\u2066-\u2069]", "", name)  # hidden text-direction marks
@@ -1854,6 +1871,8 @@ def _fmt_len(sec) -> str:
 
 def _bc_stream_ok(u) -> str:
     u = (u or "") if isinstance(u, str) else ""
+    if any(c in u for c in "@\\") or any(c.isspace() for c in u):
+        return ""                         # parsers disagree on such links: never follow them
     if u.startswith("//"):
         u = "https:" + u
     host = (urllib.parse.urlsplit(u).hostname or "").lower()
@@ -3527,7 +3546,7 @@ def link_kind(text: str) -> str:
         return "spotify"
     if re.match(r"^https?://(embed\.)?music\.apple\.com/", t):
         return "apple"
-    if SC_SET_RE.match("https://" + t[7:] if t.lower().startswith("http://") else t):
+    if SC_SET_RE.fullmatch("https://" + t[7:] if t.lower().startswith("http://") else t):
         return "soundcloud"
     return ""
 
@@ -4574,13 +4593,14 @@ class SevbyApp(_SevbyBase):
             pass
 
     def _set_items(self, items: list[str], name: str | None = None):
-        self.items = list(items)
+        self.items = [t for t in (fix_surrogates(str(x)) for x in items) if t.strip()]
         if name is not None:
             self._loaded_name = name
         self._save_draft()
         self._refresh_list()
 
     def add_lines(self, songs: list[str], name: str | None = None):
+        songs = [fix_surrogates(str(x)) for x in songs]
         known = {s.lower() for s in self.items}
         new = [s for s in songs if s.lower() not in known]
         if name and not self.items:
@@ -6330,24 +6350,23 @@ class SevbyApp(_SevbyBase):
         self._grab(dlg)
         dlg.focus_set()
 
-    def _grab(self, dlg):
-        """Make a dialog modal. On Linux (X11) grab_set fails if the window is not on screen yet, so wait for it
-        and never let a failed grab break the dialog."""
+    def _grab(self, dlg, tries: int = 40):
+        """Make a dialog modal. On Linux (X11) grab_set fails until the window is on screen, so retry a few
+        times from the event loop. Never waits inside a nested loop (that froze the window when two dialogs
+        opened quickly one after the other), and a failed grab never breaks the dialog."""
         try:
-            dlg.update_idletasks()
-            dlg.wait_visibility()
-        except Exception:
-            pass
-        for _ in range(3):
-            try:
+            if not dlg.winfo_exists():
+                return
+            if dlg.winfo_viewable():
                 dlg.grab_set()
                 return
+        except Exception:
+            pass
+        if tries > 0:
+            try:
+                dlg.after(50, lambda: self._grab(dlg, tries - 1))
             except Exception:
-                try:
-                    dlg.update()
-                    dlg.after(60)
-                except Exception:
-                    pass
+                pass
 
     def _copy_text(self, text: str):
         try:

@@ -405,7 +405,8 @@ class MainActivity : AppCompatActivity() {
     fun chooseLanguage(firstRun: Boolean = false) {
         val current = AppCompatDelegate.getApplicationLocales().toLanguageTags().ifEmpty { Languages.systemTag() }
         val list = Languages.ALL.sortedBy { if (Languages.same(it.tag, current)) 0 else 1 }
-        val names = list.map { if (it.own == it.english) it.own else "${it.own}  ·  ${it.english}" }.toTypedArray()
+        // \u200E + isolate: every row reads "own name · English name", left to right, even for Hebrew / Arabic.
+        val names = list.map { if (it.own == it.english) it.own else "\u200E\u2068${it.own}\u2069  ·  ${it.english}" }.toTypedArray()
         var picked = list.indexOfFirst { Languages.same(it.tag, current) }.coerceAtLeast(0)
         val dlg = MaterialAlertDialogBuilder(this)
             .setTitle(if (Languages.same(current, "en")) "Language" else "${getString(R.string.language)} · Language")
