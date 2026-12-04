@@ -69,7 +69,7 @@ jobs:
             cp "$f" "../out/SEVBY-HQ-${SEVBYHQ_VERSION_NAME}-${abi}.apk"
           done
           ls -l ../out
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: SEVBY-HQ-android-${{ env.SEVBYHQ_VERSION_NAME }}
           path: out/*.apk
