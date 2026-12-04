@@ -1,9 +1,13 @@
 name: Desktop tests
 
-# Runs the desktop checks on every push and pull request (no secrets, read-only).
+# Runs the desktop checks on every push and pull request (no secrets, read-only), once a month on its own,
+# and before every release (build.yml calls it).
 on:
   push:
   pull_request:
+  workflow_call:
+  schedule:
+    - cron: "17 4 4 * *"   # monthly test run, 4th of the month 04:17 UTC (never publishes)
 
 permissions:
   contents: read

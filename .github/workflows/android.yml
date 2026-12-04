@@ -7,6 +7,8 @@ on:
   pull_request:
     paths: ["android/**", ".github/workflows/android.yml"]
   workflow_dispatch:
+  schedule:
+    - cron: "23 5 4 * *"   # monthly test build, 4th of the month 05:23 UTC (main, never publishes)
 
 permissions:
   contents: read

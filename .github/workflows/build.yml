@@ -144,8 +144,12 @@ jobs:
 
   # Monthly (or when you tick "publish" on a manual run): put the fresh builds
   # onto the newest release, replacing the old files. Skipped if any build failed.
+  # Every test (desktop checks, fuzz, behaviour test) must pass on this exact commit before anything is published.
+  tests:
+    uses: ./.github/workflows/tests.yml
+
   publish:
-    needs: build
+    needs: [build, tests]
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
     runs-on: ubuntu-latest
     permissions:
@@ -189,7 +193,7 @@ jobs:
   # On a push to main where the app's VERSION has no release yet: publish a GitHub Release
   # tagged v<VERSION> with the three desktop builds attached (CI creates the tag + release).
   release:
-    needs: build
+    needs: [build, tests]
     if: github.ref == 'refs/heads/main'
     environment: release   # signing keys live in the protected environment (main and version tags only)
     runs-on: ubuntu-latest
@@ -230,6 +234,12 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
         if: steps.decide.outputs.go == 'true'
+      - name: Android unit tests (must pass before signing)
+        if: steps.decide.outputs.go == 'true'
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
       - name: Load Android signing key (if set)
         if: steps.decide.outputs.go == 'true'
         env:

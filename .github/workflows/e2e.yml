@@ -1,9 +1,11 @@
-name: End-to-end download test
+name: End-to-end download test (daily health check)
 
 # Downloads a few real songs (Bandcamp, YouTube, SoundCloud), reads a public SoundCloud playlist and fetches
 # lyrics, on a GitHub machine with normal internet. No secrets; read-only.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: "41 5 * * *"   # every day 05:41 UTC: are the sites SEVBY needs still working? (fails -> GitHub emails)
   push:
     paths: ["sevby_app.py", "requirements.txt", "tests/e2e_test.py", ".github/workflows/e2e.yml"]
 

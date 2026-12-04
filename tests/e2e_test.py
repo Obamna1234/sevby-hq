@@ -161,6 +161,37 @@ def main():
     except Exception as e:
         record("Catalogue search", False, note=str(e))
 
+    # 7. The other services the app talks to (daily health check).
+    import urllib.request as ur
+
+    def reachable(name, url, ok_text=None, hard=True):
+        try:
+            req = ur.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with ur.urlopen(req, timeout=20) as resp:
+                body = resp.read(300_000).decode("utf-8", "replace")
+                good = resp.status < 400 and (ok_text is None or ok_text in body)
+                record(name, good, hard, note=f"HTTP {resp.status}")
+        except Exception as e:
+            code = getattr(e, "code", None)
+            # Spotify answers 4xx to a bare request: it is up as long as it isn't a 5xx or a timeout.
+            record(name, bool(code and code < 500 and ok_text is None), hard, note=str(e)[:120])
+
+    try:
+        nm, songs = sa.fetch_apple_playlist("https://music.apple.com/us/playlist/todays-hits/pl.f4d106fed2bd41149aaacabb233eb5eb")
+        record("Apple Music playlist read", len(songs) >= 5, note=f"{nm!r}: {len(songs)} songs")
+    except Exception as e:
+        record("Apple Music playlist read", False, note=str(e)[:160])
+    reachable("Spotify login site", "https://accounts.spotify.com/en/login")
+    reachable("Spotify API", "https://api.spotify.com/v1/")
+    reachable("Deezer previews", "https://api.deezer.com/search?q=perturbator", ok_text='"data"')
+    reachable("GitHub releases (app updates)", "https://api.github.com/repos/" + sa.APP_REPO_URL.split("github.com/")[1]
+              + "/releases?per_page=1", ok_text="tag_name")
+    reachable("yt-dlp releases (engine updates)", "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest", ok_text="tag_name")
+    if "HQ" in getattr(sa, "APP_NAME", ""):
+        reachable("Jamendo (free sources, optional)", "https://api.jamendo.com/v3.0/", hard=False)
+        reachable("Internet Archive (free sources, optional)", "https://archive.org/advancedsearch.php?q=test&fl[]=identifier&rows=1&output=json",
+                  ok_text="response", hard=False)
+
     hard_fail = [r for r in RESULTS if r[2] and not r[1]]
     warns = [r for r in RESULTS if not r[2] and not r[1]]
     print(f"\n{len(RESULTS) - len(hard_fail) - len(warns)} passed, {len(warns)} warnings, {len(hard_fail)} failed")

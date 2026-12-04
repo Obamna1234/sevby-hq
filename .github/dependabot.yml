@@ -1,0 +1,19 @@
+# Dependabot: weekly pull requests when a library or GitHub Action the build uses has an update.
+# Security fixes arrive as soon as they're published (Settings -> Code security -> Dependabot security updates).
+version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "gradle"
+    directory: "/android"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
