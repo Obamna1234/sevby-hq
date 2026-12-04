@@ -1862,7 +1862,15 @@ def _bc_stream_ok(u) -> str:
     if host == "bcbits.com" or host.endswith(".bcbits.com"):
         return u
     if host == "bandcamp.com" and urllib.parse.urlsplit(u).path == "/stream_redirect":
-        return u                      # the app API's link: it redirects to the bcbits.com stream
+        try:                          # the app API's link: follow it to the bcbits.com stream itself
+            req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                final = resp.geturl()
+            fh = (urllib.parse.urlsplit(final).hostname or "").lower()
+            if final.startswith("https://") and (fh == "bcbits.com" or fh.endswith(".bcbits.com")):
+                return final
+        except Exception:
+            pass
     return ""
 
 
