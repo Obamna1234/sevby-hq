@@ -274,13 +274,17 @@ jobs:
           cat SHA256SUMS.txt
           files+=(SHA256SUMS.txt)
           # Skip if a re-run finds the release already made (the copy below still gets made).
+          # Release notes whose first line says "(test version)" become a DRAFT: built, signed and checked like any
+          # release, but only the owner sees it until they press Publish. (Apps already out there offer every
+          # published release, test versions included, so a public test would reach everyone at once.)
+          draft=(); head -1 RELEASE_NOTES.md | grep -qi '(test version)' && draft=(--draft)
           gh release view "v$V" >/dev/null 2>&1 || gh release create "v$V" --target "$GITHUB_SHA" --title "SEVBY HQ v$V" \
-            --notes-file RELEASE_NOTES.md "${files[@]}"
+            "${draft[@]}" --notes-file RELEASE_NOTES.md "${files[@]}"
           # Copy of the APKs as an android-v… pre-release: SEVBY HQ for Android 0.10.2-beta and earlier only
           # look for android-v… releases, so this is how those phones hear about the update.
           # (The desktop app skips android… releases.)
           apks=(apks/*.apk)
-          if [ ${#apks[@]} -gt 0 ] && ! gh release view "android-v$V" >/dev/null 2>&1; then
+          if [ ${#draft[@]} -eq 0 ] && [ ${#apks[@]} -gt 0 ] && ! gh release view "android-v$V" >/dev/null 2>&1; then
             printf 'Same app as [SEVBY HQ v%s](https://github.com/%s/releases/tag/v%s) – this copy is here so older SEVBY HQ Android versions find the update.\n' \
               "$V" "$GH_REPO" "$V" > android-notes.md
             mkdir -p android-sums && (cd apks && sha256sum *.apk) > android-sums/SHA256SUMS.txt
