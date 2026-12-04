@@ -28,7 +28,7 @@ jobs:
       SEVBYHQ_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_ALIAS || '' }}
       SEVBYHQ_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_PASSWORD || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - uses: actions/setup-java@v4
@@ -82,7 +82,7 @@ jobs:
     permissions:
       contents: write   # only to push the pictures to the ci-screens branch
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           persist-credentials: false   # the push step passes its own token; scripts never see it
       - uses: actions/download-artifact@v4
