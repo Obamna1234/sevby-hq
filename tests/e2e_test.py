@@ -6,6 +6,7 @@ Hard checks (exit 1 on failure): a Bandcamp download with tags, reading a public
 a SoundCloud download, and LRCLIB lyrics. YouTube is reported but only warns, because GitHub's machines are
 often asked to "confirm you're not a bot" – that says nothing about the app on a home connection.
 """
+import json
 import os
 import sys
 import tempfile
@@ -78,11 +79,39 @@ def main():
     # 1b. Bandcamp's app API (the fallback when the page shows a browser check).
     try:
         bc = sa.search_bandcamp("Perturbator - Future Club")
-        stream = sa.bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"))
+        stream = sa.bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"), bc.get("url"))
+        try:
+            d = json.loads(sa._bc_get(f"https://bandcamp.com/api/mobile/24/tralbum_details?band_id={bc.get('band_id')}"
+                                      f"&tralbum_type=t&tralbum_id={bc.get('track_id')}"))
+            log(f"app API tracks: {str(d.get('tracks'))[:300]}")
+        except Exception as e:
+            log(f"app API: {e}")
         record("Bandcamp app stream", bool(stream), note=f"ids={bc.get('band_id')}/{bc.get('track_id')} "
                                                          f"stream={'yes' if stream else 'no'}")
     except Exception as e:
         record("Bandcamp app stream", False, note=str(e))
+
+    # 1c. Diagnostics: what Bandcamp answers to the app API and the track page, plain and as a browser.
+    try:
+        import urllib.request as ur
+        bc = sa.search_bandcamp("Perturbator - Future Club")
+        api = (f"https://bandcamp.com/api/mobile/24/tralbum_details?band_id={bc.get('band_id')}"
+               f"&tralbum_type=t&tralbum_id={bc.get('track_id')}")
+        for label, url in (("app API", api), ("track page", bc.get("url"))):
+            try:
+                with ur.urlopen(ur.Request(url, headers={"User-Agent": "Mozilla/5.0"}), timeout=20) as r:
+                    body = r.read(400).decode("utf-8", "replace")
+                    log(f"plain {label}: {r.status} {body[:200]!r}")
+            except Exception as e:
+                log(f"plain {label}: {e}")
+            try:
+                from curl_cffi import requests as cr
+                r = cr.get(url, impersonate="chrome", timeout=20)
+                log(f"browser-like {label}: {r.status_code} {r.text[:200]!r}")
+            except Exception as e:
+                log(f"browser-like {label}: {e}")
+    except Exception as e:
+        log(f"diagnostics failed: {e}")
 
     # 2. YouTube only (warn only, see above).
     song("YouTube download", "Kataklysm - The Black Sheep", {"use_yt": True}, hard=False)

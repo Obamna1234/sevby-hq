@@ -1852,26 +1852,45 @@ def _fmt_len(sec) -> str:
         return "?:??"
 
 
-def bandcamp_stream_url(band_id, track_id) -> str:
-    """The track's 128 kbps MP3 stream from Bandcamp's app API (the same stream its page plays), or ''.
-    Used when the track page answers with a browser check ("Client Challenge") instead of the page."""
+def _bc_stream_ok(u) -> str:
+    u = (u or "") if isinstance(u, str) else ""
+    if u.startswith("//"):
+        u = "https:" + u
+    host = (urllib.parse.urlsplit(u).hostname or "").lower()
+    return u if u.startswith("https://") and (host == "bcbits.com" or host.endswith(".bcbits.com")) else ""
+
+
+def _bc_get(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urllib.request.urlopen(req, timeout=20) as resp:
+        return resp.read(4_000_000).decode("utf-8", "replace")
+
+
+def bandcamp_stream_url(band_id, track_id, page_url: str = "") -> str:
+    """The track's 128 kbps MP3 stream (the same one its page plays), or ''. Used when yt-dlp gets a browser
+    check ("Client Challenge"): plain requests still get Bandcamp's app API and the track page."""
     try:
-        band_id, track_id = int(band_id), int(track_id)
-    except (TypeError, ValueError):
-        return ""
-    q = urllib.parse.urlencode({"band_id": band_id, "tralbum_type": "t", "tralbum_id": track_id})
-    req = urllib.request.Request(f"https://bandcamp.com/api/mobile/24/tralbum_details?{q}",
-                                 headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
-    try:
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            data = json.loads(resp.read(2_000_000).decode("utf-8"))
+        q = urllib.parse.urlencode({"band_id": int(band_id), "tralbum_type": "t", "tralbum_id": int(track_id)})
+        data = json.loads(_bc_get(f"https://bandcamp.com/api/mobile/24/tralbum_details?{q}"))
+        for t in data.get("tracks") or []:
+            u = _bc_stream_ok(((t or {}).get("streaming_url") or {}).get("mp3-128"))
+            if u:
+                return u
     except Exception:
-        return ""
-    for t in data.get("tracks") or []:
-        u = ((t or {}).get("streaming_url") or {}).get("mp3-128") or ""
-        host = (urllib.parse.urlsplit(u).hostname or "").lower()
-        if u.startswith("https://") and (host == "bcbits.com" or host.endswith(".bcbits.com")):
-            return u
+        pass
+    host = (urllib.parse.urlsplit(page_url or "").hostname or "").lower()
+    if page_url.startswith("https://") and (host == "bandcamp.com" or host.endswith(".bandcamp.com")):
+        try:
+            m = re.search(r'data-tralbum="([^"]+)"', _bc_get(page_url))
+            if m:
+                import html as _html
+                tralbum = json.loads(_html.unescape(m.group(1)))
+                for t in tralbum.get("trackinfo") or []:
+                    u = _bc_stream_ok(((t or {}).get("file") or {}).get("mp3-128"))
+                    if u:
+                        return u
+        except Exception:
+            pass
     return ""
 
 
@@ -1884,7 +1903,7 @@ def download_bandcamp_mp3(bc_url: str, query: str, out_dir: str, log, bc: dict |
         return True
     ok, err = _download(bc_url, out_dir, safe, allow_cookies=False, log=log)
     if not ok and err != "stopped" and not STOP_EVENT.is_set() and bc:
-        stream = bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"))
+        stream = bandcamp_stream_url(bc.get("band_id"), bc.get("track_id"), bc_url)
         if stream:
             log("  Bandcamp's page is behind a browser check – using its app stream instead")
             ok, err = _download(stream, out_dir, safe, allow_cookies=False, log=log)
