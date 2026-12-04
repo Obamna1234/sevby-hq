@@ -1857,7 +1857,13 @@ def _bc_stream_ok(u) -> str:
     if u.startswith("//"):
         u = "https:" + u
     host = (urllib.parse.urlsplit(u).hostname or "").lower()
-    return u if u.startswith("https://") and (host == "bcbits.com" or host.endswith(".bcbits.com")) else ""
+    if not u.startswith("https://"):
+        return ""
+    if host == "bcbits.com" or host.endswith(".bcbits.com"):
+        return u
+    if host == "bandcamp.com" and urllib.parse.urlsplit(u).path == "/stream_redirect":
+        return u                      # the app API's link: it redirects to the bcbits.com stream
+    return ""
 
 
 def _bc_get(url: str) -> str:
