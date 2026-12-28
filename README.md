@@ -92,6 +92,8 @@ For each song, in this order:
 
 Download the zip for your system from the **Releases** page, unzip it and run it. On Linux or macOS you may need to make the file executable first (`chmod +x SEVBY-HQ`). Or run from source:
 
+Running from source needs Python 3.11 or newer.
+
 ```bash
 pip install -r requirements.txt
 python sevby_app.py
@@ -142,11 +144,11 @@ pip install -r requirements.txt pyinstaller
 python build.py
 ```
 
-The `dist/` folder then contains `SEVBY-HQ` (or `SEVBY-HQ.exe`). The GitHub Actions workflow in `.github/workflows/build.yml` builds Windows, Linux and macOS versions with the latest yt-dlp, and re-publishes them to the newest release every month.
+The `dist/` folder then contains `SEVBY-HQ` (or `SEVBY-HQ.exe`). The GitHub Actions workflow in `.github/workflows/build.yml` builds Windows, Linux and macOS versions with the latest yt-dlp.
 
 ## Troubleshooting
 
-- **Downloads suddenly stop working (especially from YouTube)** - the downloader inside (yt-dlp) needs updating. Open **About & updates** and press the update button, then restart. The files on the **Releases** page are also rebuilt automatically every month. Termux and source users can run `pip install -U yt-dlp`. This is a hobby project maintained when time allows, so fixes are not guaranteed.
+- **Downloads suddenly stop working (especially from YouTube)** - the downloader inside (yt-dlp) needs updating. Open **About & updates** and press the update button, then restart. Termux and source users can run `pip install -U yt-dlp`. This is a hobby project maintained when time allows, so fixes are not guaranteed.
 - **A song plays on my phone but not in my car / old MP3 player** - choose *Standard (MP3)* (or use `--quality standard` in Termux) or use the original SEVBY.
 - **"Bandcamp blocked / Client Challenge"** - SEVBY HQ then tries each artist's own Bandcamp page and uses YouTube for the rest.
 - A copy of each run's log is saved to `~/.sevby_hq_log.txt` - attach it to bug reports.
