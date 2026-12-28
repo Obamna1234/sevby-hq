@@ -92,6 +92,8 @@ For each song, in this order:
 
 Download the zip for your system from the **Releases** page, unzip it and run it. On Linux or macOS you may need to make the file executable first (`chmod +x SEVBY-HQ`). Or run from source:
 
+Running from source needs Python 3.11 or newer.
+
 ```bash
 pip install -r requirements.txt
 python sevby_app.py
