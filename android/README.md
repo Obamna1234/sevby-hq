@@ -40,7 +40,6 @@ the APK for their phone in the browser, and it installs over the old version bec
 Use a higher version in each new tag (e.g. `android-v0.1.1-beta`, `android-v0.2.0`).
 
 A manual run with **publish** ticked re-uploads the APKs to the newest `android-v…` release.
-The desktop workflow's monthly rebuild skips `android-v…` releases.
 
 ## Signing key (do this once, so updates install over the old app)
 
