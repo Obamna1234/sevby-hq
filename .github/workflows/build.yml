@@ -30,10 +30,38 @@ jobs:
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y python3-tk
 
-      # The ffmpeg download sites sometimes answer "429 Too Many Requests" (seen on macOS runners):
-      # try up to three times, a minute apart, before failing the build.
+      # Windows and Linux: a fixed FFmpeg build, checked against a pinned SHA-256 before it is used,
+      # so a changed or tampered file is never bundled. To update FFmpeg, change the version, URL and
+      # checksum together (the checksum is the SHA-256 of the downloaded file).
+      #   Windows: Gyan's official GitHub release of FFmpeg 9.1 (full build), same build as gyan.dev's.
+      #   Linux:   John Van Sickle's static FFmpeg 7.0.2 (moves to old-releases/ once a newer one is out;
+      #            its own published MD5 matched when this was pinned).
+      - name: Get ffmpeg (Windows and Linux, checksum-pinned)
+        if: runner.os != 'macOS'
+        shell: bash
+        run: |
+          set -euo pipefail
+          dir="$RUNNER_TEMP/ffmpeg-bin"; mkdir -p "$dir"; cd "$RUNNER_TEMP"
+          get() { curl -sSfL --retry 4 --retry-delay 60 --retry-all-errors -o "$1" "$2"; }
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            get ffmpeg.zip https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip
+            echo "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48  ffmpeg.zip" | sha256sum -c -
+            7z e -y -o"$dir" ffmpeg.zip "ffmpeg-9.1-full_build/bin/ffmpeg.exe" > /dev/null
+            "$dir/ffmpeg.exe" -version | head -1
+          else
+            get ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz \
+              || get ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/old-releases/ffmpeg-7.0.2-amd64-static.tar.xz
+            echo "abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67  ffmpeg.tar.xz" | sha256sum -c -
+            tar -xJf ffmpeg.tar.xz -C "$dir" --strip-components=1 ffmpeg-7.0.2-amd64-static/ffmpeg
+            "$dir/ffmpeg" -version | head -1
+          fi
+          echo "$dir" >> "$GITHUB_PATH"
+
+      # macOS: the ffmpeg download site sometimes answers "429 Too Many Requests" (seen on macOS runners):
+      # try twice, a minute apart, then use the checksum-pinned backup copy below.
       - name: Get ffmpeg
         id: ffmpeg1
+        if: runner.os == 'macOS'
         continue-on-error: true
         uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
         with:
@@ -45,14 +73,6 @@ jobs:
         id: ffmpeg2
         if: steps.ffmpeg1.outcome == 'failure'
         continue-on-error: true
-        uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Wait before the last ffmpeg try
-        if: steps.ffmpeg2.outcome == 'failure'
-        run: sleep 120
-      - name: Get ffmpeg (retry 2)
-        if: steps.ffmpeg2.outcome == 'failure' && runner.os != 'macOS'
         uses: FedericoCarboni/setup-ffmpeg@36c6454b5a2348e7794ba2d82a21506605921e3d # v3
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}

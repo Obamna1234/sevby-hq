@@ -22,4 +22,7 @@ end-to-end download test; updating keeps settings; an independent security revie
 ## How the two apps relate
 - SEVBY (green) and SEVBY HQ (gold) share their Android code: change SEVBY first, then sync HQ (hq_sync.py in the
   "Sevby and SevbyHQ" Claude project), keeping HQ's name, colours, icons, app id and secret names.
-- A release is made by changing `VERSION` in sevby_app.py on `main`; bump it in the same push that brings the changes.
+- **Changing `VERSION` in sevby_app.py on `main` publishes a release by itself** (the Build workflow creates the tag and the
+  release, or a draft if RELEASE_NOTES.md's first line says "(test version)"). So only change `VERSION` after the owner
+  says "release it" for that version, and never in a push to `main` before then. Changes land on `main` with the old
+  `VERSION` (that publishes nothing); the version change is its own push, after every test has passed.
