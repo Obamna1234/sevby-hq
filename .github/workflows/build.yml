@@ -42,16 +42,30 @@ jobs:
         run: |
           set -euo pipefail
           dir="$RUNNER_TEMP/ffmpeg-bin"; mkdir -p "$dir"; cd "$RUNNER_TEMP"
-          get() { curl -sSfL --retry 4 --retry-delay 60 --retry-all-errors -o "$1" "$2"; }
+          # get <file> <sha256> <url>...: download until the file matches the pinned checksum (3 rounds, a minute
+          # apart; a busy site sometimes sends an error page instead). A file that doesn't match is never used.
+          get() {
+            local f=$1 sum=$2; shift 2
+            for round in 1 2 3; do
+              for u in "$@"; do
+                rm -f "$f"
+                if curl -sSfL --retry 3 --retry-delay 30 --retry-all-errors -o "$f" "$u" \
+                   && echo "$sum  $f" | sha256sum -c -; then return 0; fi
+                echo "::warning::$u: no match (got $(wc -c < "$f" 2>/dev/null || echo 0) bytes: $(head -c 60 "$f" 2>/dev/null | tr -cd '[:print:]'))"
+              done
+              [ $round = 3 ] || sleep 60
+            done
+            echo "::error::$f never matched its pinned checksum - not using it"; return 1
+          }
           if [ "$RUNNER_OS" = "Windows" ]; then
-            get ffmpeg.zip https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip
-            echo "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48  ffmpeg.zip" | sha256sum -c -
+            get ffmpeg.zip f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48 \
+              https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip
             7z e -y -o"$dir" ffmpeg.zip "ffmpeg-9.1-full_build/bin/ffmpeg.exe" > /dev/null
             "$dir/ffmpeg.exe" -version | head -1
           else
-            get ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz \
-              || get ffmpeg.tar.xz https://johnvansickle.com/ffmpeg/old-releases/ffmpeg-7.0.2-amd64-static.tar.xz
-            echo "abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67  ffmpeg.tar.xz" | sha256sum -c -
+            get ffmpeg.tar.xz abda8d77ce8309141f83ab8edf0596834087c52467f6badf376a6a2a4c87cf67 \
+              https://johnvansickle.com/ffmpeg/releases/ffmpeg-7.0.2-amd64-static.tar.xz \
+              https://johnvansickle.com/ffmpeg/old-releases/ffmpeg-7.0.2-amd64-static.tar.xz
             tar -xJf ffmpeg.tar.xz -C "$dir" --strip-components=1 ffmpeg-7.0.2-amd64-static/ffmpeg
             "$dir/ffmpeg" -version | head -1
           fi
