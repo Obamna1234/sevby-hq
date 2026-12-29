@@ -41,16 +41,25 @@ jobs:
       #   Windows: Gyan's official GitHub release of FFmpeg 9.1 (full build), same build as gyan.dev's.
       #   Linux:   John Van Sickle's static FFmpeg 7.0.2 (moves to old-releases/ once a newer one is out;
       #            its own published MD5 matched when this was pinned).
+      # Keep the checked FFmpeg file between builds, so its site is only asked when the cache is empty (the Linux
+      # site sometimes sends GitHub a web page instead). A cached file is still checked against the pin below.
+      - name: Cached FFmpeg download (Windows and Linux)
+        if: runner.os != 'macOS'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/ffmpeg-dl
+          key: ffmpeg-${{ runner.os }}-win91f9a83be8-linux702abda8d77c
       - name: Get ffmpeg (Windows and Linux, checksum-pinned)
         if: runner.os != 'macOS'
         shell: bash
         run: |
           set -euo pipefail
-          dir="$RUNNER_TEMP/ffmpeg-bin"; mkdir -p "$dir"; cd "$RUNNER_TEMP"
+          dir="$RUNNER_TEMP/ffmpeg-bin"; mkdir -p "$dir" "$RUNNER_TEMP/ffmpeg-dl"; cd "$RUNNER_TEMP/ffmpeg-dl"
           # get <file> <sha256> <url>...: download until the file matches the pinned checksum (3 rounds, a minute
           # apart; a busy site sometimes sends an error page instead). A file that doesn't match is never used.
           get() {
             local f=$1 sum=$2; shift 2
+            if [ -f "$f" ] && echo "$sum  $f" | sha256sum -c -; then echo "(from the build cache)"; return 0; fi
             for round in 1 2 3; do
               for u in "$@"; do
                 rm -f "$f"
