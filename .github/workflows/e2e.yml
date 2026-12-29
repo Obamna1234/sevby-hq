@@ -57,7 +57,7 @@ jobs:
           set -uo pipefail
           tag=$(gh release list --limit 30 --json tagName,isDraft --jq '[.[] | select(.isDraft|not) | select(.tagName | startswith("android-") | not)][0].tagName')
           os=$RUNNER_OS; [ "$os" = macOS ] || [ "$os" = Windows ] || os=Linux
-          gh release download "$tag" -p "SEVBY-HQ-$os.zip" -D rel && (cd rel && unzip -q "SEVBY-HQ-$os.zip")
+          gh release download "$tag" -p "SEVBY-HQ-$os.zip" -D rel && python -m zipfile -e "rel/SEVBY-HQ-$os.zip" rel
           exe=rel/SEVBY-HQ; [ "$RUNNER_OS" = Windows ] && exe="rel/SEVBY-HQ.exe"; chmod +x "$exe" 2>/dev/null || true
           v=${tag#v}; num=${v%%-*}
           echo "Latest public release: $tag ($os)"

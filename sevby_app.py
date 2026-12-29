@@ -7307,7 +7307,8 @@ def _selftest_download(lines: list) -> bool:
     for attempt in (1, 2, 3):
         out = tempfile.mkdtemp(prefix="sevby-selftest-")
         try:
-            res = process_song(song, out, {"use_bc": True}, {}, lambda _m: None)
+            said = []
+            res = process_song(song, out, {"use_bc": True}, {}, lambda m: said.append(str(m)))
             path = res.get("path") or next((os.path.join(d, f) for d, _s, fs in os.walk(out) for f in fs
                                             if f.lower().endswith((".mp3", ".m4a", ".opus", ".flac"))), "")
             if res.get("status") == "ok" and path and os.path.isfile(path) and os.path.getsize(path) > 300_000:
@@ -7321,9 +7322,10 @@ def _selftest_download(lines: list) -> bool:
                 lines.append(f"ok   real download from {res.get('source')}: {tags}, {os.path.getsize(path) // 1024} KB"
                              f" (try {attempt})")
                 return True
-            note = f"{res.get('status')}: {res.get('note')}"
+            note = f"{res.get('status')}: {res.get('note')}\n       app log: " + "\n       app log: ".join(said[-25:])
         except Exception as e:
-            note = f"crashed: {e}"
+            import traceback
+            note = f"crashed: {e}\n{traceback.format_exc()}"
         finally:
             shutil.rmtree(out, ignore_errors=True)
         if attempt < 3:
