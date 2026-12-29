@@ -30,3 +30,52 @@ jobs:
           pip install -r requirements.txt
       - name: Download test
         run: xvfb-run -a python tests/e2e_test.py .
+
+  # The apps people actually download: the latest PUBLIC release (drafts excluded), on all three systems.
+  # Releases from v0.11.0 on contain a self-test that loads every bundled part and does a real Bandcamp download.
+  # Older ones can't run it, so for them this only looks inside the app for the Bandcamp part (curl_cffi).
+  released:
+    name: Public release (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Download the latest public release and check it really downloads
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          SEVBY_SELFTEST_OUT: selftest.txt
+          SEVBY_SELFTEST_DOWNLOAD: "1"
+        run: |
+          set -uo pipefail
+          tag=$(gh release list --limit 30 --json tagName,isDraft --jq '[.[] | select(.isDraft|not) | select(.tagName | startswith("android-") | not)][0].tagName')
+          os=$RUNNER_OS; [ "$os" = macOS ] || [ "$os" = Windows ] || os=Linux
+          gh release download "$tag" -p "SEVBY-HQ-$os.zip" -D rel && python -m zipfile -e "rel/SEVBY-HQ-$os.zip" rel
+          exe=rel/SEVBY-HQ; [ "$RUNNER_OS" = Windows ] && exe="rel/SEVBY-HQ.exe"; chmod +x "$exe" 2>/dev/null || true
+          v=${tag#v}; num=${v%%-*}
+          echo "Latest public release: $tag ($os)"
+          if [ "$(printf '%s\n' "$num" "0.11.0" | sort -V | head -1)" != "0.11.0" ]; then
+            pip install -q pyinstaller==6.22.3
+            if pyi-archive_viewer --list --recursive --brief "$exe" | grep -qi curl_cffi; then
+              echo "$tag contains curl_cffi (Bandcamp part); it predates the self-test, so no real download was tried."
+            else
+              echo "::warning::$tag ($os) has no curl_cffi, so Bandcamp downloads fail in it (known problem, fixed from v0.11.0 on). Publishing the beta clears this."
+            fi
+            exit 0
+          fi
+          code=0
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -Command "\$p = Start-Process $(cygpath -w "$exe") -ArgumentList '--selftest' -Wait -PassThru; exit \$p.ExitCode" || code=$?
+          else
+            "$exe" --selftest || code=$?
+          fi
+          cat selftest.txt || true
+          [ $code = 0 ] || echo "::error::The public release $tag does not work on $os - see the lines above."
+          exit $code
