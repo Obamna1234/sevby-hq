@@ -1,42 +1,52 @@
-***Beta: only lightly tested. Windows is the best-tested build. Linux was lightly tested on Ubuntu (WSL2); the macOS build and the Android (Termux) version are untested or lightly tested.***
+***Beta: only lightly tested. Windows is the best-tested build. Linux was lightly tested on Ubuntu (WSL2); the macOS build, the Android app and the Termux version are lightly tested or untested.***
+
+> **Known problem in v0.10.4-beta (Windows, macOS, Linux):** downloads from Bandcamp fail, so songs come from YouTube instead, and *Bandcamp only* does not work. The Android app is not affected.
 
 # SEVBY HQ: Playlist to M4A / MP3
 
-*Screenshots show **SEVBY HQ** (gold theme) on Windows. Linux was tested on Ubuntu (via WSL2) and macOS is untested, so they may look slightly different. The green version is the [original SEVBY](https://github.com/Obamna1234/sevby).*
+*Real screenshots of SEVBY HQ v0.10.4-beta, the public release, running on GitHub's Windows, macOS (Intel), Linux and Android-emulator machines, with freely licensed sample songs.*
 
-<p align="center">
-<img width="754" height="928" alt="image" src="https://github.com/user-attachments/assets/af7d0cfd-2b37-4e0c-8470-493c81cdbc8f" />
-<br><em>SEVBY HQ v0.10.0-beta importing a .txt file playlist</em>
-</p>
+<table align="center">
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/windows-main.png" width="380" alt="SEVBY HQ on Windows with an imported song list"><br><em>Windows: an imported .txt list</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/windows-quality.png" width="380" alt="Spotify playlist link on Windows"><br><em>Windows: folder, source and audio quality</em></td>
+</tr>
+</table>
 
-<p align="center">
-<img width="757" height="929" alt="image" src="https://github.com/user-attachments/assets/e33f1ecd-2af9-40b2-bf48-d1cdd8a5fe11" />
-<br><em>SEVBY HQ v0.10.0-beta downloading from an imported .txt file playlist</em>
-</p>
+<table align="center">
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/windows-apple-music.png" width="380" alt="Apple Music link window"><br><em>Windows: Apple Music link</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/windows-about.png" width="300" alt="About and updates window"><br><em>Windows: About &amp; updates</em></td>
+</tr>
+</table>
 
-<p align="center">
-<img width="758" height="929" alt="image" src="https://github.com/user-attachments/assets/9c9a522d-7340-40b2-860f-e91c613d6a5e" />
-<br><em>SEVBY HQ v0.10.0-beta UI for pasting a Spotify URL playlist and the Client ID "What is this" pop up window</em>
-</p>
+<table align="center">
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/windows-spotify.png" width="380" alt="Spotify playlist link"><br><em>Windows: Spotify playlist link</em></td>
+</tr>
+</table>
 
-<p align="center">
-<img width="754" height="925" alt="image" src="https://github.com/user-attachments/assets/31177dcb-9b75-4157-9be8-17b02090295e" />
-<br><em>SEVBY HQ v0.10.0-beta downloading from an imported .txt and a more detailed log</em>
-</p>
+<table align="center">
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/macos-main.png" width="380" alt="SEVBY HQ on macOS"><br><em>macOS</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/linux-main.png" width="380" alt="SEVBY HQ on Linux"><br><em>Linux</em></td>
+</tr>
+</table>
 
-<p align="center">
-<img width="756" height="928" alt="image" src="https://github.com/user-attachments/assets/b42550a6-4714-449f-b789-bb31766a864a" />
-<br><em>SEVBY HQ v0.10.0-beta exporting an Apple Music playlist URL to .txt &amp; automatically pasting into the text box</em>
-</p>
+<table align="center">
+<tr>
+<td align="center" valign="top"><img src="docs/screenshots/android-import.png" width="200" alt="Android: imported list"><br><em>Android: imported list</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/android-downloading.png" width="200" alt="Android: downloading"><br><em>Android: downloading</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/android-finished.png" width="200" alt="Android: finished"><br><em>Android: finished</em></td>
+<td align="center" valign="top"><img src="docs/screenshots/android-about.png" width="200" alt="Android: About and updates"><br><em>Android: About &amp; updates</em></td>
+</tr>
+</table>
 
-<p align="center">
-<img width="756" height="927" alt="image" src="https://github.com/user-attachments/assets/d7fb460a-e4c0-46b1-a079-10d78d691373" />
-<br><em>SEVBY HQ v0.10.0-beta About &amp; Updates window</em>
-</p>
+The green version is the [original SEVBY](https://github.com/Obamna1234/sevby).
 
 The golden child of [SEVBY](https://github.com/Obamna1234/sevby). Same idea, with options for better audio quality if available.
 
-Turn a plain text list of songs (or a Spotify playlist) into tagged audio files on your own computer.
+Turn a plain text list of songs (or a Spotify playlist) into tagged audio files on your own computer or Android phone.
 SEVBY HQ looks for each song on **Bandcamp** first, and falls back to **YouTube** for anything it can't find.
 
 ## SEVBY or SEVBY HQ?
@@ -73,7 +83,7 @@ For each song, in this order:
 
 ## Features
 
-- Paste a list / `.txt` file of `Artist - Title` lines, **or** a shared **Apple Music playlist link** (no sign-in), **or** a Spotify playlist link (needs a Spotify Client ID, which currently requires Spotify Premium to create; see below)
+- Paste a list of `Artist - Title` lines or import a `.txt`, `.csv` or `.m3u` file, **or** a shared **Apple Music playlist link** (no sign-in), **or** a Spotify playlist link (needs a Spotify Client ID, which currently requires Spotify Premium to create; see below)
 - Bandcamp first, YouTube for the rest (or choose *Bandcamp only* / *YouTube only*)
 - **Optional (off by default):** checks **Jamendo and the Internet Archive** first for copies labelled Creative Commons, lossless when available. Licence labels there are set by uploaders and are not verified, so a notice explains this when you turn it on
 - Choose **Best available (M4A)** or **Standard (MP3)** for YouTube audio
@@ -85,12 +95,12 @@ For each song, in this order:
 - Songs already in the folder are skipped (even after an interrupted run); a song listed twice is only downloaded once
 - Smarter matching: prefers the artist's own release over compilations, live albums and "Expanded Edition" reissues; album info from iTunes when Bandcamp has none
 - Retries automatically when the internet drops for a moment
-- **About & updates**: shows the yt-dlp version, checks once a day and updates it with one click (restart afterwards), tells you when a newer SEVBY release is out (once a day, with a Download button), plus diagnostics and a network test
+- **About & updates**: shows the yt-dlp version, checks once a day and updates it with one click (restart afterwards), tells you when a newer SEVBY HQ release is out (once a day, with a Download button), plus diagnostics and a network test
 - Runs locally. No account, nothing is uploaded anywhere
 
 ## Quick start
 
-Download the zip for your system from the **Releases** page, unzip it and run it. On Linux or macOS you may need to make the file executable first (`chmod +x SEVBY-HQ`). Or run from source:
+Download the zip for your system from the **Releases** page, unzip it and run it. The Linux build needs glibc 2.42 or newer (Ubuntu 25.10 or later), and the macOS build is for Intel. On Linux or macOS you may need to make the file executable first (`chmod +x SEVBY-HQ`). Or run from source:
 
 Running from source needs Python 3.11 or newer.
 
@@ -101,7 +111,7 @@ python sevby_app.py
 
 From source you also need **ffmpeg** (put `ffmpeg.exe` / `ffmpeg` next to `sevby_app.py`, or install it so it's on your PATH).
 
-**Android:** a command-line version for Termux (no window) is described in [TERMUX.md](TERMUX.md). An Android app is also available on the [SEVBY releases page](https://github.com/Obamna1234/sevby/releases) (this HQ edition itself is desktop and Termux only).
+**Android:** download a `SEVBY-HQ-…` APK from the latest release on the **Releases** page (`arm64-v8a` for most phones, `universal` if unsure). The Android app has the gold theme but **saves MP3 only**: it has no audio quality setting and does not check Jamendo or the Internet Archive. A command-line version for Termux is described in [TERMUX.md](TERMUX.md).
 
 ## Where does my song list come from?
 
@@ -135,7 +145,7 @@ Spotify requires every app to have its own Client ID. **Spotify currently requir
 3. Under **Redirect URIs** add exactly `http://127.0.0.1:8888` and click **Add**.
 4. Tick **Web API**, agree to the terms, and save.
 5. Open the app's **Settings** and copy the **Client ID**.
-6. In SEVBY HQ choose *Spotify playlist link*, paste the link and the Client ID, pick a save folder and press **Start**.
+6. In SEVBY HQ choose *Spotify playlist link*, paste the link and the Client ID, pick a save folder and press **Start Download**.
 
 ## Building it yourself
 
@@ -172,7 +182,7 @@ Full licence details: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 SEVBY HQ is unsigned and built with PyInstaller, so some antivirus programs may flag or delay it as an unknown file. The full source code is in this repo and the release files are built automatically by the GitHub Actions workflow. You can also run it from source (see Quick start).
 
-VirusTotal scan of SEVBY HQ v0.10.0-beta (Windows), 8 October 2026: [view the report](https://www.virustotal.com/gui/file/e93750ebd585fd996818a17469f0e72ff7d56a96579e79023043b278126b0ed2). At the time of the scan, 2 of 69 engines flagged it (generic detections from smaller vendors: Bkav Pro and McAfee Scanner). Microsoft, Kaspersky, ESET, Sophos, Symantec, Malwarebytes, Trend Micro and the other major engines did not. Scanners update their detections over time, so results can change. The report is for that exact file: every new build is a new file, so if the download on the Releases page has been rebuilt since, its result can differ. To check a download yourself, upload it to <https://www.virustotal.com>.
+To check a download yourself, upload it to <https://www.virustotal.com>.
 
 ## Where the music comes from (and what SEVBY HQ does not do)
 
