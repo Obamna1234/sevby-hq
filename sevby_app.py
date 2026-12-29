@@ -7328,9 +7328,48 @@ def _selftest_download(lines: list) -> bool:
             note = f"crashed: {e}\n{traceback.format_exc()}"
         finally:
             shutil.rmtree(out, ignore_errors=True)
+        if "client challenge" in note.lower():
+            break   # Bandcamp's bot wall for this machine: retrying won't help
         if attempt < 3:
             time.sleep(30)
+    if "client challenge" in note.lower():
+        # Bandcamp blocks some data-centre machines (GitHub's Windows and Mac ones) with a browser check, even for
+        # its app stream. Getting that check proves the browser-impersonation part works (v1.0.7 failed earlier
+        # with "no impersonate target"). Prove the packaged download pipeline with a real SoundCloud download.
+        lines.append("warn Bandcamp shows this machine its browser check (bot wall for data centres): "
+                     "impersonation works, but no Bandcamp file here - trying SoundCloud instead")
+        return _selftest_soundcloud(lines)
     lines.append(f"FAIL real download (Bandcamp only, {song}): {note}")
+    return False
+
+
+def _selftest_soundcloud(lines: list) -> bool:
+    """Read a public SoundCloud playlist and download one song from it, checking the MP3."""
+    import tempfile
+    sets = ("https://soundcloud.com/agentrev/sets/synthwave", "https://soundcloud.com/anton-vreberg/sets/synthwave")
+    note = "no playlist could be read"
+    for url in sets:
+        try:
+            _name, songs = fetch_soundcloud_playlist(url)
+        except Exception as e:
+            note = f"{url}: {e}"
+            continue
+        for song in [x for x in songs if " - " in x][:4]:
+            out = tempfile.mkdtemp(prefix="sevby-selftest-sc-")
+            try:
+                said = []
+                if download_soundcloud_mp3(song, out, lambda m: said.append(str(m))):
+                    path = next((os.path.join(d, f) for d, _s, fs in os.walk(out) for f in fs
+                                 if f.lower().endswith((".mp3", ".m4a"))), "")
+                    if path and os.path.getsize(path) > 300_000:
+                        lines.append(f"ok   real download from SoundCloud: {song}, {os.path.getsize(path) // 1024} KB")
+                        return True
+                note = f"{song}: " + " | ".join(said[-6:])
+            except Exception as e:
+                note = f"{song}: crashed: {e}"
+            finally:
+                shutil.rmtree(out, ignore_errors=True)
+    lines.append(f"FAIL real download (SoundCloud): {note}")
     return False
 
 
