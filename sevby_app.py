@@ -7298,6 +7298,40 @@ class SevbyApp(_SevbyBase):
             self._done_dialog(body)
 
 
+def _selftest_download(lines: list) -> bool:
+    """Download one freely licensed song from Bandcamp only, exactly as the app does, and check the MP3 and its tags.
+    Proves the packaged app (not just the source code) can really download. Tried 3 times: sites have hiccups."""
+    import tempfile
+    song = os.environ.get("SEVBY_SELFTEST_SONG") or "Chris Zabriskie - Cylinder Five"
+    note = ""
+    for attempt in (1, 2, 3):
+        out = tempfile.mkdtemp(prefix="sevby-selftest-")
+        try:
+            res = process_song(song, out, {"use_bc": True}, {}, lambda _m: None)
+            path = res.get("path") or next((os.path.join(d, f) for d, _s, fs in os.walk(out) for f in fs
+                                            if f.lower().endswith((".mp3", ".m4a", ".opus", ".flac"))), "")
+            if res.get("status") == "ok" and path and os.path.isfile(path) and os.path.getsize(path) > 300_000:
+                tags = ""
+                try:
+                    from mutagen.id3 import ID3
+                    t = ID3(path)
+                    tags = f"{t.get('TPE1')} - {t.get('TIT2')}, cover={any(k.startswith('APIC') for k in t.keys())}"
+                except Exception as e:
+                    tags = f"tags unreadable: {e}"
+                lines.append(f"ok   real download from {res.get('source')}: {tags}, {os.path.getsize(path) // 1024} KB"
+                             f" (try {attempt})")
+                return True
+            note = f"{res.get('status')}: {res.get('note')}"
+        except Exception as e:
+            note = f"crashed: {e}"
+        finally:
+            shutil.rmtree(out, ignore_errors=True)
+        if attempt < 3:
+            time.sleep(30)
+    lines.append(f"FAIL real download (Bandcamp only, {song}): {note}")
+    return False
+
+
 def _selftest() -> int:
     """Packaging check used by the build workflow: every bundled part loads and ffmpeg runs (no window)."""
     lines, ok = [], True
@@ -7320,6 +7354,8 @@ def _selftest() -> int:
     good = r is not None and r.returncode == 0
     ok = ok and good
     lines.append(("ok   " if good else "FAIL ") + "ffmpeg")
+    if os.environ.get("SEVBY_SELFTEST_DOWNLOAD") == "1":   # the build and the daily check: a real download
+        ok = _selftest_download(lines) and ok
     out = os.environ.get("SEVBY_SELFTEST_OUT")
     text = "\n".join(lines) + "\n"
     if out:
