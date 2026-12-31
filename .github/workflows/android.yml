@@ -94,7 +94,7 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Find the APK
-        run: echo "APK=$(ls apks/*/*-x86_64.apk | head -1)" >> "$GITHUB_ENV"
+        run: echo "APK=$(find apks -name '*-x86_64.apk' | head -1)" >> "$GITHUB_ENV"   # one artifact: newer download-artifact puts it straight in apks/
       - name: Screenshots on an Android 14 emulator
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
