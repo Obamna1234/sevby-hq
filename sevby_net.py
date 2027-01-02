@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 
 PAGE_MAX = 40 * 1024 * 1024
-IMAGE_MAX = 8 * 1024 * 1024
+IMAGE_MAX = 15 * 1024 * 1024
 IMAGE_PIXELS_MAX = 40_000_000
 
 AUDIO_EXTS = (".mp3", ".m4a", ".aac", ".ogg", ".opus", ".wav", ".flac")
@@ -23,7 +23,7 @@ IMAGE_EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 GITHUB_HOSTS = ("github.com", ".githubusercontent.com")
 ARTWORK_HOSTS = (".mzstatic.com", ".dzcdn.net", ".deezer.com", ".sndcdn.com", ".ytimg.com", ".ggpht.com",
-                 ".googleusercontent.com", ".bcbits.com", ".jamendo.com", "archive.org", ".archive.org")
+                 ".googleusercontent.com", ".bcbits.com", ".jamendo.com", "archive.org", ".archive.org", ".scdn.co", ".spotifycdn.com")
 
 
 class Blocked(urllib.error.URLError):

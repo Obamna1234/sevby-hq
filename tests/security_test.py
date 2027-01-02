@@ -38,6 +38,15 @@ check("real audio headers pass", all(map(net.looks_like_audio, (
 check("web pages and zips are not audio", not any(map(net.looks_like_audio, (b"<!DOCTYPE html>", b"PK\x03\x04" + b"\0" * 12))))
 before = set()
 check("a fake download is removed", not sa._new_audio_ok(d, "Song", before) and not os.path.exists(fake))
+# files that only share the song's name, and what a retried download leaves behind
+d2 = tempfile.mkdtemp()
+for n, body in (("Mr. Brightside notes.docx", b"notes"), ("Mr.webm.part", b"half"), ("Mr.mp3", b"ID3" + b"\0" * 64)):
+    with open(os.path.join(d2, n), "wb") as f:
+        f.write(body)
+check("a retried download that worked counts as good", sa._new_audio_ok(d2, "Mr", set()))
+check("other files and partial files are left alone", sorted(os.listdir(d2)) == ["Mr. Brightside notes.docx", "Mr.mp3", "Mr.webm.part"])
+for h in ("i.scdn.co", "mosaic.scdn.co", "image-cdn-ak.spotifycdn.com"):
+    check("cover art host " + h, sa.net.host_allowed(h, sa.net.ARTWORK_HOSTS))
 
 
 def fake_run(target, out_dir, safe, cookies, embed=True, original=False):

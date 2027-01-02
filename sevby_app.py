@@ -1532,9 +1532,12 @@ def _song_files(out_dir: str, safe: str) -> set:
 
 def _new_audio_ok(out_dir: str, safe: str, before: set, original: bool = False) -> bool:
     """Judge what this download added by content. Anything that isn't audio, a cover or lyrics is removed."""
-    ok = True
+    bad = good_audio = False
     for name in _song_files(out_dir, safe) - before:
         ext = name[len(safe):].lower()
+        # only "<song>.<extension>": partial files are the downloader's, and longer names are other files
+        if not re.fullmatch(r"\.[a-z0-9]{1,8}", ext) or ext in (".part", ".ytdl", ".temp"):
+            continue
         if ext in net.IMAGE_EXTS or ext in (".lrc", ".txt"):
             continue
         path = os.path.join(out_dir, name)
@@ -1542,13 +1545,15 @@ def _new_audio_ok(out_dir: str, safe: str, before: set, original: bool = False) 
         if original and not good:      # in-between formats that _finalize_original turns into .m4a / .mp3
             head = net.file_head(path)
             good = (ext == ".webm" and head.startswith(b"\x1aE\xdf\xa3")) or (ext == ".mp4" and head[4:8] == b"ftyp")
-        if not good:
-            ok = False
+        if good:
+            good_audio = True
+        else:
+            bad = True
             try:
                 os.remove(path)
             except OSError:
                 pass
-    return ok
+    return good_audio or not bad
 
 
 def _download(

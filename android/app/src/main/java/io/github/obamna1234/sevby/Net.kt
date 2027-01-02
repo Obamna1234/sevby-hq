@@ -22,7 +22,7 @@ object Net {
 
     val GITHUB_HOSTS = listOf("github.com", ".githubusercontent.com")
     val ARTWORK_HOSTS = listOf(".mzstatic.com", ".dzcdn.net", ".deezer.com", ".sndcdn.com", ".ytimg.com",
-        ".ggpht.com", ".googleusercontent.com", ".bcbits.com")
+        ".ggpht.com", ".googleusercontent.com", ".bcbits.com", ".scdn.co", ".spotifycdn.com")
 
     class Blocked(message: String) : IOException(message)
 
@@ -64,7 +64,8 @@ object Net {
         (check(url, hosts).openConnection() as HttpURLConnection).apply { instanceFollowRedirects = false }
 
     /** A GET, following up to 5 redirects with every hop checked. The response code has been read. */
-    fun open(url: String, hosts: List<String>? = null, configure: HttpURLConnection.() -> Unit = {}): HttpURLConnection {
+    fun open(url: String, hosts: List<String>? = null, auth: String? = null,
+             configure: HttpURLConnection.() -> Unit = {}): HttpURLConnection {
         var next = url
         var first: String? = null
         repeat(6) {
@@ -72,7 +73,7 @@ object Net {
             con.instanceFollowRedirects = false
             val host = con.url.host.lowercase()
             if (first == null) first = host
-            if (host != first) con.setRequestProperty("Authorization", null)    // a sign-in token stays with its host
+            if (auth != null && host == first) con.setRequestProperty("Authorization", auth)    // a sign-in token stays with its host
             val code = con.responseCode
             if (code !in listOf(301, 302, 303, 307, 308)) return con
             val location = con.getHeaderField("Location")

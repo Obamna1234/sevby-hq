@@ -19,5 +19,5 @@ except FileExistsError:
 with os.fdopen(fd, "w") as f:
     f.write(seed.hex() + "\n")
 print("PRIVATE key saved to:", path)
-print("  Keep two copies off GitHub. Paste its content only into the UPDATE_SIGNING_KEY secret.")
+print("  Keep two copies off GitHub. Paste its content only into the UPDATE_SIGNING_KEY secret of the 'release' environment (not a repository secret).")
 print("PUBLIC key (safe to share):", ECC.construct(curve="Ed25519", seed=seed).public_key().export_key(format="raw").hex())

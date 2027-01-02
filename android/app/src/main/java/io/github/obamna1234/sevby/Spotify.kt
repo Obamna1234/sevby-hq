@@ -51,10 +51,9 @@ object Spotify {
     }
 
     private fun getJson(url: String, token: String): JSONObject {
-        val con = Net.open(url) {
+        val con = Net.open(url, auth = "Bearer $token") {
             connectTimeout = 15_000
             readTimeout = 20_000
-            setRequestProperty("Authorization", "Bearer $token")
         }
         try {
             val code = con.responseCode
