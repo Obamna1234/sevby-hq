@@ -21,12 +21,6 @@ jobs:
     defaults:
       run:
         working-directory: android
-    # Signing secrets only for builds of main and android-v… tags; other branches / PRs use a debug key.
-    env:
-      SEVBYHQ_KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEYSTORE_BASE64 || '' }}
-      SEVBYHQ_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEYSTORE_PASSWORD || '' }}
-      SEVBYHQ_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_ALIAS || '' }}
-      SEVBYHQ_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_PASSWORD || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -35,7 +29,10 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4  # zizmor: ignore[cache-poisoning]
+        with:
+          # builds that get the signing key never restore a cache
+          cache-disabled: ${{ github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/') }}
       - name: Version
         run: |
           # Test build of the NEXT version: VERSION 0.10.2-beta in sevby_app.py -> 0.10.3-dev.<run>.
@@ -44,7 +41,13 @@ jobs:
           V=$(grep -m1 '^VERSION = ' ../sevby_app.py | sed 's/.*"\(.*\)".*/\1/')
           core=${V%%-*}; IFS=. read -r a b c <<< "$core"
           echo "SEVBYHQ_VERSION_NAME=$a.$b.$((c + 1))-dev.${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+      - name: Unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
       - name: Signing key (from repo secrets, if set)
+        env:
+          SEVBYHQ_KEYSTORE_BASE64: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEYSTORE_BASE64 || '' }}
         run: |
           if [ -n "$SEVBYHQ_KEYSTORE_BASE64" ]; then
             echo "$SEVBYHQ_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/sevbyhq.jks"
@@ -53,14 +56,18 @@ jobs:
           else
             echo "::warning::No SEVBYHQ_KEYSTORE_BASE64 secret - the APK is signed with a throwaway debug key. Add the 4 SEVBYHQ_KEYSTORE_* / SEVBYHQ_KEY_* secrets to this repo for a real release build."
           fi
-      - name: Unit tests
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon testDebugUnitTest
       - name: Build release APK
+        env:
+          SEVBYHQ_KEYSTORE_PASSWORD: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEYSTORE_PASSWORD || '' }}
+          SEVBYHQ_KEY_ALIAS: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_ALIAS || '' }}
+          SEVBYHQ_KEY_PASSWORD: ${{ (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/android-v')) && github.event_name != 'pull_request' && secrets.SEVBYHQ_KEY_PASSWORD || '' }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
+      - name: Remove the key files
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/*.jks
+
       - name: Name the APKs
         run: |
           mkdir -p ../out
@@ -80,7 +87,7 @@ jobs:
     if: github.ref != 'refs/heads/main' && !startsWith(github.ref, 'refs/tags/') && github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
-      contents: write   # only to push the pictures to the ci-screens branch
+      contents: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -105,17 +112,10 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           profile: pixel_6
           script: bash android/screens.sh io.github.obamna1234.sevbyhq ${{ env.APK }} screens && bash android/stress.sh io.github.obamna1234.sevbyhq screens
-      - name: Put the pictures on the ci-screens branch
-        run: |
-          cd screens
-          git init -q -b ci-screens
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Screenshots of ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
-          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" ci-screens
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: screens
+          path: screens/
       - name: Stress test result (crashes / freezes)
         run: |
           cat screens/stress-log.txt || true

@@ -23,6 +23,8 @@ cmd = [
     "--collect-all", "yt_dlp", "--collect-all", "customtkinter", "--collect-all", "tkinterdnd2",
     "--add-binary", f"{ffmpeg}{sep}.",
     "--collect-all", "yt_dlp_ejs", "--collect-all", "keyring", "--collect-all", "curl_cffi",
+    # checking the signature on app updates
+    "--collect-submodules", "Cryptodome.PublicKey", "--collect-submodules", "Cryptodome.Signature",
     # previews (miniaudio, a compiled cffi module) and lyrics (mutagen)
     "--collect-all", "miniaudio", "--hidden-import", "_cffi_backend", "--collect-submodules", "mutagen",
     "--hidden-import", "PIL._tkinter_finder",

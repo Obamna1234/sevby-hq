@@ -1,0 +1,4 @@
+# What the release build needs on top of requirements.in (see the commands there).
+-r requirements.in
+pyinstaller==6.22.3
+deno==2.9.8          # YouTube's JavaScript engine for yt-dlp, bundled into the app

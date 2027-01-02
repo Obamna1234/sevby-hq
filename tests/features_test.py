@@ -111,45 +111,54 @@ check("forget playlist", [p["name"] for p in sa.saved_playlists()] == ["Gym 2"])
 
 # preview decode path (playback device may be missing here)
 check("miniaudio importable", sa.PreviewPlayer.available())
-# in-app updater (desktop)
-import io, zipfile, hashlib as _h
+# in-app updater (desktop): only signed updates. The key here is a throwaway made for this run.
+import io, zipfile, hashlib as _h, json as _j
+us = sa.update_sign
 d2 = tempfile.mkdtemp()
 exe = os.path.join(d2, "SEVBY.exe" if os.name == "nt" else "SEVBY")
 open(exe, "wb").write(b"old" * 1000)
 newbin = os.urandom(2 * 1024 * 1024)
 zb = io.BytesIO()
 with zipfile.ZipFile(zb, "w") as z:
-    z.writestr(os.path.basename(exe), newbin)
+    z.writestr("../../" + os.path.basename(exe), newbin)      # a hostile path: only the file's name is used
 zdata = zb.getvalue()
 base = sa.APP_REPO_URL + "/releases/download/v9.9.9/"
-rel = {"version": "9.9.9", "url": base + "SEVBY-Linux.zip", "sums": base + "SHA256SUMS.txt"}
+rel = {"version": "9.9.9", "url": base + "SEVBY-Linux.zip", "sigs": base + us.SIGNATURES_NAME, "size": len(zdata)}
 class R:
     def __init__(self, data): self.b = io.BytesIO(data); self.headers = {"Content-Length": str(len(data))}
     def read(self, n=-1): return self.b.read(n)
     def __enter__(self): return self
     def __exit__(self, *a): pass
-def opener(sums):
-    def f(req, timeout=0):
-        u = req.full_url
-        return R(sums.encode() if u.endswith("SHA256SUMS.txt") else zdata)
+def opener(sigs):
+    def f(req, timeout=0, **kw):
+        return R(sigs.encode() if req.full_url.endswith(us.SIGNATURES_NAME) else zdata)
     return f
-good = f"{_h.sha256(zdata).hexdigest()}  SEVBY-Linux.zip\n"
-with patch.object(sa.sys, "frozen", True, create=True), patch.object(sa.sys, "executable", exe), \
-     patch.object(sa.sys, "platform", "linux"), patch.object(sa.urllib.request, "urlopen", opener("0" * 64 + "  SEVBY-Linux.zip\n")):
-    ok, msg = sa.install_app_update(rel)
-    check("updater refuses wrong checksum (file untouched)", not ok and open(exe, "rb").read() == b"old" * 1000)
-with patch.object(sa.sys, "frozen", True, create=True), patch.object(sa.sys, "executable", exe), \
-     patch.object(sa.sys, "platform", "linux"), patch.object(sa.urllib.request, "urlopen", opener(good)):
-    ok, msg = sa.install_app_update(rel)
-    check("updater installs a verified update", ok and open(exe, "rb").read() == newbin)
+seed, other = os.urandom(32).hex(), os.urandom(32).hex()
+sha = _h.sha256(zdata).hexdigest()
+def sigs(seed=seed, tag="v9.9.9", name="SEVBY-Linux.zip", sha=sha, app=us.APP_ID):
+    return _j.dumps({"files": {"SEVBY-Linux.zip": {"signature": us.sign(seed, tag, name, sha, app)}}})
+def run(text, r=rel):
+    with patch.object(sa.sys, "frozen", True, create=True), patch.object(sa.sys, "executable", exe), \
+         patch.object(sa.sys, "platform", "linux"), patch.object(sa.net, "urlopen", opener(text)):
+        return sa.install_app_update(r)[0]
+untouched = lambda: open(exe, "rb").read() == b"old" * 1000
+with patch.object(us, "PUBLIC_KEY_HEX", ""):
+    check("no public key yet: nothing is installed", not run(sigs()) and untouched())
+with patch.object(us, "PUBLIC_KEY_HEX", us.public_from_seed(seed)):
+    for label, text in (("no signature", ""), ("another key", sigs(seed=other)), ("another file", sigs(sha="0" * 64)),
+                        ("another tag", sigs(tag="v9.9.8")), ("another app", sigs(app="sevby"))):
+        check(f"updater refuses {label}", not run(text) and untouched())
+    old = sa.APP_REPO_URL + "/releases/download/v0.0.1/"
+    check("updater refuses an older version",
+          not run(sigs(tag="v0.0.1"), dict(rel, url=old + "SEVBY-Linux.zip", sigs=old + us.SIGNATURES_NAME)) and untouched())
+    check("updater refuses other hosts", not run(sigs(), dict(rel, url="https://evil.example/SEVBY-Linux.zip")))
+    check("updater refuses a file bigger than published", not run(sigs(), dict(rel, size=100)) and untouched())
+    check("updater installs a signed update", run(sigs()) and open(exe, "rb").read() == newbin)
     check("no temp files left by updater", sorted(os.listdir(d2)) == [os.path.basename(exe)])
-    bad = dict(rel, url="https://evil.example/SEVBY-Linux.zip")
-    check("updater refuses other hosts", not sa.install_app_update(bad)[0])
-    check("updater refuses release without sums", not sa.install_app_update(dict(rel, sums=""))[0])
 pick = sa.app_pick_release([{"tag_name": "v9.9.9", "assets": [{"name": "SEVBY-Linux.zip", "browser_download_url": base + "SEVBY-Linux.zip"},
                             {"name": "SEVBY-Windows.zip", "browser_download_url": base + "SEVBY-Windows.zip"},
-                            {"name": "SHA256SUMS.txt", "browser_download_url": base + "SHA256SUMS.txt"}], "body": "notes"}])
-check("release picks sums + notes", pick and pick["sums"].endswith("SHA256SUMS.txt") and pick["notes"] == "notes")
+                            {"name": us.SIGNATURES_NAME, "browser_download_url": base + us.SIGNATURES_NAME}], "body": "notes"}])
+check("release picks signatures + notes", pick and pick["sigs"].endswith(us.SIGNATURES_NAME) and pick["notes"] == "notes")
 
 print("FAILURES:", fails)
 sys.exit(1 if fails else 0)

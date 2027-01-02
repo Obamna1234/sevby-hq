@@ -108,8 +108,7 @@ object Engine {
     /** Newest stable yt-dlp version on GitHub (e.g. "2026.10.02"), or null if it can't be checked. */
     suspend fun latestYtDlp(): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val con = (java.net.URL("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest")
-                .openConnection() as java.net.HttpURLConnection).apply {
+            val con = Net.open("https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest") {
                 connectTimeout = 10_000
                 readTimeout = 10_000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -117,7 +116,7 @@ object Engine {
             }
             try {
                 if (con.responseCode != 200) null
-                else org.json.JSONObject(con.inputStream.bufferedReader().readText()).optString("tag_name").ifEmpty { null }
+                else org.json.JSONObject(Net.text(con.inputStream)).optString("tag_name").ifEmpty { null }
             } finally {
                 con.disconnect()
             }

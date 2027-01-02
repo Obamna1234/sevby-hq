@@ -5,7 +5,6 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 
 /** What a Bandcamp lookup ended in. */
@@ -100,7 +99,7 @@ class Bandcamp(private val web: BandcampWeb) {
     suspend fun download(track: BcTrack, dest: File, isStopped: () -> Boolean, progress: (Float) -> Unit): Boolean =
         withContext(Dispatchers.IO) {
             runCatching {
-                val con = (URL(track.mp3Url).openConnection() as HttpURLConnection).apply {
+                val con = Net.open(track.mp3Url) {
                     connectTimeout = 20_000
                     readTimeout = 30_000
                     setRequestProperty("User-Agent", browserUa)
@@ -110,6 +109,7 @@ class Bandcamp(private val web: BandcampWeb) {
                     if (con.responseCode != 200) return@runCatching false
                     val total = con.contentLengthLong
                     var got = 0L
+                    if (total > MAX_TRACK) return@runCatching false
                     con.inputStream.use { inp ->
                         dest.outputStream().use { out ->
                             val buf = ByteArray(64 * 1024)
@@ -117,25 +117,28 @@ class Bandcamp(private val web: BandcampWeb) {
                                 if (isStopped()) return@runCatching false
                                 val n = inp.read(buf)
                                 if (n < 0) break
-                                out.write(buf, 0, n)
                                 got += n
+                                if (got > MAX_TRACK) return@runCatching false
+                                out.write(buf, 0, n)
                                 if (total > 0) progress(got * 100f / total)
                             }
                         }
                     }
-                    got > 100_000
+                    got > 100_000 && Net.looksLikeAudio(Net.head(dest))
                 } finally {
                     con.disconnect()
                 }
             }.getOrDefault(false).also { ok -> if (!ok) dest.delete() }
         }
 
+    private val MAX_TRACK = 400L * 1024 * 1024
+
     // ── Plain requests ──────────────────────────────────────────────────
 
     /** Body text, or null on failure or when Bandcamp answers with a bot-check page. */
     private suspend fun get(url: String, ua: String, wantJson: Boolean = true): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            val con = Net.open(url) {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 setRequestProperty("User-Agent", ua)
@@ -143,7 +146,7 @@ class Bandcamp(private val web: BandcampWeb) {
             }
             try {
                 if (con.responseCode != 200) return@runCatching null
-                val body = con.inputStream.bufferedReader().readText()
+                val body = Net.text(con.inputStream)
                 if (wantJson && !body.trimStart().startsWith("{")) null else body
             } finally {
                 con.disconnect()
@@ -153,7 +156,7 @@ class Bandcamp(private val web: BandcampWeb) {
 
     private suspend fun post(url: String, json: String): String? = withContext(Dispatchers.IO) {
         runCatching {
-            val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            val con = Net.connection(url).apply {
                 connectTimeout = 15_000
                 readTimeout = 20_000
                 requestMethod = "POST"
@@ -167,7 +170,7 @@ class Bandcamp(private val web: BandcampWeb) {
             try {
                 con.outputStream.use { it.write(json.toByteArray()) }
                 if (con.responseCode != 200) return@runCatching null
-                val body = con.inputStream.bufferedReader().readText()
+                val body = Net.text(con.inputStream)
                 if (!body.trimStart().startsWith("{")) null else body
             } finally {
                 con.disconnect()

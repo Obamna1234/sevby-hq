@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 
 /**
@@ -33,30 +32,17 @@ object AppInstaller {
         }
     }
 
-    private fun open(url: String): HttpURLConnection {
-        var u = url
-        repeat(5) {
-            val con = (URL(u).openConnection() as HttpURLConnection).apply {
-                instanceFollowRedirects = false
-                connectTimeout = 15_000
-                readTimeout = 30_000
-                setRequestProperty("User-Agent", "SEVBY-Android")
-            }
-            val code = con.responseCode
-            if (code in 300..399) {
-                val next = con.getHeaderField("Location").orEmpty()
-                con.disconnect()
-                // GitHub sends release files from its own download servers; only https is followed.
-                if (!next.startsWith("https://")) throw IllegalStateException("bad redirect")
-                u = next
-            } else return con
-        }
-        throw IllegalStateException("too many redirects")
+    /** GitHub sends release files from its own download servers; only those are followed. */
+    private fun open(url: String): HttpURLConnection = Net.open(url, Net.GITHUB_HOSTS) {
+        connectTimeout = 15_000
+        readTimeout = 30_000
+        setRequestProperty("User-Agent", "SEVBY-Android")
     }
 
     /** Download + check. Returns the verified APK, or an error message. */
     suspend fun download(context: Context, rel: AppRelease, progress: (Float) -> Unit): Pair<File?, String> = withContext(Dispatchers.IO) {
-        if (!AppUpdateData.isGitHubDownload(rel.apkUrl) || !AppUpdateData.isGitHubDownload(rel.sumsUrl))
+        if (!AppUpdateData.isGitHubDownload(rel.apkUrl) || !rel.apkUrl.endsWith(".apk") ||
+            !AppUpdateData.isGitHubDownload(rel.sumsUrl))
             return@withContext null to context.getString(R.string.update_no_sums)
         val name = rel.apkUrl.substringAfterLast('/')
         val dest = File(context.cacheDir, "update.apk")
@@ -68,6 +54,8 @@ object AppInstaller {
             try {
                 if (con.responseCode != 200) return@withContext null to "HTTP ${con.responseCode}"
                 val total = con.contentLengthLong
+                val limit = if (rel.size in 1..MAX_APK) rel.size else MAX_APK
+                if (total > limit) throw IllegalStateException("too large")
                 var got = 0L
                 con.inputStream.use { input ->
                     dest.outputStream().use { out ->
@@ -76,7 +64,7 @@ object AppInstaller {
                             val n = input.read(buf)
                             if (n < 0) break
                             got += n
-                            if (got > MAX_APK) throw IllegalStateException("too large")
+                            if (got > limit) throw IllegalStateException("too large")
                             md.update(buf, 0, n)
                             out.write(buf, 0, n)
                             if (total > 0) progress((got.toFloat() / total).coerceAtMost(1f))

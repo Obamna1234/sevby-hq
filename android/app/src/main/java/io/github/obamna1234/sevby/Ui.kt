@@ -21,7 +21,6 @@ import androidx.core.content.ContextCompat
 import io.github.obamna1234.sevby.databinding.RowSongBinding
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
 import java.util.concurrent.Executors
 
@@ -201,14 +200,14 @@ class Covers(context: Context) {
         val name = MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }
         val f = File(dir, "$name.img")
         val bytes = if (f.isFile) f.readBytes() else {
-            val con = (URL(url).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 10_000; readTimeout = 15_000; instanceFollowRedirects = false
+            val con = Net.open(url, Net.ARTWORK_HOSTS) {
+                connectTimeout = 10_000; readTimeout = 15_000
                 setRequestProperty("User-Agent", "SEVBY (Android)")
             }
             try {
                 if (con.responseCode != 200) return null
                 val data = con.inputStream.use { it.readNBytesUpTo(MAX_BYTES + 1) }
-                if (data.size > MAX_BYTES) return null
+                if (data.size > MAX_BYTES || !Net.looksLikeImage(data)) return null
                 data.also { runCatching { f.writeBytes(it) } }
             } finally {
                 con.disconnect()
@@ -258,14 +257,15 @@ class Preview(private val onChange: () -> Unit) {
         io.execute {
             val url = item.preview.takeIf { Links.hostOk(it, Links.PREVIEW_HOSTS) }
                 ?: Catalog.deezerPreview(item.artist, item.title).takeIf { it.isNotEmpty() }
+            val safe = url?.takeIf { runCatching { Net.check(it) }.isSuccess }
             main.post {
                 if (key != want) return@post
-                if (url == null) { fail(); return@post }
+                if (safe == null) { fail(); return@post }
                 try {
                     val mp = MediaPlayer()
                     mp.setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    mp.setDataSource(url)
+                    mp.setDataSource(safe)
                     mp.setOnPreparedListener { if (key == want) { it.start(); onChange() } }
                     mp.setOnCompletionListener { if (key == want) { stop() } }
                     mp.setOnErrorListener { _, _, _ -> if (key == want) fail(); true }

@@ -4,7 +4,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
 import java.net.SocketTimeoutException
-import java.net.URL
 import java.net.UnknownHostException
 
 /** Result of reading an Apple Music link. */
@@ -24,10 +23,9 @@ object AppleMusic {
     suspend fun read(link: String): AmResult = withContext(Dispatchers.IO) {
         val url = AppleMusicData.normalise(link)
         val html = try {
-            val con = (URL(url).openConnection() as HttpURLConnection).apply {
+            val con = Net.open(url) {
                 connectTimeout = 15_000
                 readTimeout = 25_000
-                instanceFollowRedirects = true
                 setRequestProperty("User-Agent", UA)
                 setRequestProperty("Accept", "text/html,application/xhtml+xml")
                 setRequestProperty("Accept-Language", "en-US,en;q=0.9")
@@ -39,7 +37,7 @@ object AppleMusic {
                         "Apple Music said no (error $code). Is the playlist public? In Apple Music use Share → Copy Link."
                     )
                 }
-                con.inputStream.bufferedReader().readText()
+                Net.text(con.inputStream)
             } finally {
                 con.disconnect()
             }

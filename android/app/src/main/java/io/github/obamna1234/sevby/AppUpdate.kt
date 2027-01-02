@@ -7,7 +7,6 @@ import android.os.Build
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * "A new SEVBY is available": looks for a newer android-v… release on GitHub. The APK is opened in the
@@ -24,7 +23,7 @@ object AppUpdate {
     /** (checked, newest Android release). checked = false when GitHub couldn't be reached. */
     suspend fun latest(): Pair<Boolean, AppRelease?> = withContext(Dispatchers.IO) {
         runCatching {
-            val con = (URL(RELEASES).openConnection() as HttpURLConnection).apply {
+            val con = Net.open(RELEASES) {
                 connectTimeout = 10_000
                 readTimeout = 15_000
                 setRequestProperty("Accept", "application/vnd.github+json")
@@ -32,7 +31,7 @@ object AppUpdate {
             }
             try {
                 if (con.responseCode != 200) false to null
-                else true to AppUpdateData.newest(con.inputStream.bufferedReader().readText(), Build.SUPPORTED_ABIS.toList())
+                else true to AppUpdateData.newest(Net.text(con.inputStream), Build.SUPPORTED_ABIS.toList())
             } finally {
                 con.disconnect()
             }
@@ -49,6 +48,7 @@ object AppUpdate {
                 prefs.latestAppApk = rel?.apkUrl.orEmpty()
                 prefs.latestAppPage = rel?.pageUrl.orEmpty()
                 prefs.latestAppSums = rel?.sumsUrl.orEmpty()
+                prefs.latestAppSize = rel?.size ?: 0L
                 prefs.lastAppCheck = now
             }
         }
@@ -59,7 +59,7 @@ object AppUpdate {
     fun available(context: Context, prefs: Prefs): AppRelease? {
         val v = prefs.latestApp
         if (v.isEmpty() || prefs.latestAppApk.isEmpty()) return null
-        return if (AppUpdateData.isNewer(v, currentVersion(context))) AppRelease(v, prefs.latestAppApk, prefs.latestAppPage, prefs.latestAppSums) else null
+        return if (AppUpdateData.isNewer(v, currentVersion(context))) AppRelease(v, prefs.latestAppApk, prefs.latestAppPage, prefs.latestAppSums, prefs.latestAppSize) else null
     }
 
     /** Opens an https link in the browser (anything else is refused). */

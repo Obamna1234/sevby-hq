@@ -184,7 +184,7 @@ object YouTube {
     /** The files a successful [download] left in [work]. */
     internal fun collect(work: File): Fetched? {
         val mp3 = File(work, "sevby.mp3")
-        if (!mp3.isFile || mp3.length() == 0L) return null
+        if (!mp3.isFile || mp3.length() == 0L || !Net.looksLikeAudio(Net.head(mp3))) return null
         val thumb = listOf("jpg", "webp", "png", "jpeg").map { File(work, "sevby.$it") }.firstOrNull { it.isFile }
         val info = File(work, "sevby.info.json").takeIf { it.isFile }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
         return Fetched(mp3, thumb, info)

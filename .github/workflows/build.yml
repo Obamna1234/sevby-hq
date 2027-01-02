@@ -26,6 +26,8 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
         with:
@@ -45,7 +47,7 @@ jobs:
       # site sometimes sends GitHub a web page instead). A cached file is still checked against the pin below.
       - name: Cached FFmpeg download (Windows and Linux)
         if: runner.os != 'macOS'
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0  # zizmor: ignore[cache-poisoning] (the file is checked against its pinned hash)
         with:
           path: ${{ runner.temp }}/ffmpeg-dl
           key: ffmpeg-${{ runner.os }}-win91f9a83be8-linux702abda8d77c
@@ -120,47 +122,12 @@ jobs:
           "$dir/ffmpeg" -version | head -1
           echo "$dir" >> "$GITHUB_PATH"
 
-      - name: Install (always the newest yt-dlp)
-        run: |
-          python -m pip install pip==26.3.1
-          pip install -r requirements.txt pyinstaller==6.22.3
-          pip install -U "yt-dlp[default]"
-
-      - name: Get Deno (YouTube's JavaScript engine for yt-dlp), checksum-checked
+      # Every library, yt-dlp and Deno (YouTube's JavaScript engine) at a fixed version and SHA-256.
+      - name: Install (pinned versions, checked by hash)
         shell: bash
-        env:
-          # Logged-in API calls: the anonymous GitHub API limit is shared by all macOS runners and often exhausted.
-          GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          python - <<'PY'
-          import hashlib, io, json, os, re, stat, sys, time, urllib.request, zipfile
-          def get(u):
-              headers = {"User-Agent": "SEVBY-CI"}
-              if u.startswith("https://api.github.com/") and os.environ.get("GH_API_TOKEN"):
-                  headers["Authorization"] = "Bearer " + os.environ["GH_API_TOKEN"]   # API only, never other hosts
-              for attempt in range(4):
-                  try:
-                      return urllib.request.urlopen(urllib.request.Request(u, headers=headers), timeout=120).read()
-                  except Exception as e:
-                      if attempt == 3:
-                          raise
-                      print(f"retrying {u} after: {e}"); time.sleep(30 * (attempt + 1))
-          target = {"win32": "x86_64-pc-windows-msvc", "darwin": "x86_64-apple-darwin"}.get(sys.platform, "x86_64-unknown-linux-gnu")
-          rel = json.loads(get("https://api.github.com/repos/denoland/deno/releases/latest"))
-          name = f"deno-{target}.zip"
-          asset = next(a for a in rel["assets"] if a["name"] == name)
-          data = get(asset["browser_download_url"])
-          expected = (asset.get("digest") or "").removeprefix("sha256:")
-          if not expected:
-              side = next(a for a in rel["assets"] if a["name"] == name + ".sha256sum")
-              expected = re.search(r"[0-9a-fA-F]{64}", get(side["browser_download_url"]).decode("utf-8", "replace")).group(0)
-          actual = hashlib.sha256(data).hexdigest()
-          assert actual.lower() == expected.lower(), f"Deno checksum mismatch: {actual} != {expected}"
-          exe = "deno.exe" if sys.platform == "win32" else "deno"
-          zipfile.ZipFile(io.BytesIO(data)).extract(exe, ".")
-          os.chmod(exe, os.stat(exe).st_mode | stat.S_IEXEC)
-          print("Deno", rel["tag_name"], "verified", actual)
-          PY
+          pip install --require-hashes -r requirements-build.txt
+          python -c "import shutil, deno; shutil.copy2(deno.find_deno_bin(), '.')"
 
       - name: Build
         run: python build.py
@@ -190,17 +157,23 @@ jobs:
   tests:
     uses: ./.github/workflows/tests.yml
 
-  # On a push to main where the app's VERSION has no release yet: publish a GitHub Release
-  # tagged v<VERSION> with the three desktop builds attached (CI creates the tag + release).
-  release:
+  # On a push to main where the app's VERSION has no release yet: publish a GitHub Release tagged v<VERSION>.
+  # Split so that the jobs holding signing keys can't write to the repository, and the jobs that can write
+  # never see a key:  decide -> apk (sign Android) -> sign-updates (sign computer downloads) -> publish.
+  decide:
     needs: [build, tests]
     if: github.ref == 'refs/heads/main' && github.event_name != 'schedule'
-    environment: release   # signing keys live in the protected environment (main and version tags only)
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write   # only to be able to see draft releases
+    outputs:
+      version: ${{ steps.decide.outputs.version }}
+      go: ${{ steps.decide.outputs.go }}
+      refresh: ${{ steps.decide.outputs.refresh }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
       - name: Decide whether to release (new VERSION, no existing tag)
         id: decide
         env:
@@ -225,33 +198,31 @@ jobs:
           else
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
-        if: steps.decide.outputs.go == 'true'
+
+  apk:
+    needs: decide
+    if: needs.decide.outputs.go == 'true'
+    environment: release   # signing keys live in the protected environment (main only)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          path: artifacts
-      - name: Zip each build
-        if: steps.decide.outputs.go == 'true'
-        run: |
-          for d in artifacts/SEVBY-HQ-*; do
-            name=$(basename "$d")
-            (cd "$d" && zip -r -q "../../$name.zip" .)
-          done
-          ls -l *.zip
+          persist-credentials: false
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
-        if: steps.decide.outputs.go == 'true'
         with:
           distribution: temurin
           java-version: "17"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
-        if: steps.decide.outputs.go == 'true'
+        with:
+          cache-disabled: true   # a build that signs never restores a cache
       - name: Android unit tests (must pass before signing)
-        if: steps.decide.outputs.go == 'true'
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon testDebugUnitTest
       - name: Load Android signing key (if set)
-        if: steps.decide.outputs.go == 'true'
         env:
           SEVBYHQ_KEYSTORE_BASE64: ${{ secrets.SEVBYHQ_KEYSTORE_BASE64 }}
         run: |
@@ -262,13 +233,13 @@ jobs:
             echo "::warning::No SEVBYHQ_KEYSTORE_BASE64 secret - the Android APK is left out of this release. Add the SEVBYHQ_* secrets (see android/SIGNING.md)."
           fi
       - name: Build signed Android APK (for the all-OS release)
-        if: steps.decide.outputs.go == 'true' && env.SEVBYHQ_KEYSTORE != ''
+        if: env.SEVBYHQ_KEYSTORE != ''
         working-directory: android
         env:
           SEVBYHQ_KEYSTORE_PASSWORD: ${{ secrets.SEVBYHQ_KEYSTORE_PASSWORD }}
           SEVBYHQ_KEY_ALIAS: ${{ secrets.SEVBYHQ_KEY_ALIAS }}
           SEVBYHQ_KEY_PASSWORD: ${{ secrets.SEVBYHQ_KEY_PASSWORD }}
-          SEVBYHQ_VERSION_NAME: ${{ steps.decide.outputs.version }}
+          SEVBYHQ_VERSION_NAME: ${{ needs.decide.outputs.version }}
         run: |
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
@@ -281,21 +252,25 @@ jobs:
       # Update test: install the last published release on an Android 14 emulator, then this build over it.
       # Blocks the release if Android would refuse the update (users would be stuck on the old version).
       - name: Pick the release to update from
-        if: steps.decide.outputs.go == 'true' && env.SEVBYHQ_KEYSTORE != ''
+        if: env.SEVBYHQ_KEYSTORE != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
         run: |
           latest=$(gh release list --limit 30 --json tagName,isDraft --jq '[.[] | select(.isDraft|not) | select(.tagName | startswith("android-") | not)][0].tagName // empty')
           echo "OLD_TAGS=$latest" >> "$GITHUB_ENV"
+      - name: Remove the key files
+        if: always()
+        run: rm -f "$RUNNER_TEMP"/*.jks
+
       - name: Enable KVM for the emulator
-        if: steps.decide.outputs.go == 'true' && env.SEVBYHQ_KEYSTORE != ''
+        if: env.SEVBYHQ_KEYSTORE != ''
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Update test on an Android 14 emulator
-        if: steps.decide.outputs.go == 'true' && env.SEVBYHQ_KEYSTORE != ''
+        if: env.SEVBYHQ_KEYSTORE != ''
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
@@ -303,14 +278,75 @@ jobs:
           target: google_apis
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash android/update-test.sh io.github.obamna1234.sevbyhq SEVBY-HQ apks/SEVBY-HQ-${{ steps.decide.outputs.version }}-x86_64.apk ${{ env.OLD_TAGS }}
+          script: bash android/update-test.sh io.github.obamna1234.sevbyhq SEVBY-HQ apks/SEVBY-HQ-${{ needs.decide.outputs.version }}-x86_64.apk ${{ env.OLD_TAGS }}
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-apks
+          path: apks/*.apk
+          if-no-files-found: ignore
+
+  sign-updates:
+    needs: [decide, apk]
+    environment: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: SEVBY-HQ-*
+          path: artifacts
+      - name: Zip each build
+        run: |
+          for d in artifacts/SEVBY-HQ-*; do
+            name=$(basename "$d")
+            (cd "$d" && zip -r -q "../../$name.zip" .)
+          done
+          ls -l *.zip
+      - name: Install the signing library
+        run: pip install --require-hashes -r requirements-sign.txt
+      - name: Sign the computer downloads
+        env:
+          UPDATE_SIGNING_KEY: ${{ secrets.UPDATE_SIGNING_KEY }}
+          V: ${{ needs.decide.outputs.version }}
+        run: python tools/sign_release.py "v$V" .
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: release-files
+          path: |
+            *.zip
+            update-signatures.json
+          if-no-files-found: error
+
+  publish:
+    needs: [decide, apk, sign-updates]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: release-files
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-apks
+          path: apks
+          merge-multiple: true
       - name: Create the release (all OS)
-        if: steps.decide.outputs.go == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GH_REPO: ${{ github.repository }}
-          V: ${{ steps.decide.outputs.version }}
-          REFRESH: ${{ steps.decide.outputs.refresh }}
+          V: ${{ needs.decide.outputs.version }}
+          REFRESH: ${{ needs.decide.outputs.refresh }}
         run: |
           [ -f RELEASE_NOTES.md ] || printf 'SEVBY HQ v%s\n' "$V" > RELEASE_NOTES.md
           files=(SEVBY-HQ-Windows.zip SEVBY-HQ-Linux.zip SEVBY-HQ-macOS.zip)
@@ -319,7 +355,7 @@ jobs:
           # Fingerprints of every file, so anyone (and the app's updater) can check a download is genuine.
           for f in "${files[@]}"; do (cd "$(dirname "$f")" && sha256sum "$(basename "$f")"); done > SHA256SUMS.txt
           cat SHA256SUMS.txt
-          files+=(SHA256SUMS.txt)
+          files+=(SHA256SUMS.txt update-signatures.json)
           # Skip if a re-run finds the release already made (the copy below still gets made).
           # Release notes whose first line says "(test version)" become a DRAFT: built, signed and checked like any
           # release, but only the owner sees it until they press Publish. (Apps already out there offer every

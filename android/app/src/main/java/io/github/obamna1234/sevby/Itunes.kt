@@ -2,7 +2,6 @@ package io.github.obamna1234.sevby
 
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -43,15 +42,15 @@ object Itunes {
 
     private fun search(term: String, country: String): List<AlbumInfo>? = runCatching {
         val q = URLEncoder.encode(term, "UTF-8")
-        val url = URL("https://itunes.apple.com/search?term=$q&media=music&entity=song&limit=25&country=$country")
-        val con = (url.openConnection() as HttpURLConnection).apply {
+        val url = ("https://itunes.apple.com/search?term=$q&media=music&entity=song&limit=25&country=$country")
+        val con = Net.open(url) {
             connectTimeout = 15_000
             readTimeout = 15_000
             setRequestProperty("User-Agent", "SEVBY (Android)")
         }
         try {
             if (con.responseCode != 200) return null
-            val json = JSONObject(con.inputStream.bufferedReader().readText())
+            val json = JSONObject(Net.text(con.inputStream))
             val arr = json.optJSONArray("results") ?: return null
             (0 until arr.length()).mapNotNull { i ->
                 val r = arr.optJSONObject(i) ?: return@mapNotNull null

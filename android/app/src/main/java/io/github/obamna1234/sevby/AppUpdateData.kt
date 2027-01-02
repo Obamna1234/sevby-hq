@@ -3,7 +3,7 @@ package io.github.obamna1234.sevby
 import org.json.JSONArray
 
 /** A newer SEVBY for Android release on GitHub. */
-data class AppRelease(val version: String, val apkUrl: String, val pageUrl: String, val sumsUrl: String = "")
+data class AppRelease(val version: String, val apkUrl: String, val pageUrl: String, val sumsUrl: String = "", val size: Long = 0L)
 
 /**
  * Pure logic for the "new SEVBY version" check: pick the newest android-v… release from the
@@ -49,7 +49,7 @@ object AppUpdateData {
             val sums = (0 until assets.length()).mapNotNull { assets.optJSONObject(it) }
                 .firstOrNull { it.optString("name") == "SHA256SUMS.txt" }?.optString("browser_download_url").orEmpty()
                 .takeIf { isGitHubDownload(it) }.orEmpty()
-            val rel = AppRelease(version, apkUrl, page, sums)
+            val rel = AppRelease(version, apkUrl, page, sums, pick.optLong("size", 0L))
             if (best == null || isNewer(rel.version, best.version)) best = rel
         }
         return best

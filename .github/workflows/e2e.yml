@@ -26,8 +26,7 @@ jobs:
       - name: Install
         run: |
           sudo apt-get update -q && sudo apt-get install -y -q ffmpeg python3-tk
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
+          pip install --require-hashes -r requirements.txt
       - name: Download test
         run: xvfb-run -a python tests/e2e_test.py .
 

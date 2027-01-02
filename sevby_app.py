@@ -44,6 +44,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
 import customtkinter as ctk
+import sevby_net as net
+import sevby_update_sign as update_sign
 from sevby_lang import LANGS, T, language, native_name, set_language, system_language
 import tkinter as tk
 from tkinter import filedialog, messagebox
@@ -51,9 +53,28 @@ from tkinter import filedialog, messagebox
 # An updated yt-dlp (downloaded from About & updates) wins over the copy bundled in the app.
 YTDLP_UPDATE_DIR = Path.home() / ".sevby_hq_ytdlp"
 YTDLP_ACTIVE = ""
+# Recorded outside the download folder when an update is installed: "<sha256> <version>".
+YTDLP_PIN_PATH = Path.home() / ".sevby_hq_ytdlp_pin"
+YTDLP_MIN = "2026.12.12"
+YTDLP_MAX_BYTES = 40 * 1024 * 1024
+
+
+def ytdlp_update_trusted(path: Path) -> bool:
+    """True if [path] is still exactly the downloaded update, and not older than YTDLP_MIN."""
+    try:
+        want, version = YTDLP_PIN_PATH.read_text(encoding="ascii").split()[:2]
+        if tuple(map(int, version.split("."))) < tuple(map(int, YTDLP_MIN.split("."))):
+            return False
+        if path.stat().st_size > YTDLP_MAX_BYTES:
+            return False
+        return hashlib.sha256(path.read_bytes()).hexdigest() == want
+    except (OSError, ValueError):
+        return False
+
+
 try:
     _upd = YTDLP_UPDATE_DIR / "yt-dlp"
-    if _upd.is_file():
+    if _upd.is_file() and ytdlp_update_trusted(_upd):
         import importlib.machinery
 
         sys.path.insert(0, str(_upd))
@@ -331,7 +352,7 @@ def _fetch(url: str, headers: dict, data: bytes | None = None) -> tuple[str | No
     req = urllib.request.Request(url, headers=headers, data=data)
     status = None
     try:
-        with urllib.request.urlopen(req, timeout=15) as resp:
+        with net.urlopen(req, timeout=15) as resp:
             status = resp.status
             raw = resp.read().decode("utf-8", errors="replace").strip()
     except urllib.error.HTTPError as e:
@@ -352,7 +373,12 @@ def _fetch_curl(url: str, headers: dict, data: bytes | None = None) -> tuple[str
     exe = shutil.which("curl.exe") or shutil.which("curl")
     if not exe:
         return None, "curl not available"
-    cmd = [exe, "-sS", "-L", "--max-time", "20", url]
+    try:
+        net.check_url(url, ("bandcamp.com", ".bandcamp.com"))
+    except urllib.error.URLError as e:
+        return None, f"curl not used: {e.reason}"
+    cmd = [exe, "-sS", "-L", "--max-time", "20", "--proto", "=https", "--proto-redir", "=https",
+           "--max-filesize", str(net.PAGE_MAX), url]
     for k, v in headers.items():
         cmd += ["-H", f"{k}: {v}"]
     if data is not None:
@@ -600,7 +626,7 @@ def search_bandcamp(query: str, use_api: bool = True) -> dict:
 def _http_json(req: urllib.request.Request, timeout: int = 20) -> dict:
     for attempt in range(6):
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with net.urlopen(req, timeout=timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             if e.code == 429 and attempt < 5:
@@ -1090,7 +1116,7 @@ def fetch_apple_playlist(url: str) -> tuple[str, list[str]]:
         "Accept": "text/html,application/xhtml+xml",
     })
     try:
-        with urllib.request.urlopen(req, timeout=25) as resp:
+        with net.urlopen(req, timeout=25) as resp:
             html = resp.read(20 * 1024 * 1024).decode("utf-8", errors="replace")
     except urllib.error.HTTPError as e:
         raise ValueError(f"Apple Music said no (HTTP {e.code}). Is the playlist public (Share > Copy Link)?")
@@ -1297,7 +1323,7 @@ def _thumb_urls(info: dict | None) -> list[str]:
 
 
 _TEMP = threading.local()
-MAX_IMAGE_BYTES = 15 * 1024 * 1024
+MAX_IMAGE_BYTES = net.IMAGE_MAX
 
 
 def _temp_path(prefix: str, ext: str) -> str:
@@ -1323,9 +1349,11 @@ def _read_image(url: str) -> bytes | None:
     if not str(url or "").lower().startswith("https://"):
         return None
     req = urllib.request.Request(url, headers={"User-Agent": SIMPLE_UA})
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with net.urlopen(req, timeout=20, hosts=net.ARTWORK_HOSTS, max_bytes=MAX_IMAGE_BYTES) as resp:
         data = resp.read(MAX_IMAGE_BYTES + 1)
-    return data if len(data) <= MAX_IMAGE_BYTES else None
+    if len(data) > MAX_IMAGE_BYTES or not net.image_kind(data[:16]):
+        return None
+    return data
 
 
 def _to_jpg(src: str) -> str | None:
@@ -1352,7 +1380,7 @@ def _find_or_fetch_cover(out_dir: str, safe: str, info: dict | None) -> str | No
             continue
         if len(data) < 1000:
             continue
-        ext = ".webp" if data[:4] == b"RIFF" else (".png" if data[:8] == b"\x89PNG\r\n\x1a\n" else ".jpg")
+        ext = net.image_kind(data[:16])
         tmp = _temp_path("sevby_thumb", ext)
         try:
             with open(tmp, "wb") as f:
@@ -1420,7 +1448,7 @@ def _run_ytdlp_module(
         "format": "bestaudio[ext=m4a]/bestaudio/best" if original else "bestaudio/best",
         "noplaylist": True,
         "playlist_items": "1",
-        "outtmpl": os.path.join(out_dir, safe.replace("%", "%%") + ".%(ext)s"),
+        "outtmpl": os.path.join(out_dir, safe).replace("%", "%%") + ".%(ext)s",
         "writethumbnail": embed,
         "postprocessors": [] if original else (
             [
@@ -1463,7 +1491,7 @@ def _run_ytdlp_module(
 def _run_ytdlp_cli(
     target: str, out_dir: str, safe: str, cookies: bool, embed: bool = True, original: bool = False
 ) -> tuple[bool, str]:
-    out_template = os.path.join(out_dir, f"{safe}.%(ext)s")
+    out_template = os.path.join(out_dir, safe).replace("%", "%%") + ".%(ext)s"
     cmd = [
         "yt-dlp", "--no-playlist", "--playlist-items", "1", "--no-colors", "-x",
         "--audio-format", "mp3", "--audio-quality", "0",
@@ -1495,11 +1523,40 @@ def _run_ytdlp_cli(
         return False, str(e)
 
 
+def _song_files(out_dir: str, safe: str) -> set:
+    try:
+        return {n for n in os.listdir(out_dir) if n.startswith(safe + ".")}
+    except OSError:
+        return set()
+
+
+def _new_audio_ok(out_dir: str, safe: str, before: set, original: bool = False) -> bool:
+    """Judge what this download added by content. Anything that isn't audio, a cover or lyrics is removed."""
+    ok = True
+    for name in _song_files(out_dir, safe) - before:
+        ext = name[len(safe):].lower()
+        if ext in net.IMAGE_EXTS or ext in (".lrc", ".txt"):
+            continue
+        path = os.path.join(out_dir, name)
+        good = net.is_audio_file(path)
+        if original and not good:      # in-between formats that _finalize_original turns into .m4a / .mp3
+            head = net.file_head(path)
+            good = (ext == ".webm" and head.startswith(b"\x1aE\xdf\xa3")) or (ext == ".mp4" and head[4:8] == b"ftyp")
+        if not good:
+            ok = False
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+    return ok
+
+
 def _download(
     target: str, out_dir: str, safe: str, allow_cookies: bool, log=None, embed: bool = True,
     original: bool = False,
 ) -> tuple[bool, str]:
     _LAST_INFO.clear()
+    before = _song_files(out_dir, safe)
     if yt_dlp is None:
         original = False  # keeping the original audio needs the yt-dlp module
     base = _run_ytdlp_module if yt_dlp is not None else _run_ytdlp_cli
@@ -1531,6 +1588,8 @@ def _download(
     if STOP_EVENT.is_set() and not ok:
         _cleanup_partial(out_dir, safe)
         err = "stopped"
+    elif ok and not _new_audio_ok(out_dir, safe, before, original):
+        return False, "the download wasn't an audio file, so it was removed"
     elif ok and embed and not original:
         _ensure_cover(out_dir, safe, _LAST_INFO.get("info"), log)
     return ok, err
@@ -1883,7 +1942,7 @@ def _bc_stream_ok(u) -> str:
     if host == "bandcamp.com" and urllib.parse.urlsplit(u).path == "/stream_redirect":
         try:                          # the app API's link: follow it to the bcbits.com stream itself
             req = urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=20) as resp:
+            with net.urlopen(req, timeout=20) as resp:
                 final = resp.geturl()
             fh = (urllib.parse.urlsplit(final).hostname or "").lower()
             if final.startswith("https://") and (fh == "bcbits.com" or fh.endswith(".bcbits.com")):
@@ -1895,7 +1954,7 @@ def _bc_stream_ok(u) -> str:
 
 def _bc_get(url: str) -> str:
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    with urllib.request.urlopen(req, timeout=20) as resp:
+    with net.urlopen(req, timeout=20) as resp:
         return resp.read(4_000_000).decode("utf-8", "replace")
 
 
@@ -2686,13 +2745,14 @@ def _same_song(c_title, c_artist, c_dur, title: str, artist: str, dur) -> bool:
 
 
 MAX_JSON_BYTES = 20 * 1024 * 1024
+FREE_HOSTS = (".jamendo.com", "archive.org", ".archive.org")   # the only places free audio is fetched from
 MAX_FREE_AUDIO_BYTES = 400 * 1024 * 1024   # a long FLAC album track is ~100 MB; never fill the disk
 
 
 def _http_get(url: str, timeout: int = 20) -> bytes | None:
     try:
         req = urllib.request.Request(url, headers={"User-Agent": _FREE_UA})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with net.urlopen(req, timeout=timeout) as resp:
             data = resp.read(MAX_JSON_BYTES + 1)
         return data if len(data) <= MAX_JSON_BYTES else None
     except Exception:
@@ -2714,7 +2774,7 @@ def _http_save(url: str, dest: str, timeout: int = 60) -> bool:
     tmp = dest + ".part"
     try:
         req = urllib.request.Request(url, headers={"User-Agent": _FREE_UA})
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with net.urlopen(req, timeout=timeout, hosts=FREE_HOSTS, max_bytes=MAX_FREE_AUDIO_BYTES) as resp:
             size = resp.headers.get("Content-Length")
             if size and size.isdigit() and int(size) > MAX_FREE_AUDIO_BYTES:
                 return False
@@ -3148,7 +3208,7 @@ class PreviewPlayer:
             if not _host_ok(url, _PREVIEW_HOSTS):
                 raise RuntimeError("no preview for this song")
             req = urllib.request.Request(url, headers={"User-Agent": _FREE_UA})
-            with urllib.request.urlopen(req, timeout=20) as r:
+            with net.urlopen(req, timeout=20) as r:
                 data = r.read(MAX_PREVIEW_BYTES + 1)
             if len(data) > MAX_PREVIEW_BYTES:
                 raise RuntimeError("preview too large")
@@ -3816,7 +3876,11 @@ class Covers:
                     f.write_bytes(data)
                 except OSError:
                     pass
+            if not net.image_kind(data[:16]):
+                return None
             im = Image.open(io.BytesIO(data))
+            if im.width * im.height > net.IMAGE_PIXELS_MAX:
+                return None
             im.draft("RGB", (px, px))
             im = im.convert("RGB").resize((px, px), Image.LANCZOS)
             mask = Image.new("L", (px, px), 0)
@@ -3967,7 +4031,7 @@ def ytdlp_latest_tag() -> str | None:
             "https://api.github.com/repos/yt-dlp/yt-dlp/releases/latest",
             headers={"User-Agent": "SEVBY-HQ", "Accept": "application/vnd.github+json"},
         )
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with net.urlopen(req, timeout=15) as r:
             return json.loads(r.read().decode("utf-8")).get("tag_name") or None
     except Exception:
         return None
@@ -4034,15 +4098,17 @@ def app_pick_release(releases, include_pre: bool = False):
             ver = tag.lstrip("vV")
             if not re.match(r"\d", ver):
                 continue
-            url = sums = ""
+            url = sigs = ""
+            size = 0
             for a in assets:
                 name = str(a.get("name") or "").lower()
                 if not url and (plat in name or (plat == "windows" and name.endswith(".exe"))):
                     url = a.get("browser_download_url") or ""
-                if name == "sha256sums.txt":
-                    sums = a.get("browser_download_url") or ""
+                    size = a.get("size") if isinstance(a.get("size"), int) else 0
+                if name == update_sign.SIGNATURES_NAME:
+                    sigs = a.get("browser_download_url") or ""
             rel = {"version": ver, "page": r.get("html_url") or APP_REPO_URL + "/releases", "url": url,
-                   "sums": sums, "notes": str(r.get("body") or "")[:8000]}
+                   "sigs": sigs, "size": size, "notes": str(r.get("body") or "")[:8000]}
             if best is None or app_ver_cmp(ver, best["version"]) > 0:
                 best = rel
         except Exception:
@@ -4058,7 +4124,7 @@ def app_latest_release():
             f"https://api.github.com/repos/{path}/releases?per_page=30",
             headers={"User-Agent": "SEVBY", "Accept": "application/vnd.github+json"},
         )
-        with urllib.request.urlopen(req, timeout=15) as r:
+        with net.urlopen(req, timeout=15) as r:
             data = json.loads(r.read().decode("utf-8"))
         return True, app_pick_release(data, UPDATE_PRERELEASES)
     except Exception:
@@ -4090,32 +4156,38 @@ def cleanup_old_app() -> None:
         pass
 
 
+def _release_parts(url: str) -> tuple:
+    """(tag, file name) of a download link on this project's releases, else ("", "")."""
+    m = re.fullmatch(re.escape(APP_REPO_URL + "/releases/download/") + r"(v\d[0-9A-Za-z.+-]*)/([0-9A-Za-z._-]+)",
+                     url or "")
+    return (m.group(1), m.group(2)) if m else ("", "")
+
+
 def install_app_update(rel: dict, progress=lambda f: None) -> tuple[bool, str]:
-    """Download the new version, check it against the release's SHA256SUMS.txt, and swap the program file.
-    Nothing is changed unless the download is complete and its checksum matches."""
-    url, sums_url = rel.get("url") or "", rel.get("sums") or ""
-    if not (_release_url_ok(url) and _release_url_ok(sums_url)):
-        return False, "This release has no checksums, so it can't be installed from inside the app."
+    """Download the new version, check its signature (sevby_update_sign.py), and swap the program file.
+    Nothing is changed unless the download is complete, signed for this app and tag, and newer."""
+    url, sigs_url = rel.get("url") or "", rel.get("sigs") or ""
+    tag, zip_name = _release_parts(url)
+    if not tag or _release_parts(sigs_url) != (tag, update_sign.SIGNATURES_NAME):
+        return False, update_sign.NOT_SIGNED
+    if not update_sign.PUBLIC_KEY_HEX:
+        return False, update_sign.NO_KEY
+    if app_ver_cmp(tag[1:], VERSION) <= 0:
+        return False, "That isn't newer than the version you have, so it wasn't installed."
     if not can_self_update():
         return False, "This copy can't update itself here."
     exe = os.path.abspath(sys.executable)
     tmp_zip = exe + ".download"
     new = exe + ".new"
+    size = rel.get("size") if isinstance(rel.get("size"), int) else 0
+    limit = min(size, APP_UPDATE_MAX) if size > 0 else APP_UPDATE_MAX
     try:
-        req = urllib.request.Request(sums_url, headers={"User-Agent": APP_NAME})
-        with urllib.request.urlopen(req, timeout=30) as r:
-            sums_text = r.read(65536).decode("utf-8", "replace")
-        zip_name = url.rsplit("/", 1)[-1]
-        want = ""
-        for line in sums_text.splitlines():
-            parts = line.strip().split()
-            if len(parts) >= 2 and parts[-1].lstrip("*") == zip_name and re.fullmatch(r"[0-9a-fA-F]{64}", parts[0]):
-                want = parts[0].lower()
-        if not want:
-            return False, "The checksum for this download is missing."
+        req = urllib.request.Request(sigs_url, headers={"User-Agent": APP_NAME})
+        with net.urlopen(req, timeout=30, hosts=net.GITHUB_HOSTS) as r:
+            signatures = r.read(update_sign.MAX_SIGNATURES_BYTES + 1).decode("utf-8", "replace")
         h = hashlib.sha256()
         req = urllib.request.Request(url, headers={"User-Agent": APP_NAME})
-        with urllib.request.urlopen(req, timeout=60) as r, open(tmp_zip, "wb") as f:
+        with net.urlopen(req, timeout=60, hosts=net.GITHUB_HOSTS, max_bytes=limit) as r, open(tmp_zip, "wb") as f:
             total = int(r.headers.get("Content-Length") or 0)
             got = 0
             while True:
@@ -4123,20 +4195,24 @@ def install_app_update(rel: dict, progress=lambda f: None) -> tuple[bool, str]:
                 if not chunk:
                     break
                 got += len(chunk)
-                if got > APP_UPDATE_MAX:
+                if got > limit:
                     raise ValueError("download too large")
                 h.update(chunk)
                 f.write(chunk)
                 if total:
                     progress(min(1.0, got / total))
-        if h.hexdigest() != want:
-            return False, "The download didn't match its checksum, so it was thrown away."
+        try:
+            update_sign.check(signatures, tag, zip_name, h.hexdigest())
+        except update_sign.SignatureError as e:
+            return False, str(e)
         import zipfile
         base = os.path.basename(exe)
         with zipfile.ZipFile(tmp_zip) as z:
             member = next((n for n in z.namelist() if n.rstrip("/").split("/")[-1] == base and not n.endswith("/")), None)
             if not member:
                 return False, "The update doesn't contain " + base
+            if z.getinfo(member).file_size > APP_UPDATE_MAX:
+                return False, "The update is bigger than expected."
             with z.open(member) as src, open(new, "wb") as dst:
                 shutil.copyfileobj(src, dst, 1024 * 1024)
         if os.path.getsize(new) < 1024 * 1024:
@@ -4180,19 +4256,26 @@ def download_ytdlp_update(tag: str) -> tuple[bool, str]:
         base = f"https://github.com/yt-dlp/yt-dlp/releases/download/{tag}/"
         # The checksum yt-dlp publishes with every release: the update is only installed if it matches, so a
         # damaged or tampered download is never run.
-        with urllib.request.urlopen(urllib.request.Request(base + "SHA2-256SUMS", headers={"User-Agent": "SEVBY-HQ"}),
-                                    timeout=30) as r:
+        if ver_tuple(tag) < ver_tuple(YTDLP_MIN):
+            return False, "That yt-dlp version is older than this app accepts."
+        with net.urlopen(urllib.request.Request(base + "SHA2-256SUMS", headers={"User-Agent": "SEVBY-HQ"}),
+                         timeout=30, hosts=net.GITHUB_HOSTS, max_bytes=65536) as r:
             sums = r.read().decode("utf-8", "replace")
         expected = next((line.split()[0].lower() for line in sums.splitlines() if line.split()[-1:] == ["yt-dlp"]), "")
         if not re.fullmatch(r"[0-9a-f]{64}", expected):
             return False, "Couldn't find yt-dlp's checksum, so the update wasn't installed."
         req = urllib.request.Request(base + "yt-dlp", headers={"User-Agent": "SEVBY-HQ"})
         digest = hashlib.sha256()
-        with urllib.request.urlopen(req, timeout=60) as r, open(tmp, "wb") as f:
+        got = 0
+        with net.urlopen(req, timeout=60, hosts=net.GITHUB_HOSTS, max_bytes=YTDLP_MAX_BYTES) as r, \
+                open(tmp, "wb") as f:
             while True:
                 block = r.read(1 << 16)
                 if not block:
                     break
+                got += len(block)
+                if got > YTDLP_MAX_BYTES:
+                    raise ValueError("download too large")
                 digest.update(block)
                 f.write(block)
         import zipfile
@@ -4204,8 +4287,10 @@ def download_ytdlp_update(tag: str) -> tuple[bool, str]:
             tmp.unlink(missing_ok=True)
             return False, "The download wasn't a valid yt-dlp file. Try again later."
         os.replace(tmp, dest)
+        YTDLP_PIN_PATH.write_text(f"{expected} {tag}\n", encoding="ascii")
         return True, "ok"
     except Exception as e:
+        (YTDLP_UPDATE_DIR / "yt-dlp.part").unlink(missing_ok=True)
         return False, f"Couldn't download the update ({e})."
 
 
@@ -4242,7 +4327,7 @@ def network_test_text() -> str:
         t0 = time.time()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": BROWSER_UA})
-            with urllib.request.urlopen(req, timeout=10) as r:
+            with net.urlopen(req, timeout=10) as r:
                 out.append(f"{name}: OK ({int((time.time() - t0) * 1000)} ms)")
         except urllib.error.HTTPError as e:
             out.append(f"{name}: reachable (HTTP {e.code})")
@@ -6175,7 +6260,7 @@ class SevbyApp(_SevbyBase):
                     APP_NAME, T("Updating closes SEVBY, which stops the download in progress. Resume carries on "
                                 "afterwards. Continue?")):
                 return
-            if not (can_self_update() and rel.get("sums")):
+            if not (can_self_update() and rel.get("sigs")):
                 browser()
                 return
             btn.configure(state="disabled", text=T("Downloading\u2026"))
@@ -6204,7 +6289,7 @@ class SevbyApp(_SevbyBase):
                         btn.configure(state="normal", text=T("Open the website"), command=browser)
                 self.after(0, done)
             threading.Thread(target=work, daemon=True).start()
-        btn = pill_btn(dlg.foot, T("Update now") if can_self_update() and rel.get("sums") else T("Download update"),
+        btn = pill_btn(dlg.foot, T("Update now") if can_self_update() and rel.get("sigs") else T("Download update"),
                        go, "primary")
         btn.pack(side="right")
         pill_btn(dlg.foot, T("Later"), dlg.destroy, "ghost").pack(side="right", padx=8)
@@ -7383,6 +7468,14 @@ def _selftest() -> int:
         except Exception as e:
             ok = False
             lines.append(f"FAIL {name}: {e}")
+    try:   # app updates are signed: the check must work inside the packaged app (throwaway key)
+        seed, sha = os.urandom(32).hex(), "0" * 64
+        signed = json.dumps({"files": {"a.zip": {"signature": update_sign.sign(seed, "v1.0.0", "a.zip", sha)}}})
+        update_sign.check(signed, "v1.0.0", "a.zip", sha, update_sign.public_from_seed(seed))
+        lines.append("ok   update signature check")
+    except Exception as e:
+        ok = False
+        lines.append(f"FAIL update signature check: {e}")
     try:   # Bandcamp needs yt-dlp's browser impersonation (curl_cffi)
         with yt_dlp.YoutubeDL({"quiet": True}) as ydl:
             imp = bool(ydl._get_available_impersonate_targets())

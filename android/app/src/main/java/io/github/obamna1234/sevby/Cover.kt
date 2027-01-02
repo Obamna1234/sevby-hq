@@ -9,7 +9,6 @@ import android.graphics.Rect
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.HttpURLConnection
-import java.net.URL
 
 /**
  * Cover art from a video thumbnail: trim YouTube's black bars, then either crop to a square
@@ -23,17 +22,17 @@ object Cover {
      * anything else goes through [squareJpeg]. Null if it can't be downloaded or read.
      */
     fun fromUrl(url: String, tmp: File): ByteArray? = runCatching {
-        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+        val con = Net.open(url, Net.ARTWORK_HOSTS) {
             connectTimeout = 15_000
             readTimeout = 20_000
         }
         val bytes = try {
             if (con.responseCode != 200) return null
-            con.inputStream.use { it.readBytes() }
+            con.inputStream.use { Net.bytes(it, Net.IMAGE_MAX) }
         } finally {
             con.disconnect()
         }
-        if (bytes.size < 1000) return null
+        if (bytes.size < 1000 || !Net.looksLikeImage(bytes)) return null
         val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         if (opts.outWidth <= 0) return null

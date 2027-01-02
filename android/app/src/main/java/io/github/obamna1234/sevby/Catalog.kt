@@ -3,7 +3,6 @@ package io.github.obamna1234.sevby
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
 import java.util.Locale
 
@@ -82,13 +81,13 @@ object Catalog {
     }
 
     private fun get(url: String): String? = runCatching {
-        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+        val con = Net.open(url) {
             connectTimeout = 12_000
             readTimeout = 15_000
             setRequestProperty("User-Agent", "SEVBY (Android)")
         }
         try {
-            if (con.responseCode != 200) null else con.inputStream.bufferedReader().use { it.readText() }
+            if (con.responseCode != 200) null else Net.text(con.inputStream)
         } finally {
             con.disconnect()
         }

@@ -1,0 +1,2 @@
+# Only what signing the update files needs (rebuild: uv pip compile --universal --python-version 3.11 --generate-hashes requirements-sign.in -o requirements-sign.txt)
+pycryptodomex==3.24.2

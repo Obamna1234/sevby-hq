@@ -11,7 +11,6 @@ import java.net.HttpURLConnection
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.SocketTimeoutException
-import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.MessageDigest
@@ -33,7 +32,7 @@ object Spotify {
 
     private fun post(fields: Map<String, String>): JSONObject {
         val body = fields.entries.joinToString("&") { (k, v) -> "$k=" + URLEncoder.encode(v, "UTF-8") }
-        val con = (URL("https://accounts.spotify.com/api/token").openConnection() as HttpURLConnection).apply {
+        val con = Net.connection("https://accounts.spotify.com/api/token").apply {
             requestMethod = "POST"
             doOutput = true
             connectTimeout = 15_000
@@ -43,7 +42,7 @@ object Spotify {
         try {
             con.outputStream.use { it.write(body.toByteArray()) }
             val ok = con.responseCode in 200..299
-            val text = (if (ok) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val text = (if (ok) con.inputStream else con.errorStream)?.let { Net.text(it) }.orEmpty()
             if (!ok) throw IllegalStateException("Spotify said: " + text.take(200))
             return JSONObject(text)
         } finally {
@@ -52,14 +51,14 @@ object Spotify {
     }
 
     private fun getJson(url: String, token: String): JSONObject {
-        val con = (URL(url).openConnection() as HttpURLConnection).apply {
+        val con = Net.open(url) {
             connectTimeout = 15_000
             readTimeout = 20_000
             setRequestProperty("Authorization", "Bearer $token")
         }
         try {
             val code = con.responseCode
-            val text = (if (code in 200..299) con.inputStream else con.errorStream)?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val text = (if (code in 200..299) con.inputStream else con.errorStream)?.let { Net.text(it) }.orEmpty()
             if (code !in 200..299) throw IllegalStateException("HTTP $code: " + text.take(200))
             return JSONObject(text)
         } finally {

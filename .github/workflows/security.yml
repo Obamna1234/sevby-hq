@@ -1,0 +1,39 @@
+name: Security checks
+
+# Checks the workflows (zizmor) and looks for committed passwords or keys (gitleaks).
+# Read-only, no secrets.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  zizmor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install zizmor (pinned, checked by hash)
+        run: pip install --require-hashes -r .github/zizmor.txt
+      - name: Check the workflows
+        run: zizmor --offline --min-severity medium .
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Built from source at a fixed version; Go checks it against its public checksum database.
+      - name: Look for secrets in the whole history
+        run: go run github.com/zricethezav/gitleaks/v8@v8.30.1 git --redact --no-banner .
